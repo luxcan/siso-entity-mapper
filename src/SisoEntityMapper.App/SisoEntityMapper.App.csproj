@@ -1,0 +1,55 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\SisoEntityMapper.Infrastructure\SisoEntityMapper.Infrastructure.csproj" />
+    <ProjectReference Include="..\SisoEntityMapper.Core\SisoEntityMapper.Core.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <!-- Windows only: ships just the win-x64 sqlite3mc.dll, flat in the output folder. -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <!-- The "Hub" icon (App shell canvas, option A): the shared SISO type in the middle, each system's entities around it. -->
+    <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
+    <!-- What users see: SisoEntityMapper.exe, and the version and names in its Properties > Details. -->
+    <AssemblyName>SisoEntityMapper</AssemblyName>
+    <Version>0.1.0</Version>
+    <Product>SISO Entity Mapper</Product>
+    <AssemblyTitle>SISO Entity Mapper</AssemblyTitle>
+    <Description>Maps each simulation system's entity types to SISO-REF-010 entity types. Free, not for commercial use.</Description>
+    <!-- Only English UI: leave out the localized WPF resource folders in a self-contained publish. -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\AppIcon.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Bundled SISO-REF-010 (Reprinted with permission from SISO Inc.). Copied, not embedded, so it can be replaced without a rebuild. -->
+    <None Include="Data\SISO-REF-010.xml" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Licence texts of the shipped libraries; THIRD-PARTY-NOTICES.md lists them all. -->
+    <None Include="Licenses\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" />
+    <!-- For people who download the release: requirements, first start, where data lives. -->
+    <None Include="ReadMe.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- All UI strings, Title Case. Visual Studio regenerates Strings.Designer.cs when the .resx changes. -->
+    <EmbeddedResource Update="Resources\Strings.resx" Generator="PublicResXFileCodeGenerator" LastGenOutput="Strings.Designer.cs" />
+    <Compile Update="Resources\Strings.Designer.cs" DesignTime="True" AutoGen="True" DependentUpon="Strings.resx" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SisoEntityMapper.App.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+
+</Project>

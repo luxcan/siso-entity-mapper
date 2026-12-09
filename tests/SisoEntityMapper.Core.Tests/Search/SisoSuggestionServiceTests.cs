@@ -1,0 +1,154 @@
+using System.Diagnostics;
+using SisoEntityMapper.Core.Mapping;
+using SisoEntityMapper.Core.Search;
+
+namespace SisoEntityMapper.Core.Tests.Search;
+
+public class SisoSuggestionServiceTests
+{
+    private static SuggestionResult Search(SampleWorkbook sample, string query, string systemName = "System B") =>
+        new SisoSuggestionService(sample.Workbook.SisoList)
+            .Search(query, sample.System(systemName), UsageIndex.Build(sample.Workbook));
+
+    [Fact]
+    public void Search_CodePrefixRanksUsedElsewhereThenUsedHereThenUnused()
+    {
+        SuggestionResult result = Search(new SampleWorkbook(), "1:2:222:");
+
+        Assert.Equal(
+            [
+                "1:2:222:1:3:0:200", "1:2:222:50:1:0:0", "1:2:222:50:1:0:200",
+                "1:2:222:1:3:0:0", "1:2:222:20:1:0:0", "1:2:222:21:1:0:0",
+                "1:2:222:1:4:0:0",
+            ],
+            result.Items.Select(s => s.Entry.Code.ToString()));
+        Assert.Equal(8, result.Total);
+        Assert.Equal("Showing 7 Of 8 · Keep Typing To Narrow", result.HeaderText);
+    }
+
+    [Fact]
+    public void Search_UnusedDeprecatedCodesComeLastButUsedOnesKeepTheirRank()
+    {
+        var workbook = new Workbook();
+        workbook.ReplaceImported(
+            [
+                new SisoEntry(SisoEntityType.Parse("1:3:2:61:1:0:0"), "Container Class", SisoSource.Imported) { IsDeprecated = true },
+                new SisoEntry(SisoEntityType.Parse("1:3:2:61:2:0:0"), "Old Used Class", SisoSource.Imported) { IsDeprecated = true },
+                new SisoEntry(SisoEntityType.Parse("1:3:2:81:3:0:0"), "Container Ship", SisoSource.Imported),
+            ],
+            "test");
+        SimulationSystem system = workbook.AddSystem("System A");
+        NativeEntity entity = workbook.AddEntity(system.Id, "Ship_01");
+        workbook.SetEntitySiso(system.Id, entity.Id, "1:3:2:61:2:0:0");
+
+        SuggestionResult result = new SisoSuggestionService(workbook.SisoList)
+            .Search("1:3:2:", workbook.AddSystem("System B"), UsageIndex.Build(workbook));
+
+        Assert.Equal(
+            ["1:3:2:61:2:0:0", "1:3:2:81:3:0:0", "1:3:2:61:1:0:0"],
+            result.Items.Select(s => s.Entry.Code.ToString()));
+    }
+
+    [Fact]
+    public void Search_TagsCustomAndUsage()
+    {
+        SuggestionResult result = Search(new SampleWorkbook(), "1:2:222:");
+
+        Suggestion trainer = result.Items[0];
+        Assert.True(trainer.Entry.IsCustom);
+        Assert.Equal("Used By System A", trainer.UsageText);
+        Assert.Equal("Used By System A, System C", result.Items[1].UsageText);
+        Assert.Equal("Used Here", result.Items[3].UsageText);
+        Assert.Equal(string.Empty, result.Items[6].UsageText);
+    }
+
+    [Fact]
+    public void Search_MatchesByNameCaseInsensitively()
+    {
+        SuggestionResult result = Search(new SampleWorkbook(), "HELI");
+
+        Assert.Equal(
+            ["1:2:222:20:1:0:0", "1:2:222:21:1:0:0", "1:2:225:20:1:0:0"],
+            result.Items.Select(s => s.Entry.Code.ToString()));
+        Assert.Equal("3 Matches", result.HeaderText);
+    }
+
+    [Fact]
+    public void Search_PartialFieldMatchesEveryCodeStartingWithIt()
+    {
+        SuggestionResult result = Search(new SampleWorkbook(), "1:2:222:2");
+
+        Assert.Equal(["1:2:222:20:1:0:0", "1:2:222:21:1:0:0"], result.Items.Select(s => s.Entry.Code.ToString()));
+    }
+
+    [Fact]
+    public void Search_IgnoresLeadingZerosAndDotSeparators()
+    {
+        var sample = new SampleWorkbook();
+
+        Assert.Equal(
+            Search(sample, "1:2:222:").Items.Select(s => s.Entry.Code),
+            Search(sample, "01.002.0222.").Items.Select(s => s.Entry.Code));
+    }
+
+    [Fact]
+    public void Search_SingleMatchHeader()
+    {
+        Assert.Equal("1 Match", Search(new SampleWorkbook(), "submarine").HeaderText);
+    }
+
+    [Fact]
+    public void Search_RebuildsItsIndexWhenTheListChanges()
+    {
+        var sample = new SampleWorkbook();
+        var service = new SisoSuggestionService(sample.Workbook.SisoList);
+        UsageIndex usage = UsageIndex.Build(sample.Workbook);
+        Assert.Equal(0, service.Search("drone x", sample.System("System B"), usage).Total);
+
+        sample.Workbook.AddCustomEntry(SisoEntityType.Parse("1:2:222:50:2:0:200"), "Drone X");
+
+        Assert.Equal(1, service.Search("drone x", sample.System("System B"), usage).Total);
+    }
+
+    [Theory]
+    [InlineData("1:2:222:99:9:0:0", true)]
+    [InlineData("1:2:222:1:3:0:0", false)]
+    [InlineData("1:2:222:1:3:0:200", false)]
+    [InlineData("1:2:", false)]
+    public void CanAddAsCustom_OnlyForValidCodesNotInTheList(string query, bool expected)
+    {
+        var sample = new SampleWorkbook();
+
+        Assert.Equal(expected, new SisoSuggestionService(sample.Workbook.SisoList).CanAddAsCustom(query));
+    }
+
+    [Fact]
+    public void Search_TwentyThousandEntriesIsFastEnough()
+    {
+        var workbook = new Workbook();
+        IEnumerable<SisoEntry> entries =
+            from country in Enumerable.Range(1, 40)
+            from category in Enumerable.Range(1, 50)
+            from specific in Enumerable.Range(0, 10)
+            select new SisoEntry(
+                new SisoEntityType(1, 2, (ushort)country, (byte)category, 1, (byte)specific, 0),
+                $"Platform {country} {category} Variant {specific}",
+                SisoSource.Imported);
+        workbook.ReplaceImported(entries, "bench");
+        SimulationSystem system = workbook.AddSystem("System A");
+        var service = new SisoSuggestionService(workbook.SisoList);
+        UsageIndex usage = UsageIndex.Build(workbook);
+        service.Search("1:2:", system, usage);
+
+        var stopwatch = Stopwatch.StartNew();
+        const int runCount = 5;
+        for (int i = 0; i < runCount; i++)
+        {
+            service.Search(i % 2 == 0 ? "1:2:3" : "variant 7", system, usage);
+        }
+
+        stopwatch.Stop();
+        Assert.Equal(20_000, workbook.SisoList.Count);
+        Assert.True(stopwatch.ElapsedMilliseconds / runCount < 100, $"Average {stopwatch.ElapsedMilliseconds / runCount} ms");
+    }
+}

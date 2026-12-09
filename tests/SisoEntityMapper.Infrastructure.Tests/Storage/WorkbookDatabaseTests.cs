@@ -1,0 +1,407 @@
+using System.Diagnostics;
+using System.Security.AccessControl;
+using System.Security.Cryptography;
+using System.Security.Principal;
+using System.Text;
+using Microsoft.Data.Sqlite;
+using SisoEntityMapper.Core;
+using SisoEntityMapper.Core.Tests;
+using SisoEntityMapper.Infrastructure.Import;
+using SisoEntityMapper.Infrastructure.Storage;
+
+namespace SisoEntityMapper.Infrastructure.Tests.Storage;
+
+public sealed class WorkbookDatabaseTests : IDisposable
+{
+    private const string Password = "correct horse";
+    private const string OtherPassword = "battery staple";
+
+    private readonly TempFolder _folder = new();
+
+    private string DbPath => _folder.File("Exercise.db");
+
+    public void Dispose() => _folder.Dispose();
+
+    [Fact]
+    public void SampleWorkbook_RoundTripsExactly()
+    {
+        string expected = CreateSample();
+
+        using WorkbookSession reopened = OpenOrFail(Password);
+
+        Assert.Equal(expected, WorkbookDump.Of(reopened.Workbook));
+    }
+
+    [Fact]
+    public void Reopened_NewIdsComeAfterStoredIds()
+    {
+        CreateSample();
+        using WorkbookSession reopened = OpenOrFail(Password);
+        long maxStoredId = reopened.Workbook.Systems.SelectMany(s => s.Entities).Max(e => e.Id);
+
+        SimulationSystem added = reopened.Workbook.AddSystem("System E");
+
+        Assert.True(added.Id > maxStoredId);
+    }
+
+    [Fact]
+    public void WrongPassword_ReturnsTypedResultAndLeavesTheFileUnchanged()
+    {
+        CreateSample();
+        byte[] before = SHA256.HashData(File.ReadAllBytes(DbPath));
+
+        WorkbookOpenResult result = WorkbookDatabase.Open(DbPath, OtherPassword);
+
+        Assert.Equal(WorkbookOpenStatus.WrongPasswordOrInvalidFile, result.Status);
+        Assert.Null(result.Session);
+        Assert.Equal(before, SHA256.HashData(File.ReadAllBytes(DbPath)));
+    }
+
+    [Fact]
+    public void FileOnDisk_IsEncrypted()
+    {
+        CreateSample();
+
+        AssertEncryptedOnDisk();
+    }
+
+    [Fact]
+    public void NotAWorkbook_IsReportedAsInvalid()
+    {
+        File.WriteAllText(DbPath, "just some text, not a database");
+
+        Assert.Equal(WorkbookOpenStatus.WrongPasswordOrInvalidFile, WorkbookDatabase.Open(DbPath, Password).Status);
+    }
+
+    [Fact]
+    public void MissingFile_IsNotFound()
+    {
+        Assert.Equal(WorkbookOpenStatus.NotFound, WorkbookDatabase.Open(DbPath, Password).Status);
+    }
+
+    [Fact]
+    public void Create_RefusesAnExistingFile()
+    {
+        CreateSample();
+
+        Assert.Equal(WorkbookCreateStatus.FileExists, WorkbookDatabase.Create(DbPath, Password).Status);
+    }
+
+    [Theory]
+    [InlineData("short")]
+    [InlineData("eight\0chars")]
+    public void Create_RejectsPasswordsThatBreakThePolicy(string password)
+    {
+        Assert.Throws<ArgumentException>(() => WorkbookDatabase.Create(DbPath, password));
+        Assert.False(File.Exists(DbPath));
+    }
+
+    [Fact]
+    public void Password_WithQuotes_Works()
+    {
+        const string quoted = "it's \"quoted\" ';--";
+        using (WorkbookSession session = CreateOrFail(quoted))
+        {
+            session.Workbook.AddSystem("System A");
+            session.SaveChanges();
+        }
+
+        using WorkbookSession reopened = OpenOrFail(quoted);
+
+        Assert.Equal("System A", Assert.Single(reopened.Workbook.Systems).Name);
+    }
+
+    [Fact]
+    public void NewerFileVersion_IsRefused()
+    {
+        CreateSample();
+        using (SqliteConnection raw = WorkbookConnection.Open(DbPath, Password, SqliteOpenMode.ReadWrite))
+        {
+            using SqliteCommand command = raw.CreateCommand();
+            command.CommandText = "PRAGMA user_version = 99";
+            command.ExecuteNonQuery();
+        }
+
+        WorkbookOpenResult result = WorkbookDatabase.Open(DbPath, Password);
+
+        Assert.Equal(WorkbookOpenStatus.MadeByNewerVersion, result.Status);
+        Assert.Contains("Newer Version", result.Detail, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void DamagedContent_IsReportedWithoutAPartialLoad()
+    {
+        CreateSample();
+        using (SqliteConnection raw = WorkbookConnection.Open(DbPath, Password, SqliteOpenMode.ReadWrite))
+        {
+            using SqliteCommand command = raw.CreateCommand();
+            command.CommandText = "UPDATE fallback_rule SET pattern = '1:*:2' WHERE sort_order = 0";
+            command.ExecuteNonQuery();
+        }
+
+        WorkbookOpenResult result = WorkbookDatabase.Open(DbPath, Password);
+
+        Assert.Equal(WorkbookOpenStatus.DamagedContent, result.Status);
+        Assert.Null(result.Session);
+    }
+
+    [Fact]
+    public void ChangePassword_OldFailsNewWorks()
+    {
+        CreateSample();
+        using (WorkbookSession session = OpenOrFail(Password))
+        {
+            Assert.True(session.ChangePassword(Password, OtherPassword));
+            session.Workbook.AddSystem("Added After Rekey");
+            session.SaveChanges();
+        }
+
+        Assert.Equal(WorkbookOpenStatus.WrongPasswordOrInvalidFile, WorkbookDatabase.Open(DbPath, Password).Status);
+        using WorkbookSession reopened = OpenOrFail(OtherPassword);
+        Assert.Contains(reopened.Workbook.Systems, s => s.Name == "Added After Rekey");
+        Assert.Empty(Directory.GetFiles(_folder.Path, "*.bak"));
+    }
+
+    [Fact]
+    public void ChangePassword_WithWrongCurrentPassword_ChangesNothing()
+    {
+        CreateSample();
+        using (WorkbookSession session = OpenOrFail(Password))
+        {
+            Assert.False(session.ChangePassword("not the password", OtherPassword));
+        }
+
+        OpenOrFail(Password).Dispose();
+    }
+
+    [Fact]
+    public void ChangePassword_FailureMidRekey_RestoresTheBackup()
+    {
+        string expected = CreateSample();
+        using (WorkbookSession session = OpenOrFail(Password))
+        {
+            session.AfterRekey = () => throw new IOException("Simulated failure");
+
+            WorkbookStorageException ex = Assert.Throws<WorkbookStorageException>(() => session.ChangePassword(Password, OtherPassword));
+
+            Assert.Contains("Restored", ex.Message, StringComparison.Ordinal);
+            session.SaveChanges();
+        }
+
+        Assert.Equal(WorkbookOpenStatus.WrongPasswordOrInvalidFile, WorkbookDatabase.Open(DbPath, OtherPassword).Status);
+        using WorkbookSession reopened = OpenOrFail(Password);
+        Assert.Equal(expected, WorkbookDump.Of(reopened.Workbook));
+        Assert.Empty(Directory.GetFiles(_folder.Path, "*.bak"));
+    }
+
+    [Fact]
+    public void NoPassword_CreatesAPlainWorkbookThatOpensWithoutAPassword()
+    {
+        string expected = CreateSample(password: null);
+
+        Assert.StartsWith("SQLite format 3", Encoding.Latin1.GetString(File.ReadAllBytes(DbPath), 0, 15), StringComparison.Ordinal);
+        using WorkbookSession reopened = OpenOrFail(password: null);
+        Assert.False(reopened.IsPasswordProtected);
+        Assert.Equal(expected, WorkbookDump.Of(reopened.Workbook));
+    }
+
+    [Fact]
+    public void ProtectedWorkbook_OpenedWithoutAPassword_AsksForIt()
+    {
+        CreateSample();
+
+        WorkbookOpenResult result = WorkbookDatabase.Open(DbPath);
+
+        Assert.Equal(WorkbookOpenStatus.PasswordRequired, result.Status);
+        Assert.Null(result.Session);
+    }
+
+    [Fact]
+    public void AddPassword_EncryptsAPlainWorkbook()
+    {
+        string expected = CreateSample(password: null);
+        using (WorkbookSession session = OpenOrFail(password: null))
+        {
+            session.AddPassword(Password);
+            Assert.True(session.IsPasswordProtected);
+        }
+
+        Assert.Equal(WorkbookOpenStatus.PasswordRequired, WorkbookDatabase.Open(DbPath).Status);
+        AssertEncryptedOnDisk();
+        using WorkbookSession reopened = OpenOrFail(Password);
+        Assert.Equal(expected, WorkbookDump.Of(reopened.Workbook));
+    }
+
+    [Fact]
+    public void RemovePassword_DecryptsAProtectedWorkbook()
+    {
+        string expected = CreateSample();
+        using (WorkbookSession session = OpenOrFail(Password))
+        {
+            Assert.False(session.RemovePassword(OtherPassword));
+            Assert.True(session.RemovePassword(Password));
+            Assert.False(session.IsPasswordProtected);
+        }
+
+        using WorkbookSession reopened = OpenOrFail(password: null);
+        Assert.Equal(expected, WorkbookDump.Of(reopened.Workbook));
+    }
+
+    [Fact]
+    public void PasswordActions_MatchTheProtection()
+    {
+        CreateSample(password: null);
+        using WorkbookSession session = OpenOrFail(password: null);
+
+        Assert.Throws<InvalidOperationException>(() => session.ChangePassword(Password, OtherPassword));
+        Assert.Throws<InvalidOperationException>(() => session.RemovePassword(Password));
+        session.AddPassword(Password);
+        Assert.Throws<InvalidOperationException>(() => session.AddPassword(OtherPassword));
+    }
+
+    [Fact]
+    public void AddPassword_FailureMidRekey_LeavesThePlainWorkbook()
+    {
+        string expected = CreateSample(password: null);
+        using (WorkbookSession session = OpenOrFail(password: null))
+        {
+            session.AfterRekey = () => throw new IOException("Simulated failure");
+
+            Assert.Throws<WorkbookStorageException>(() => session.AddPassword(Password));
+            Assert.False(session.IsPasswordProtected);
+        }
+
+        using WorkbookSession reopened = OpenOrFail(password: null);
+        Assert.Equal(expected, WorkbookDump.Of(reopened.Workbook));
+    }
+
+    [Fact]
+    public void SisoReimport_KeepsCustomEntriesAndTypedSisoText()
+    {
+        CreateSample();
+        using (WorkbookSession session = OpenOrFail(Password))
+        {
+            session.Workbook.ReplaceImported([new SisoEntry(SisoEntityType.Parse("1:2:222:1:3:0:0"), "Fighter, Type 1", SisoSource.Imported)], "v38");
+            session.SaveSisoImport();
+        }
+
+        using WorkbookSession reopened = OpenOrFail(Password);
+        Workbook workbook = reopened.Workbook;
+        Assert.Equal("v38", workbook.SisoVersion);
+        Assert.Equal(1, workbook.SisoList.ImportedCount);
+        Assert.Equal(3, workbook.SisoList.CustomCount);
+        Assert.Equal("1:2:225:1:2:0:0", workbook.Systems.Single(s => s.Name == "System B").Entities.Single(e => e.Name == "Fighter_Gen4_C").SisoText);
+    }
+
+    [Fact]
+    public void SisoReimport_FailureRollsBackCompletely()
+    {
+        string expected = CreateSample();
+        using (WorkbookSession session = OpenOrFail(Password))
+        {
+            session.BeforeImportCommit = () => throw new InvalidOperationException("Simulated failure");
+            session.Workbook.ReplaceImported([], "v38");
+
+            Assert.Throws<InvalidOperationException>(session.SaveSisoImport);
+        }
+
+        using WorkbookSession reopened = OpenOrFail(Password);
+        Assert.Equal(expected, WorkbookDump.Of(reopened.Workbook));
+    }
+
+    [Fact]
+    public void BundledSisoList_SavesAndLoadsQuickly()
+    {
+        SisoImportResult import;
+        using (FileStream xml = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Data", "SISO-REF-010.xml")))
+        {
+            import = SisoRef010XmlImporter.Import(xml, "SISO-REF-010.xml");
+        }
+
+        var watch = Stopwatch.StartNew();
+        using (WorkbookSession session = CreateOrFail(Password))
+        {
+            session.Workbook.ReplaceImported(import.Entries, import.Version);
+            session.SaveSisoImport();
+        }
+
+        using WorkbookSession reopened = OpenOrFail(Password);
+        watch.Stop();
+
+        Assert.Equal(import.Entries.Count, reopened.Workbook.SisoList.ImportedCount);
+        Assert.Equal(import.Entries.Count(e => e.IsDeprecated), reopened.Workbook.SisoList.Entries.Count(e => e.IsDeprecated));
+        Assert.InRange(watch.Elapsed.TotalSeconds, 0, 10);
+    }
+
+    [Fact]
+    public void Create_InAMissingFolder_IsNotWritable()
+    {
+        WorkbookCreateResult result = WorkbookDatabase.Create(_folder.File(Path.Combine("missing", "x.db")), Password);
+
+        Assert.Equal(WorkbookCreateStatus.FolderNotWritable, result.Status);
+    }
+
+    [Fact]
+    public void Create_InAReadOnlyFolder_IsNotWritable()
+    {
+        // Folder permissions are tested with Windows ACLs.
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        string folder = _folder.File("readonly");
+        var directory = Directory.CreateDirectory(folder);
+        var deny = new FileSystemAccessRule(WindowsIdentity.GetCurrent().User!, FileSystemRights.CreateFiles, AccessControlType.Deny);
+        DirectorySecurity security = directory.GetAccessControl();
+        security.AddAccessRule(deny);
+        directory.SetAccessControl(security);
+        try
+        {
+            WorkbookCreateResult result = WorkbookDatabase.Create(Path.Combine(folder, "x.db"), Password);
+
+            Assert.Equal(WorkbookCreateStatus.FolderNotWritable, result.Status);
+            Assert.Null(result.Session);
+        }
+        finally
+        {
+            security.RemoveAccessRule(deny);
+            directory.SetAccessControl(security);
+        }
+    }
+
+    /// <summary>Creates the workbook with the prototype sample data, saves it, closes it, and returns its dump.</summary>
+    private string CreateSample(string? password = Password)
+    {
+        using WorkbookSession session = CreateOrFail(password);
+        var sample = new SampleWorkbook(session.Workbook);
+        sample.Workbook.ReplaceImported(
+            sample.Workbook.SisoList.Entries.Where(e => !e.IsCustom).Select((e, i) => e with { IsDeprecated = i % 5 == 0 }),
+            sample.Workbook.SisoVersion);
+        session.SaveSisoImport();
+        session.SaveChanges();
+        return WorkbookDump.Of(session.Workbook);
+    }
+
+    private WorkbookSession CreateOrFail(string? password)
+    {
+        WorkbookCreateResult result = WorkbookDatabase.Create(DbPath, password);
+        return result.Session ?? throw new InvalidOperationException(result.Detail);
+    }
+
+    private void AssertEncryptedOnDisk()
+    {
+        foreach (string file in Directory.GetFiles(_folder.Path))
+        {
+            string raw = Encoding.Latin1.GetString(File.ReadAllBytes(file));
+            Assert.DoesNotContain("SQLite format 3", raw, StringComparison.Ordinal);
+            Assert.DoesNotContain("Fighter_Gen4_A", raw, StringComparison.Ordinal);
+        }
+    }
+
+    private WorkbookSession OpenOrFail(string? password)
+    {
+        WorkbookOpenResult result = WorkbookDatabase.Open(DbPath, password);
+        return result.Session ?? throw new InvalidOperationException($"{result.Status}: {result.Detail}");
+    }
+}

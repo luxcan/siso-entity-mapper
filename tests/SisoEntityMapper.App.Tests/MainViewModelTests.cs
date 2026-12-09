@@ -1,0 +1,284 @@
+using Microsoft.Data.Sqlite;
+using SisoEntityMapper.App.ViewModels;
+using SisoEntityMapper.Core.Sheets;
+using SisoEntityMapper.Infrastructure.Settings;
+using SisoEntityMapper.Infrastructure.Storage;
+
+namespace SisoEntityMapper.App.Tests;
+
+public sealed class MainViewModelTests : IDisposable
+{
+    private const string Password = "correct horse";
+
+    private readonly string _folder = Path.Combine(Path.GetTempPath(), "SisoEntityMapperAppTests", Guid.NewGuid().ToString("N"));
+    private readonly FakeDialogService _dialogs = new();
+    private readonly AppSettingsStore _settings;
+    private readonly MainViewModel _shell;
+
+    public MainViewModelTests()
+    {
+        Directory.CreateDirectory(_folder);
+        _settings = new AppSettingsStore(Path.Combine(_folder, "settings.json"));
+        string bundled = Path.Combine(AppContext.BaseDirectory, "Fixtures", "siso-ref-010-excerpt.xml");
+        _shell = new MainViewModel(_dialogs, _settings, bundled, _folder);
+    }
+
+    private string DbPath => Path.Combine(_folder, "Exercise.db");
+
+    public void Dispose()
+    {
+        _shell.Dispose();
+        SqliteConnection.ClearAllPools();
+        Directory.Delete(_folder, recursive: true);
+    }
+
+    [Fact]
+    public async Task Start_NothingRemembered_StaysOnTheStartScreen()
+    {
+        await _shell.StartAsync();
+
+        Assert.True(_shell.IsStartVisible);
+        Assert.False(_shell.HasWorkbook);
+        Assert.Equal("SISO Entity Mapper", _shell.WindowTitle);
+    }
+
+    [Fact]
+    public async Task Start_RememberedFileMissing_SaysSoAndForgetsIt()
+    {
+        _settings.RecordOpened(DbPath);
+
+        await _shell.StartAsync();
+
+        (string title, string message) = Assert.Single(_dialogs.Messages);
+        Assert.Equal("Last Workbook Not Found", title);
+        Assert.Contains(DbPath, message, StringComparison.Ordinal);
+        Assert.True(_shell.IsStartVisible);
+        Assert.Null(_settings.Load().LastWorkbookPath);
+    }
+
+    [Fact]
+    public async Task Start_RememberedWithoutPassword_OpensStraightAway()
+    {
+        CreateWorkbook(password: null);
+        _settings.RecordOpened(DbPath);
+
+        await _shell.StartAsync();
+
+        Assert.Empty(_dialogs.PasswordPromptTitles);
+        Assert.True(_shell.HasWorkbook);
+        Assert.Equal("Exercise.db — SISO Entity Mapper", _shell.WindowTitle);
+        Assert.True(_shell.IsUnprotected);
+    }
+
+    [Fact]
+    public async Task Start_RememberedWithPassword_AsksAndRetriesAfterAWrongOne()
+    {
+        CreateWorkbook(Password);
+        _settings.RecordOpened(DbPath);
+        _dialogs.Passwords.Enqueue("wrong password");
+        _dialogs.Passwords.Enqueue(Password);
+
+        await _shell.StartAsync();
+
+        Assert.Equal(["Enter Password"], _dialogs.PasswordPromptTitles);
+        Assert.Contains("Wrong Password", Assert.Single(_dialogs.PasswordErrors), StringComparison.Ordinal);
+        Assert.True(_shell.HasWorkbook);
+        Assert.True(_shell.IsPasswordProtected);
+    }
+
+    [Fact]
+    public async Task Start_PasswordCancelled_StaysOnTheStartScreen()
+    {
+        CreateWorkbook(Password);
+        _settings.RecordOpened(DbPath);
+
+        await _shell.StartAsync();
+
+        Assert.True(_shell.IsStartVisible);
+    }
+
+    [Fact]
+    public async Task NewWorkbook_WithPassword_ImportsTheBundledListAndIsRemembered()
+    {
+        _dialogs.NewWorkbookPaths.Enqueue(DbPath);
+        _dialogs.NewPasswords.Enqueue((null, Password));
+
+        await _shell.NewWorkbookCommand.ExecuteAsync(null);
+
+        Assert.True(_shell.HasWorkbook);
+        Assert.True(_shell.IsPasswordProtected);
+        Assert.Equal(32, _shell.Session!.Workbook.SisoList.ImportedCount);
+        Assert.Equal(DbPath, _settings.Load().LastWorkbookPath);
+        Assert.Empty(_shell.SystemTabs);
+        Assert.Equal(["SISO Mapping", "SISO Entity List"], _shell.ReferenceTabs.Select(t => t.Title));
+        Assert.Equal(SheetKind.SisoEntityList, _shell.ActiveSheet!.Kind);
+        Assert.Equal(32, Assert.IsType<SisoListSheetViewModel>(_shell.ActiveSheet).Rows.Count);
+    }
+
+    [Fact]
+    public async Task NewWorkbook_WithoutPassword_OpensWithoutAPromptNextTime()
+    {
+        _dialogs.NewWorkbookPaths.Enqueue(DbPath);
+        _dialogs.NewPasswords.Enqueue((null, null));
+        await _shell.NewWorkbookCommand.ExecuteAsync(null);
+        _shell.CloseWorkbookCommand.Execute(null);
+
+        await _shell.OpenPathAsync(DbPath);
+
+        Assert.Empty(_dialogs.PasswordPromptTitles);
+        Assert.True(_shell.IsUnprotected);
+    }
+
+    [Fact]
+    public async Task NewWorkbook_ExistingFile_IsRefusedAndTheLocationAskedAgain()
+    {
+        File.WriteAllText(DbPath, "x");
+        _dialogs.NewWorkbookPaths.Enqueue(DbPath);
+        _dialogs.NewWorkbookPaths.Enqueue(null);
+
+        await _shell.NewWorkbookCommand.ExecuteAsync(null);
+
+        Assert.Equal("File Already Exists", Assert.Single(_dialogs.Messages).Title);
+        Assert.False(_shell.HasWorkbook);
+    }
+
+    [Fact]
+    public async Task NewWorkbook_MissingBundledList_StillCreatesTheWorkbookAndSaysWhy()
+    {
+        using var shell = new MainViewModel(_dialogs, _settings, Path.Combine(_folder, "missing.xml"), _folder);
+        _dialogs.NewWorkbookPaths.Enqueue(DbPath);
+        _dialogs.NewPasswords.Enqueue((null, null));
+
+        await shell.NewWorkbookCommand.ExecuteAsync(null);
+
+        Assert.True(shell.HasWorkbook);
+        Assert.Equal("SISO Entity List Not Imported", Assert.Single(_dialogs.Messages).Title);
+    }
+
+    [Fact]
+    public async Task Systems_AddRenameMoveDelete_KeepTabsInOrderAndSaved()
+    {
+        await NewPlainWorkbookAsync();
+
+        AddSystems("System A", "System B");
+        _dialogs.Texts.Enqueue("system a");
+        _dialogs.Texts.Enqueue("System C");
+        _shell.AddSystemCommand.Execute(null);
+        Assert.Equal(["System A", "System B", "System C"], _shell.SystemTabs.Select(t => t.Title));
+        Assert.Contains("Already Exists", Assert.Single(_dialogs.TextErrors), StringComparison.Ordinal);
+        Assert.True(_shell.SystemTabs[2].IsActive);
+
+        _dialogs.Texts.Enqueue("System Bravo");
+        _shell.SystemTabs[1].RenameCommand.Execute(null);
+        _shell.SystemTabs[1].MoveLeftCommand.Execute(null);
+        _shell.SystemTabs[0].MoveLeftCommand.Execute(null);
+        Assert.Equal(["System Bravo", "System A", "System C"], _shell.SystemTabs.Select(t => t.Title));
+
+        _dialogs.Confirmations.Enqueue(true);
+        _shell.SystemTabs[0].DeleteCommand.Execute(null);
+        (string title, string message, bool isDanger) = Assert.Single(_dialogs.ConfirmRequests);
+        Assert.Equal("Delete “System Bravo”?", title);
+        Assert.Contains("With Its 0 Entities", message, StringComparison.Ordinal);
+        Assert.True(isDanger);
+
+        _shell.CloseWorkbookCommand.Execute(null);
+        await _shell.OpenPathAsync(DbPath);
+        Assert.Equal(["System A", "System C"], _shell.SystemTabs.Select(t => t.Title));
+    }
+
+    [Fact]
+    public async Task DeleteSystem_Cancelled_KeepsIt()
+    {
+        await NewPlainWorkbookAsync();
+        AddSystems("System A");
+        _dialogs.Confirmations.Enqueue(false);
+
+        _shell.SystemTabs[0].DeleteCommand.Execute(null);
+
+        Assert.Single(_shell.SystemTabs);
+    }
+
+    [Fact]
+    public async Task FormulaBar_ShowsTheSelectedCell()
+    {
+        await NewPlainWorkbookAsync();
+        var list = Assert.IsType<SisoListSheetViewModel>(_shell.ActiveSheet);
+
+        list.OnCurrentCellChanged(list.Rows[0], 1);
+        Assert.Equal(("Row 2 · SISO Name", list.Rows[0].Name), (list.NameBox, list.CellValue));
+
+        list.OnCurrentCellChanged(null, -1);
+        Assert.Equal((string.Empty, string.Empty), (list.NameBox, list.CellValue));
+    }
+
+    [Fact]
+    public async Task Problems_ListNonOkChecksAndGoSelectsTheCell()
+    {
+        await NewPlainWorkbookAsync();
+        AddSystems("System A");
+        var workbook = _shell.Session!.Workbook;
+        long systemId = workbook.Systems[0].Id;
+        workbook.AddEntity(systemId, "Fighter_A");
+        var untagged = workbook.AddEntity(systemId, "Truck_A");
+        workbook.SetEntitySiso(systemId, workbook.Systems[0].Entities[0].Id, "1:1:1:93:2:0:0");
+        Assert.Equal(string.Empty, untagged.SisoText);
+
+        await _shell.RefreshProblemsAsync();
+
+        ProblemItemViewModel problem = Assert.Single(_shell.Problems);
+        Assert.Equal("Problems (1)", _shell.ProblemsTitle);
+        Assert.Equal(("Row 3 · SISO Entity Type", "No SISO Type", "Truck_A"), (problem.Problem.Cell, problem.Problem.Text, problem.Problem.Subject));
+        Assert.True(problem.IsError);
+
+        _shell.ReferenceTabs[0].SelectCommand.Execute(null);
+        problem.GoCommand.Execute(null);
+
+        Assert.True(_shell.SystemTabs[0].IsActive);
+        Assert.Equal(("Row 3 · SISO Entity Type", string.Empty), (_shell.ActiveSheet!.NameBox, _shell.ActiveSheet.CellValue));
+    }
+
+    [Fact]
+    public async Task Passwords_AddChangeRemove_SwitchTheMenu()
+    {
+        await NewPlainWorkbookAsync();
+        Assert.False(_shell.ChangePasswordCommand.CanExecute(null));
+
+        _dialogs.NewPasswords.Enqueue((null, Password));
+        _shell.AddPasswordCommand.Execute(null);
+        Assert.True(_shell.IsPasswordProtected);
+        Assert.True(_shell.ChangePasswordCommand.CanExecute(null));
+        Assert.False(_shell.AddPasswordCommand.CanExecute(null));
+
+        _dialogs.NewPasswords.Enqueue(("not it", "battery staple"));
+        _dialogs.NewPasswords.Enqueue((Password, "battery staple"));
+        _shell.ChangePasswordCommand.Execute(null);
+        Assert.Equal("The Current Password Is Wrong.", Assert.Single(_dialogs.PasswordErrors));
+
+        _dialogs.Passwords.Enqueue("battery staple");
+        _shell.RemovePasswordCommand.Execute(null);
+        Assert.True(_shell.IsUnprotected);
+        Assert.Equal("Remove The Password?", _dialogs.PasswordPromptTitles.Last());
+    }
+
+    private void CreateWorkbook(string? password)
+    {
+        WorkbookCreateResult result = WorkbookDatabase.Create(DbPath, password);
+        result.Session!.Dispose();
+    }
+
+    private async Task NewPlainWorkbookAsync()
+    {
+        _dialogs.NewWorkbookPaths.Enqueue(DbPath);
+        _dialogs.NewPasswords.Enqueue((null, null));
+        await _shell.NewWorkbookCommand.ExecuteAsync(null);
+    }
+
+    private void AddSystems(params string[] names)
+    {
+        foreach (string name in names)
+        {
+            _dialogs.Texts.Enqueue(name);
+            _shell.AddSystemCommand.Execute(null);
+        }
+    }
+}

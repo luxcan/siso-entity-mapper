@@ -1,0 +1,139 @@
+namespace SisoEntityMapper.Core;
+
+/// <summary>
+/// All SISO entity types known to the workbook: the SISO-REF-010 import plus the user's custom entries.
+/// A custom code can share a code with an imported entry only after a re-import (flagged by the custom-entry check).
+/// </summary>
+public sealed class SisoEntityList
+{
+    private readonly Dictionary<SisoEntityType, SisoEntry> _imported = [];
+    private readonly Dictionary<SisoEntityType, SisoEntry> _custom = [];
+    private IReadOnlyList<SisoEntry>? _sorted;
+
+    public int ImportedCount => _imported.Count;
+
+    public int CustomCount => _custom.Count;
+
+    public int Count => _imported.Count + _custom.Count;
+
+    /// <summary>Changes on every add, rename, code change, removal or re-import; lets caches know when to rebuild.</summary>
+    public int Revision { get; private set; }
+
+    /// <summary>All entries sorted numerically by code; an imported entry comes before a custom one with the same code.</summary>
+    public IReadOnlyList<SisoEntry> Entries => _sorted ??= _imported.Values
+        .Concat(_custom.Values)
+        .OrderBy(e => e.Code)
+        .ThenBy(e => e.Source)
+        .ToList();
+
+    /// <summary>Finds the entry for a code; the imported entry wins when a custom one shares its code.</summary>
+    public bool TryGet(SisoEntityType code, out SisoEntry entry)
+    {
+        if (_imported.TryGetValue(code, out SisoEntry? imported))
+        {
+            entry = imported;
+            return true;
+        }
+
+        if (_custom.TryGetValue(code, out SisoEntry? custom))
+        {
+            entry = custom;
+            return true;
+        }
+
+        entry = null!;
+        return false;
+    }
+
+    /// <summary>The custom entry with this code, or null (an imported entry with the same code is ignored).</summary>
+    public SisoEntry? FindCustom(SisoEntityType code) => _custom.GetValueOrDefault(code);
+
+    public bool Contains(SisoEntityType code) => _imported.ContainsKey(code) || _custom.ContainsKey(code);
+
+    public bool IsImported(SisoEntityType code) => _imported.ContainsKey(code);
+
+    public bool IsCustom(SisoEntityType code) => _custom.ContainsKey(code);
+
+    internal SisoEntry AddCustom(SisoEntityType code, string name)
+    {
+        if (Contains(code))
+        {
+            throw new DomainRuleException($"{code} Is Already In The SISO Entity List.");
+        }
+
+        var entry = new SisoEntry(code, RequireName(name), SisoSource.Custom);
+        _custom.Add(code, entry);
+        Invalidate();
+        return entry;
+    }
+
+    internal void RenameCustom(SisoEntityType code, string name)
+    {
+        _custom[code] = RequireCustom(code) with { Name = RequireName(name) };
+        Invalidate();
+    }
+
+    internal void ChangeCustomCode(SisoEntityType oldCode, SisoEntityType newCode)
+    {
+        SisoEntry entry = RequireCustom(oldCode);
+        if (oldCode == newCode)
+        {
+            return;
+        }
+
+        if (Contains(newCode))
+        {
+            throw new DomainRuleException($"{newCode} Is Already In The SISO Entity List.");
+        }
+
+        _custom.Remove(oldCode);
+        _custom.Add(newCode, entry with { Code = newCode });
+        Invalidate();
+    }
+
+    internal void RemoveCustom(SisoEntityType code)
+    {
+        RequireCustom(code);
+        _custom.Remove(code);
+        Invalidate();
+    }
+
+    internal void ReplaceImported(IEnumerable<SisoEntry> entries)
+    {
+        var replacement = new Dictionary<SisoEntityType, SisoEntry>();
+        foreach (SisoEntry entry in entries)
+        {
+            if (entry.Source != SisoSource.Imported)
+            {
+                throw new DomainRuleException($"{entry.Code} Is Not An Imported Entry.");
+            }
+
+            if (!replacement.TryAdd(entry.Code, entry))
+            {
+                throw new DomainRuleException($"{entry.Code} Appears More Than Once In The Import.");
+            }
+        }
+
+        _imported.Clear();
+        foreach (KeyValuePair<SisoEntityType, SisoEntry> pair in replacement)
+        {
+            _imported.Add(pair.Key, pair.Value);
+        }
+
+        Invalidate();
+    }
+
+    private void Invalidate()
+    {
+        _sorted = null;
+        Revision++;
+    }
+
+    private SisoEntry RequireCustom(SisoEntityType code) =>
+        _custom.TryGetValue(code, out SisoEntry? entry)
+            ? entry
+            : throw new DomainRuleException($"{code} Is Not A Custom Entry.");
+
+    private static string RequireName(string name) =>
+        string.IsNullOrWhiteSpace(name) ? throw new DomainRuleException("A SISO Name Is Required.") : name.Trim();
+}

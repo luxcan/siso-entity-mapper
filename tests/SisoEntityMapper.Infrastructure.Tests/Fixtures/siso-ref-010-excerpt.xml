@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?xml-stylesheet type="text/xsl" href="SISO-REF-010-spreadsheetml.xsl" title="SpreadsheetML" alternate="yes"?>
+<?xml-stylesheet type="text/xsl" href="SISO-REF-010-c99h.xsl" title="C99 Header" alternate="yes"?>
+<ebv xmlns="http://www.sisostds.org/schemas/SISO-REF-010/2.7" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.sisostds.org/schemas/SISO-REF-010/2.7 SISO-REF-010.xsd" title="SISO-REF-010-v37" release="" date="2026-05-25" href="http://www.sisostds.org/doclib/doclib.cfm?SISO_RID_1003262" description="Enumerations for Simulation Interoperability" organisation="Simulation Interoperability Standards Organization">
+  <copyright><![CDATA[
+Copyright © 2026 by the Simulation Interoperability Standards Organization, Inc.
+7901 4th St N, Suite 300-4043
+St. Petersburg, FL 33702
+All rights reserved.
+
+Schema and API: SISO hereby grants a general, royalty-free license to copy, distribute, display, and
+make derivative works from this material, for all purposes, provided that any use of the material
+contains the following attribution: “Reprinted with permission from SISO Inc.” Should
+a reader require additional information, contact the SISO Inc. Board of Directors.
+
+Documentation: SISO hereby grants a general, royalty-free license to copy, distribute,
+display, and make derivative works from this material, for noncommercial purposes, provided that
+any use of the material contains the following attribution: “Reprinted with permission from SISO Inc.” 
+The material may not be used for a commercial purpose without express written
+permission from the SISO Inc Board of Directors.
+
+SISO Inc. Board of Directors
+7901 4th St N, Suite 300-4043
+St. Petersburg, FL 33702
+]]></copyright>
+  <!-- Trimmed excerpt of SISO-REF-010 v37 for tests. Reprinted with permission from SISO Inc. -->
+  <cet uid="30" name="Entity Types">
+    <entity kind="1" domain="1" country="1" uuid="2279dc22-4731-42e5-bf2c-c36b246ad4e9" uid="31162">
+      <cr value="3802" />
+      <category value="93" description="Utility/Emergency Car" uuid="f71d3caa-27a7-4e2f-bfd1-fbeb7825c1d5" uid="31163">
+        <cr value="3802" />
+        <subcategory value="2" description="Police Car" uuid="8bdf1ca6-4394-4fa9-84f5-6a70a1f9b5af" uid="31164">
+          <cr value="3802" />
+        </subcategory>
+      </category>
+    </entity>
+    <entity kind="1" domain="3" country="2" uuid="f1337d8e-5269-11df-bfb0-080069138b88" uid="19241">
+      <category value="61" description="Non-Combatant Ship" uuid="f1348a08-5269-11df-8395-080069138b88" uid="19242">
+        <subcategory value="1" description="Container Class" uuid="f1359452-5269-11df-ba85-080069138b88" uid="19243" deprecated="true">
+          <cr value="2724" />
+          <specific value="1" description="Florida" uuid="f136b24c-5269-11df-9ac9-080069138b88" uid="19244" deprecated="true" baseuuid="5de91bd2-e06d-4c66-85fe-7e838ba192b2">
+            <cr value="2724" />
+          </specific>
+        </subcategory>
+      </category>
+      <category value="81" description="Dry Cargo Ship (Group 2 Merchant)" uuid="9895bfb5-523e-4fa1-b22b-ba088b520986" uid="24479">
+        <cr value="2723" />
+        <subcategory value="3" description="Container Ship" uuid="d95e8ab4-af3b-4ad8-a5fd-da911050e5f2" uid="24480">
+          <cr value="2723" />
+          <specific value="1" description="Florida" uuid="5de91bd2-e06d-4c66-85fe-7e838ba192b2" uid="24481">
+            <cr value="2723" />
+          </specific>
+        </subcategory>
+      </category>
+    </entity>
+    <entity kind="4" domain="1" country="0" uuid="fdd57024-5269-11df-a634-080069138b88" uid="21908">
+      <category value="0" description="Other" uuid="fdd6819e-5269-11df-bb17-080069138b88" uid="21909" />
+      <category value="1" description="Radar collected noise" uuid="fdd78bac-5269-11df-a755-080069138b88" uid="21910" />
+      <category value="2" description="Powder Spill" uuid="abbe07f0-b869-4c74-b736-10f83d6c2700" uid="23896">
+        <cr value="2258" />
+        <subcategory_xref xref="21" description="Size" uuid="2e4e6f13-d84a-4a9a-997d-b5fc6e3ef858" uid="23897">
+          <cr value="2258" />
+          <specific value="1" description="Powder Spill, Residue" uuid="d7a70b17-47e9-4a09-a2ca-4ecda7c74ffc" uid="23898">
+            <cr value="2258" />
+          </specific>
+        </subcategory_xref>
+      </category>
+      <category value="3" description="Liquid Spill" uuid="7329e88c-94fb-4946-aaf0-a0f7cb843dd3" uid="23899">
+        <cr value="2258" />
+      </category>
+    </entity>
+    <entity kind="8" domain="2" country="222" uuid="ff98f30e-5269-11df-955e-080069138b88" uid="22288">
+      <category value="0" description="Other" uuid="ff9a0032-5269-11df-908d-080069138b88" uid="22289" />
+      <category value="1" description="Chaff" uuid="ff9b0f4a-5269-11df-849b-080069138b88" uid="22290">
+        <subcategory value="1" description="Bundle" uuid="ff9c1cdc-5269-11df-b424-080069138b88" uid="22291">
+          <specific value="0" description="Bundle, Other" uuid="ff9d2a00-5269-11df-9afa-080069138b88" uid="22292">
+            <cr value="3223" />
+            <extra value="1" description="TACCSF notional hostile chaff" uuid="ff9e365c-5269-11df-b771-080069138b88" uid="22293" />
+          </specific>
+          <specific value="1" description="Very small" uuid="ff9fe56a-5269-11df-b98b-080069138b88" uid="22294" />
+          <specific value="2" description="Small" uuid="ffa0f720-5269-11df-bf5c-080069138b88" uid="22295" />
+          <specific value="3" description="Medium" uuid="ffa2082c-5269-11df-a46e-080069138b88" uid="22296" />
+          <specific value="4" description="Large" uuid="ffa3150a-5269-11df-8d55-080069138b88" uid="22297" />
+          <specific value="5" description="Very Large" uuid="ffa424d6-5269-11df-ad3a-080069138b88" uid="22298" />
+          <specific value="6" description="26mm chaff cartridge" uuid="ffa53236-5269-11df-b4d1-080069138b88" uid="22299">
+            <extra value="1" description="PPR-26 Chaff cartridge" uuid="f3acd2e1-8ae2-4f5a-992d-0da7e16ac8e3" uid="35423">
+              <cr value="4773" />
+            </extra>
+          </specific>
+          <specific value="7" description="50mm chaff cartridge" uuid="ffa641f8-5269-11df-b795-080069138b88" uid="22300">
+            <extra value="1" description="PPR-50 Chaff cartridge" uuid="ed0c8a8b-b827-42e9-85a7-e7f81363c949" uid="35422">
+              <cr value="4773" />
+            </extra>
+          </specific>
+        </subcategory>
+      </category>
+      <category value="2" description="Flare" uuid="ffa88d32-5269-11df-b25c-080069138b88" uid="22301">
+        <subcategory value="0" description="Flare, Other" uuid="ffa99e84-5269-11df-8eb5-080069138b88" uid="22302">
+          <cr value="3223" />
+          <specific value="1" description="TACCSF notional hostile flare" uuid="ffaaacb6-5269-11df-94ab-080069138b88" uid="22303" />
+        </subcategory>
+        <subcategory value="1" description="26mm Flare" uuid="ffac5b56-5269-11df-98b5-080069138b88" uid="22304">
+          <specific value="1" description="NT-26 Flare" uuid="746de0ee-1e5b-4ef0-af30-5d1208e77847" uid="35424">
+            <cr value="4773" />
+          </specific>
+          <specific value="2" description="PPI-26 Flare" uuid="6eab1f50-5ef6-40d3-95d3-150ae5b4a63a" uid="35426">
+            <cr value="4773" />
+          </specific>
+        </subcategory>
+        <subcategory value="2" description="50mm Flare" uuid="ffad699c-5269-11df-9e2f-080069138b88" uid="22305">
+          <specific value="1" description="PPI-50 Flare" uuid="cee199c2-113e-4138-9859-ee9f82cddb9e" uid="35425">
+            <cr value="4773" />
+          </specific>
+        </subcategory>
+      </category>
+    </entity>
+    <!-- Test-only duplicate (not in SISO-REF-010): repeats 1:1:1:93:2:0:0 under a second entity element -->
+    <entity kind="1" domain="1" country="1" uid="test-1">
+      <category value="93" description="Utility/Emergency Car" uid="test-2">
+        <subcategory value="2" description="Police Car (Duplicate)" uid="test-3" />
+      </category>
+    </entity>
+  </cet>
+</ebv>

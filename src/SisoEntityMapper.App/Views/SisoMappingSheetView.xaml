@@ -1,0 +1,103 @@
+﻿<UserControl x:Class="SisoEntityMapper.App.Views.SisoMappingSheetView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="clr-namespace:SisoEntityMapper.App.Resources">
+  <UserControl.Resources>
+    <!-- Entity Name cell of one system (DataContext: MappingCellViewModel). Text says the kind as well as colour. -->
+    <DataTemplate x:Key="MappingNameCell">
+      <Border x:Name="Bd" Margin="-5,0" Padding="5,0" BorderThickness="0" BorderBrush="{StaticResource AccentBrush}" Background="Transparent">
+        <TextBlock x:Name="Text" Text="{Binding DisplayText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding DisplayText}" />
+      </Border>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding Kind}" Value="Override">
+          <Setter TargetName="Bd" Property="BorderThickness" Value="3,0,0,0" />
+          <Setter TargetName="Text" Property="FontStyle" Value="Italic" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding IsCollision}" Value="True">
+          <Setter TargetName="Bd" Property="Background" Value="{StaticResource AmberBackgroundBrush}" />
+          <Setter TargetName="Text" Property="Foreground" Value="{StaticResource AmberTextBrush}" />
+          <Setter TargetName="Text" Property="FontWeight" Value="SemiBold" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Kind}" Value="Fallback">
+          <Setter TargetName="Bd" Property="Background" Value="{StaticResource AmberBackgroundBrush}" />
+          <Setter TargetName="Text" Property="Foreground" Value="#8A4B00" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Kind}" Value="NotMapped">
+          <Setter TargetName="Bd" Property="Background" Value="{StaticResource ErrorBackgroundBrush}" />
+          <Setter TargetName="Text" Property="Foreground" Value="{StaticResource ErrorTextBrush}" />
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <!-- Entity Type cell of one system: read-only (grey), coloured like its name cell when fallback or not mapped. -->
+    <DataTemplate x:Key="MappingTypeCell">
+      <Border x:Name="Bd" Margin="-5,0" Padding="5,0" Background="{StaticResource ReadOnlyBrush}">
+        <TextBlock x:Name="Text" Text="{Binding EntityTypeText}" Style="{StaticResource CodeText}" VerticalAlignment="Center" Foreground="{StaticResource SecondaryTextBrush}" />
+      </Border>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding Kind}" Value="Fallback">
+          <Setter TargetName="Bd" Property="Background" Value="{StaticResource AmberBackgroundBrush}" />
+          <Setter TargetName="Text" Property="Foreground" Value="#8A4B00" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Kind}" Value="NotMapped">
+          <Setter TargetName="Bd" Property="Background" Value="{StaticResource ErrorBackgroundBrush}" />
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <!-- Editing an Entity Name cell: pick one of the system's entities, or (Default) / (None) to clear. -->
+    <DataTemplate x:Key="MappingNameEditor">
+      <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding SelectedChoice, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                DisplayMemberPath="Name" Margin="-5,0" Height="24" IsDropDownOpen="True" />
+    </DataTemplate>
+
+    <Style x:Key="MappingRow" TargetType="DataGridRow" BasedOn="{StaticResource SheetRow}">
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsSection}" Value="True">
+          <Setter Property="Background" Value="{StaticResource SectionBrush}" />
+          <Setter Property="FontWeight" Value="SemiBold" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="CodeCell" TargetType="DataGridCell" BasedOn="{StaticResource ReadOnlyCell}">
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsCustom}" Value="True">
+          <Setter Property="Foreground" Value="{StaticResource CustomTextBrush}" />
+          <Setter Property="FontWeight" Value="SemiBold" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding IsRule}" Value="True">
+          <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
+          <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding IsSection}" Value="True">
+          <Setter Property="Background" Value="Transparent" />
+          <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="NameCell" TargetType="DataGridCell" BasedOn="{StaticResource CodeCell}">
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsUnknown}" Value="True">
+          <Setter Property="Foreground" Value="{StaticResource ErrorTextBrush}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="RuleRowHeader" TargetType="DataGridRowHeader" BasedOn="{StaticResource SheetRowHeader}">
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsRule}" Value="True">
+          <Setter Property="ContextMenu">
+            <Setter.Value>
+              <ContextMenu>
+                <MenuItem Header="{x:Static res:Strings.DeleteRule}" Command="{Binding DeleteCommand}" Foreground="{StaticResource DangerBrush}" />
+              </ContextMenu>
+            </Setter.Value>
+          </Setter>
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+  </UserControl.Resources>
+
+  <DataGrid x:Name="Grid" Style="{StaticResource SheetGrid}" ItemsSource="{Binding RowsView}" CanUserAddRows="True" FrozenColumnCount="2"
+            Tag="{x:Static res:Strings.AddRuleHint}" RowStyle="{StaticResource MappingRow}" RowHeaderStyle="{StaticResource RuleRowHeader}"
+            AddingNewItem="OnAddingNewItem" BeginningEdit="OnBeginningEdit" />
+</UserControl>

@@ -1,0 +1,589 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.IO;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using SisoEntityMapper.App.Resources;
+using SisoEntityMapper.App.Services;
+using SisoEntityMapper.Core;
+using SisoEntityMapper.Core.Checks;
+using SisoEntityMapper.Core.Sheets;
+using SisoEntityMapper.Infrastructure.Import;
+using SisoEntityMapper.Infrastructure.Settings;
+using SisoEntityMapper.Infrastructure.Storage;
+
+namespace SisoEntityMapper.App.ViewModels;
+
+/// <summary>
+/// The shell: start screen, opening and creating workbooks, passwords, sheet tabs, formula bar source,
+/// status bar and the Problems panel. Passwords only pass through dialog callbacks; none is stored here.
+/// </summary>
+public sealed partial class MainViewModel : ObservableObject, IDisposable, ISheetHost
+{
+    private static readonly TimeSpan s_problemsDelay = TimeSpan.FromMilliseconds(300);
+
+    private readonly IDialogService _dialogs;
+    private readonly AppSettingsStore _settings;
+    private readonly string _bundledSisoPath;
+    private readonly string _defaultFolder;
+    private CancellationTokenSource? _problemsRefresh;
+
+    /// <param name="dialogs">Every dialog the shell shows.</param>
+    /// <param name="settings">Where the last opened workbook is remembered.</param>
+    /// <param name="bundledSisoPath">The SISO-REF-010 XML that new workbooks import.</param>
+    /// <param name="defaultFolder">Where New Workbook suggests saving (the app folder).</param>
+    public MainViewModel(IDialogService dialogs, AppSettingsStore settings, string bundledSisoPath, string defaultFolder)
+    {
+        ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(settings);
+        _dialogs = dialogs;
+        _settings = settings;
+        _bundledSisoPath = bundledSisoPath;
+        _defaultFolder = defaultFolder;
+    }
+
+    public ObservableCollection<SheetTabViewModel> SystemTabs { get; } = [];
+
+    public ObservableCollection<SheetTabViewModel> ReferenceTabs { get; } = [];
+
+    public ObservableCollection<ProblemItemViewModel> Problems { get; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasWorkbook), nameof(IsStartVisible), nameof(WindowTitle), nameof(WorkbookPath), nameof(IsPasswordProtected), nameof(IsUnprotected))]
+    [NotifyCanExecuteChangedFor(nameof(CloseWorkbookCommand), nameof(AddSystemCommand), nameof(ToggleProblemsCommand), nameof(ChangePasswordCommand), nameof(AddPasswordCommand), nameof(RemovePasswordCommand))]
+    public partial WorkbookSession? Session { get; private set; }
+
+    [ObservableProperty]
+    public partial SheetViewModel? ActiveSheet { get; private set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsStartVisible))]
+    public partial bool IsBusy { get; private set; }
+
+    [ObservableProperty]
+    public partial string BusyText { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool IsProblemsOpen { get; set; }
+
+    [ObservableProperty]
+    public partial string ProblemsTitle { get; private set; } = string.Format(CultureInfo.CurrentCulture, Strings.ProblemsTitle, 0);
+
+    public bool HasWorkbook => Session is not null;
+
+    public bool IsStartVisible => Session is null && !IsBusy;
+
+    public bool HasNoProblems => Problems.Count == 0;
+
+    public string WorkbookPath => Session?.Path ?? string.Empty;
+
+    public string WindowTitle => Session is null
+        ? Strings.AppName
+        : string.Format(CultureInfo.CurrentCulture, Strings.TitleFormat, Path.GetFileName(Session.Path));
+
+    public bool IsPasswordProtected => Session?.IsPasswordProtected == true;
+
+    public bool IsUnprotected => Session is { IsPasswordProtected: false };
+
+    /// <summary>At launch: open the last workbook (asking for its password if it has one), else stay on the start screen.</summary>
+    public async Task StartAsync()
+    {
+        string? last = _settings.Load().LastWorkbookPath;
+        if (last is null)
+        {
+            return;
+        }
+
+        if (!File.Exists(last))
+        {
+            _dialogs.ShowMessage(Strings.LastNotFoundTitle, string.Format(CultureInfo.CurrentCulture, Strings.LastNotFoundMessage, last));
+            _settings.Save(AppSettings.Empty);
+            return;
+        }
+
+        await OpenPathAsync(last);
+    }
+
+    /// <summary>Opens a workbook file: straight away without a password, else through the password dialog.</summary>
+    public async Task OpenPathAsync(string path)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        WorkbookOpenResult result = await RunBusyAsync(Strings.BusyOpening, () => WorkbookDatabase.Open(path));
+        switch (result.Status)
+        {
+            case WorkbookOpenStatus.Opened:
+                Attach(result.Session!);
+                break;
+            case WorkbookOpenStatus.PasswordRequired:
+                await PromptPasswordAndOpenAsync(path);
+                break;
+            default:
+                _dialogs.ShowMessage(Strings.CannotOpenTitle, result.Detail);
+                break;
+        }
+    }
+
+    /// <summary>Recomputes the Problems panel now (normally debounced after each edit).</summary>
+    public async Task RefreshProblemsAsync()
+    {
+        IReadOnlyList<Problem> problems = [];
+        if (Session is { } session)
+        {
+            try
+            {
+                problems = await Task.Run(() => WorkbookValidator.Validate(session.Workbook));
+            }
+            catch (InvalidOperationException)
+            {
+                // The workbook changed while it was being read; the edit has scheduled another refresh.
+                ScheduleProblemsRefresh();
+                return;
+            }
+        }
+
+        Problems.Clear();
+        foreach (Problem problem in problems)
+        {
+            Problems.Add(new ProblemItemViewModel(this, problem));
+        }
+
+        ProblemsTitle = string.Format(CultureInfo.CurrentCulture, Strings.ProblemsTitle, problems.Count);
+        OnPropertyChanged(nameof(HasNoProblems));
+    }
+
+    public void Dispose()
+    {
+        _problemsRefresh?.Cancel();
+        _problemsRefresh?.Dispose();
+        Session?.Dispose();
+    }
+
+    // ---- File menu ----
+
+    [RelayCommand]
+    private async Task NewWorkbookAsync()
+    {
+        while (true)
+        {
+            string? path = _dialogs.ChooseNewWorkbookPath(_defaultFolder, WorkbookDatabase.DefaultFileName);
+            if (path is null)
+            {
+                return;
+            }
+
+            if (File.Exists(path))
+            {
+                _dialogs.ShowMessage(Strings.FileExistsTitle, string.Format(CultureInfo.CurrentCulture, Strings.FileExistsMessage, path));
+                continue;
+            }
+
+            WorkbookCreateResult? created = null;
+            string? importError = null;
+            bool accepted = _dialogs.PromptNewPassword(
+                new NewPasswordPrompt(Strings.NewWorkbook, path, AskCurrentPassword: false, OfferNoPassword: true, Strings.CreateWorkbook),
+                async (_, password) =>
+                {
+                    (created, importError) = await Task.Run(() => CreateWithBundledSiso(path, password));
+                    return created.Status == WorkbookCreateStatus.FileExists ? created.Detail : null;
+                });
+            if (!accepted || created is null)
+            {
+                return;
+            }
+
+            if (created.Status == WorkbookCreateStatus.FolderNotWritable)
+            {
+                string message = string.Format(CultureInfo.CurrentCulture, Strings.FolderReadOnlyMessage, created.Detail);
+                if (_dialogs.Confirm(Strings.FolderReadOnlyTitle, message, Strings.ChooseAnotherFolder, isDanger: false))
+                {
+                    continue;
+                }
+
+                return;
+            }
+
+            Attach(created.Session!);
+            if (importError is not null)
+            {
+                _dialogs.ShowMessage(
+                    Strings.BundledSisoFailedTitle,
+                    string.Format(CultureInfo.CurrentCulture, Strings.BundledSisoFailedMessage, _bundledSisoPath, importError));
+            }
+
+            return;
+        }
+    }
+
+    [RelayCommand]
+    private async Task OpenWorkbookAsync()
+    {
+        string? path = _dialogs.ChooseWorkbookToOpen(Session is null ? null : Path.GetDirectoryName(Session.Path));
+        if (path is not null)
+        {
+            await OpenPathAsync(path);
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(IsPasswordProtected))]
+    private void ChangePassword()
+    {
+        WorkbookSession session = Session!;
+        _dialogs.PromptNewPassword(
+            new NewPasswordPrompt(Strings.ChangePassword, session.Path, AskCurrentPassword: true, OfferNoPassword: false, Strings.ChangePassword),
+            (current, next) => Task.Run(() => TryChangePassword(() => session.ChangePassword(current!, next!))));
+        OnPasswordProtectionChanged();
+    }
+
+    [RelayCommand(CanExecute = nameof(IsUnprotected))]
+    private void AddPassword()
+    {
+        WorkbookSession session = Session!;
+        _dialogs.PromptNewPassword(
+            new NewPasswordPrompt(Strings.AddPassword, session.Path, AskCurrentPassword: false, OfferNoPassword: false, Strings.AddPassword),
+            (_, next) => Task.Run(() => TryChangePassword(() =>
+            {
+                session.AddPassword(next!);
+                return true;
+            })));
+        OnPasswordProtectionChanged();
+    }
+
+    [RelayCommand(CanExecute = nameof(IsPasswordProtected))]
+    private void RemovePassword()
+    {
+        WorkbookSession session = Session!;
+        string message = string.Format(CultureInfo.CurrentCulture, Strings.RemovePasswordMessage, Path.GetFileName(session.Path));
+        _dialogs.PromptPassword(
+            new PasswordPrompt(Strings.RemovePasswordTitle, session.Path, message, Strings.RemovePassword, IsDanger: true, AllowOpenAnother: false),
+            password => Task.Run(() => TryChangePassword(() => session.RemovePassword(password))));
+        OnPasswordProtectionChanged();
+    }
+
+    [RelayCommand(CanExecute = nameof(HasWorkbook))]
+    private void CloseWorkbook()
+    {
+        Session?.Dispose();
+        Session = null;
+        SystemTabs.Clear();
+        ReferenceTabs.Clear();
+        ActiveSheet = null;
+        IsProblemsOpen = false;
+        _ = RefreshProblemsAsync();
+    }
+
+    [RelayCommand]
+    private void Exit() => _dialogs.ExitApplication();
+
+    // ---- Systems and tabs ----
+
+    [RelayCommand(CanExecute = nameof(HasWorkbook))]
+    private void AddSystem()
+    {
+        Workbook workbook = Session!.Workbook;
+        SimulationSystem? added = null;
+        bool accepted = _dialogs.PromptText(Strings.NewSystem, Strings.SystemName, Strings.SystemNameHint, string.Empty, Strings.AddSystem, name =>
+        {
+            try
+            {
+                added = workbook.AddSystem(name);
+                return null;
+            }
+            catch (DomainRuleException ex)
+            {
+                return ex.Message;
+            }
+        });
+        if (accepted && added is not null)
+        {
+            SaveAndRefresh(activateSystemId: added.Id);
+        }
+    }
+
+    internal void RenameSystem(SheetTabViewModel tab)
+    {
+        if (Session is not { } session || tab.SystemId is not long systemId)
+        {
+            return;
+        }
+
+        bool accepted = _dialogs.PromptText(Strings.RenameSystem, Strings.SystemName, Strings.SystemNameHint, tab.Title, Strings.Rename, name =>
+        {
+            try
+            {
+                session.Workbook.RenameSystem(systemId, name);
+                return null;
+            }
+            catch (DomainRuleException ex)
+            {
+                return ex.Message;
+            }
+        });
+        if (accepted)
+        {
+            SaveAndRefresh(activateSystemId: ActiveSheet?.SystemId);
+        }
+    }
+
+    internal void DeleteSystem(SheetTabViewModel tab)
+    {
+        if (Session is not { } session || tab.SystemId is not long systemId || session.Workbook.FindSystem(systemId) is not { } system)
+        {
+            return;
+        }
+
+        Workbook workbook = session.Workbook;
+        int rules = workbook.FallbackRules.Count(r => r.EntityBySystem.ContainsKey(systemId));
+        int overrides = workbook.Overrides.Count(o => o.SystemId == systemId);
+        string message = string.Format(CultureInfo.CurrentCulture, Strings.DeleteSystemMessage, system.Name, system.Entities.Count, rules, overrides)
+            + Environment.NewLine + Environment.NewLine + Strings.CannotBeUndone;
+        string title = string.Format(CultureInfo.CurrentCulture, Strings.DeleteSystemTitle, system.Name);
+        if (!_dialogs.Confirm(title, message, Strings.DeleteSystem, isDanger: true))
+        {
+            return;
+        }
+
+        workbook.RemoveSystem(systemId);
+        long? stillActive = ActiveSheet?.SystemId == systemId ? FirstSystemId(workbook) : ActiveSheet?.SystemId;
+        SaveAndRefresh(activateSystemId: stillActive);
+    }
+
+    internal void MoveSystem(SheetTabViewModel tab, int delta)
+    {
+        if (Session is not { } session || tab.SystemId is not long systemId)
+        {
+            return;
+        }
+
+        Workbook workbook = session.Workbook;
+        int target = workbook.Systems.ToList().FindIndex(s => s.Id == systemId) + delta;
+        if (target < 0 || target >= workbook.Systems.Count)
+        {
+            return;
+        }
+
+        workbook.MoveSystem(systemId, target);
+        SaveAndRefresh(activateSystemId: ActiveSheet?.SystemId);
+    }
+
+    internal void ActivateTab(SheetTabViewModel tab)
+    {
+        if (Session is not { } session)
+        {
+            return;
+        }
+
+        foreach (SheetTabViewModel other in SystemTabs.Concat(ReferenceTabs))
+        {
+            other.IsActive = ReferenceEquals(other, tab);
+        }
+
+        ActiveSheet = tab.Kind switch
+        {
+            SheetKind.System => new SystemSheetViewModel(this, session.Workbook.FindSystem(tab.SystemId!.Value)!),
+            SheetKind.SisoMapping => new SisoMappingSheetViewModel(this),
+            _ => new SisoListSheetViewModel(this),
+        };
+    }
+
+    // ---- Problems panel ----
+
+    [RelayCommand(CanExecute = nameof(HasWorkbook))]
+    private void ToggleProblems() => IsProblemsOpen = !IsProblemsOpen;
+
+    internal void GoToProblem(Problem problem)
+    {
+        SheetTabViewModel? tab = problem.Sheet == SheetKind.System
+            ? SystemTabs.FirstOrDefault(t => t.SystemId == problem.SystemId)
+            : ReferenceTabs.FirstOrDefault(t => t.Kind == problem.Sheet);
+        if (tab is null || Session is null)
+        {
+            return;
+        }
+
+        ActivateTab(tab);
+        ActiveSheet!.SelectCell(problem.RowIndex, problem.Column);
+    }
+
+    // ---- Sheet host ----
+
+    Workbook ISheetHost.Workbook => Session!.Workbook;
+
+    IDialogService ISheetHost.Dialogs => _dialogs;
+
+    bool ISheetHost.CommitChanges()
+    {
+        bool saved = TrySave(() => Session!.SaveChanges());
+        ScheduleProblemsRefresh();
+        return saved;
+    }
+
+    bool ISheetHost.CommitSisoImport()
+    {
+        bool saved = TrySave(() => Session!.SaveSisoImport());
+        ScheduleProblemsRefresh();
+        return saved;
+    }
+
+    Task<T> ISheetHost.RunBusyAsync<T>(string text, Func<T> work) => RunBusyAsync(text, work);
+
+    // ---- Helpers ----
+
+    private bool TrySave(Action save)
+    {
+        try
+        {
+            save();
+            return true;
+        }
+        catch (WorkbookStorageException ex)
+        {
+            _dialogs.ShowMessage(Strings.SaveFailedTitle, ex.Message);
+            return false;
+        }
+    }
+
+    private async Task PromptPasswordAndOpenAsync(string path)
+    {
+        WorkbookSession? opened = null;
+        var prompt = new PasswordPrompt(Strings.EnterPassword, path, string.Empty, Strings.Open, IsDanger: false, AllowOpenAnother: true);
+        PasswordPromptResult outcome = _dialogs.PromptPassword(prompt, async password =>
+        {
+            WorkbookOpenResult result = await Task.Run(() => WorkbookDatabase.Open(path, password));
+            opened = result.Session;
+            return opened is null ? result.Detail : null;
+        });
+
+        if (outcome == PasswordPromptResult.Accepted && opened is not null)
+        {
+            Attach(opened);
+        }
+        else if (outcome == PasswordPromptResult.OpenAnother)
+        {
+            opened?.Dispose();
+            await OpenWorkbookAsync();
+        }
+    }
+
+    private (WorkbookCreateResult Result, string? ImportError) CreateWithBundledSiso(string path, string? password)
+    {
+        WorkbookCreateResult result = WorkbookDatabase.Create(path, password);
+        if (result.Session is not { } session)
+        {
+            return (result, null);
+        }
+
+        try
+        {
+            using FileStream xml = File.OpenRead(_bundledSisoPath);
+            SisoImportResult import = SisoRef010XmlImporter.Import(xml, Path.GetFileName(_bundledSisoPath));
+            session.Workbook.ReplaceImported(import.Entries, import.Version);
+            session.SaveSisoImport();
+            return (result, null);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SisoImportException or WorkbookStorageException)
+        {
+            return (result, ex.Message);
+        }
+    }
+
+    private void Attach(WorkbookSession session)
+    {
+        Session?.Dispose();
+        Session = session;
+        try
+        {
+            _settings.RecordOpened(session.Path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _dialogs.ShowMessage(Strings.SaveFailedTitle, ex.Message);
+        }
+
+        RebuildTabs(activateSystemId: FirstSystemId(session.Workbook));
+        _ = RefreshProblemsAsync();
+    }
+
+    private void SaveAndRefresh(long? activateSystemId)
+    {
+        TrySave(() => Session!.SaveChanges());
+        RebuildTabs(activateSystemId);
+        ScheduleProblemsRefresh();
+    }
+
+    /// <summary>System tabs in order, then SISO Mapping and SISO Entity List; activates the given system, else the list.</summary>
+    private void RebuildTabs(long? activateSystemId)
+    {
+        Workbook workbook = Session!.Workbook;
+        SystemTabs.Clear();
+        foreach (SimulationSystem system in workbook.Systems)
+        {
+            SystemTabs.Add(new SheetTabViewModel(this, SheetKind.System, system.Id, system.Name));
+        }
+
+        ReferenceTabs.Clear();
+        ReferenceTabs.Add(new SheetTabViewModel(this, SheetKind.SisoMapping, null, Strings.SisoMapping));
+        ReferenceTabs.Add(new SheetTabViewModel(this, SheetKind.SisoEntityList, null, Strings.SisoEntityList));
+
+        SheetTabViewModel tab = SystemTabs.FirstOrDefault(t => t.SystemId == activateSystemId) ?? ReferenceTabs[1];
+        ActivateTab(tab);
+    }
+
+    private void ScheduleProblemsRefresh()
+    {
+        _problemsRefresh?.Cancel();
+        _problemsRefresh?.Dispose();
+        _problemsRefresh = new CancellationTokenSource();
+        _ = RefreshProblemsAfterDelayAsync(_problemsRefresh.Token);
+    }
+
+    private async Task RefreshProblemsAfterDelayAsync(CancellationToken cancellation)
+    {
+        try
+        {
+            await Task.Delay(s_problemsDelay, cancellation);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        await RefreshProblemsAsync();
+    }
+
+    private async Task<T> RunBusyAsync<T>(string text, Func<T> work)
+    {
+        BusyText = text;
+        IsBusy = true;
+        try
+        {
+            return await Task.Run(work);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private static long? FirstSystemId(Workbook workbook) => workbook.Systems.Count > 0 ? workbook.Systems[0].Id : null;
+
+    private static string? TryChangePassword(Func<bool> change)
+    {
+        try
+        {
+            return change() ? null : Strings.WrongCurrentPassword;
+        }
+        catch (WorkbookStorageException ex)
+        {
+            return ex.Message;
+        }
+    }
+
+    private void OnPasswordProtectionChanged()
+    {
+        OnPropertyChanged(nameof(IsPasswordProtected));
+        OnPropertyChanged(nameof(IsUnprotected));
+        ChangePasswordCommand.NotifyCanExecuteChanged();
+        AddPasswordCommand.NotifyCanExecuteChanged();
+        RemovePasswordCommand.NotifyCanExecuteChanged();
+    }
+}

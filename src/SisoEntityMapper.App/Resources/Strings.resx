@@ -1,0 +1,641 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AppName" xml:space="preserve">
+    <value>SISO Entity Mapper</value>
+  </data>
+  <data name="TitleFormat" xml:space="preserve">
+    <value>{0} — SISO Entity Mapper</value>
+  </data>
+  <data name="MenuFile" xml:space="preserve">
+    <value>_File</value>
+  </data>
+  <data name="MenuNewWorkbook" xml:space="preserve">
+    <value>_New Workbook…</value>
+  </data>
+  <data name="MenuOpenWorkbook" xml:space="preserve">
+    <value>_Open Workbook…</value>
+  </data>
+  <data name="MenuChangePassword" xml:space="preserve">
+    <value>Change Password…</value>
+  </data>
+  <data name="MenuAddPassword" xml:space="preserve">
+    <value>Add Password…</value>
+  </data>
+  <data name="MenuRemovePassword" xml:space="preserve">
+    <value>Remove Password…</value>
+  </data>
+  <data name="MenuCloseWorkbook" xml:space="preserve">
+    <value>_Close Workbook</value>
+  </data>
+  <data name="MenuExit" xml:space="preserve">
+    <value>E_xit</value>
+  </data>
+  <data name="StartNewWorkbook" xml:space="preserve">
+    <value>New Workbook</value>
+  </data>
+  <data name="StartNewWorkbookHint" xml:space="preserve">
+    <value>Pick A Location, Then Choose Whether To Protect It With A Password.</value>
+  </data>
+  <data name="StartOpenWorkbook" xml:space="preserve">
+    <value>Open Workbook</value>
+  </data>
+  <data name="StartOpenWorkbookHint" xml:space="preserve">
+    <value>Pick A Workbook File. Its Password Is Asked For If It Has One.</value>
+  </data>
+  <data name="Validate" xml:space="preserve">
+    <value>Validate</value>
+  </data>
+  <data name="ProblemsTitle" xml:space="preserve">
+    <value>Problems ({0})</value>
+  </data>
+  <data name="ProblemsHelp" xml:space="preserve">
+    <value>Every Check In The Workbook: All System Sheets And Custom SISO Entities. The List Updates As You Fix Things. Click A Problem To Go To Its Cell.</value>
+  </data>
+  <data name="ProblemsNone" xml:space="preserve">
+    <value>No Problems Found</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Ready" xml:space="preserve">
+    <value>Ready</value>
+  </data>
+  <data name="AddSystemTab" xml:space="preserve">
+    <value>Add System</value>
+  </data>
+  <data name="SisoMapping" xml:space="preserve">
+    <value>SISO Mapping</value>
+  </data>
+  <data name="SisoEntityList" xml:space="preserve">
+    <value>SISO Entity List</value>
+  </data>
+  <data name="TabRename" xml:space="preserve">
+    <value>Rename…</value>
+  </data>
+  <data name="TabDelete" xml:space="preserve">
+    <value>Delete…</value>
+  </data>
+  <data name="TabMoveLeft" xml:space="preserve">
+    <value>Move Left</value>
+  </data>
+  <data name="TabMoveRight" xml:space="preserve">
+    <value>Move Right</value>
+  </data>
+  <data name="Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="EnterPassword" xml:space="preserve">
+    <value>Enter Password</value>
+  </data>
+  <data name="Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="OpenAnother" xml:space="preserve">
+    <value>Open Another…</value>
+  </data>
+  <data name="ConfirmPassword" xml:space="preserve">
+    <value>Confirm Password</value>
+  </data>
+  <data name="CurrentPassword" xml:space="preserve">
+    <value>Current Password</value>
+  </data>
+  <data name="NewPassword" xml:space="preserve">
+    <value>New Password</value>
+  </data>
+  <data name="ConfirmNewPassword" xml:space="preserve">
+    <value>Confirm New Password</value>
+  </data>
+  <data name="AtLeastCharacters" xml:space="preserve">
+    <value>At Least {0} Characters</value>
+  </data>
+  <data name="PasswordsMatch" xml:space="preserve">
+    <value>Passwords Match</value>
+  </data>
+  <data name="PasswordsDoNotMatch" xml:space="preserve">
+    <value>Passwords Do Not Match</value>
+  </data>
+  <data name="LostPasswordWarning" xml:space="preserve">
+    <value>A Lost Password Cannot Be Recovered. The Data Will Be Lost.</value>
+  </data>
+  <data name="RekeyNote" xml:space="preserve">
+    <value>The Workbook Is Copied First. If The Change Fails, The Old Password Keeps Working.</value>
+  </data>
+  <data name="Protection" xml:space="preserve">
+    <value>Protection</value>
+  </data>
+  <data name="ProtectWithPassword" xml:space="preserve">
+    <value>Protect With A Password (Recommended)</value>
+  </data>
+  <data name="ProtectWithPasswordHint" xml:space="preserve">
+    <value>The File Is Encrypted; The Password Is Asked For On Every Open.</value>
+  </data>
+  <data name="NoPassword" xml:space="preserve">
+    <value>No Password</value>
+  </data>
+  <data name="NoPasswordHint" xml:space="preserve">
+    <value>Anyone With The File Can Open And Read It.</value>
+  </data>
+  <data name="CreateWorkbook" xml:space="preserve">
+    <value>Create Workbook</value>
+  </data>
+  <data name="NewWorkbook" xml:space="preserve">
+    <value>New Workbook</value>
+  </data>
+  <data name="ChangePassword" xml:space="preserve">
+    <value>Change Password</value>
+  </data>
+  <data name="AddPassword" xml:space="preserve">
+    <value>Add Password</value>
+  </data>
+  <data name="RemovePasswordTitle" xml:space="preserve">
+    <value>Remove The Password?</value>
+  </data>
+  <data name="RemovePasswordMessage" xml:space="preserve">
+    <value>{0} Will No Longer Be Encrypted. Anyone With The File Can Open And Read It.</value>
+  </data>
+  <data name="RemovePassword" xml:space="preserve">
+    <value>Remove Password</value>
+  </data>
+  <data name="WrongCurrentPassword" xml:space="preserve">
+    <value>The Current Password Is Wrong.</value>
+  </data>
+  <data name="Working" xml:space="preserve">
+    <value>Working…</value>
+  </data>
+  <data name="NewSystem" xml:space="preserve">
+    <value>New System</value>
+  </data>
+  <data name="RenameSystem" xml:space="preserve">
+    <value>Rename System</value>
+  </data>
+  <data name="SystemName" xml:space="preserve">
+    <value>System Name</value>
+  </data>
+  <data name="AddSystem" xml:space="preserve">
+    <value>Add System</value>
+  </data>
+  <data name="Rename" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="SystemNameHint" xml:space="preserve">
+    <value>Names Must Be Unique (Not Case-Sensitive).</value>
+  </data>
+  <data name="DeleteSystemTitle" xml:space="preserve">
+    <value>Delete “{0}”?</value>
+  </data>
+  <data name="DeleteSystemMessage" xml:space="preserve">
+    <value>This Deletes {0} With Its {1} Entities, And Removes Them From {2} Fallback Rules And {3} Overrides.</value>
+  </data>
+  <data name="CannotBeUndone" xml:space="preserve">
+    <value>This Cannot Be Undone.</value>
+  </data>
+  <data name="DeleteSystem" xml:space="preserve">
+    <value>Delete System</value>
+  </data>
+  <data name="FolderReadOnlyTitle" xml:space="preserve">
+    <value>This Folder Is Read-Only</value>
+  </data>
+  <data name="FolderReadOnlyMessage" xml:space="preserve">
+    <value>SISO Entity Mapper Cannot Create A Workbook There, E.g. In Program Files. Choose Another Folder, Such As Documents.
+
+{0}</value>
+  </data>
+  <data name="ChooseAnotherFolder" xml:space="preserve">
+    <value>Choose Another Folder…</value>
+  </data>
+  <data name="FileExistsTitle" xml:space="preserve">
+    <value>File Already Exists</value>
+  </data>
+  <data name="FileExistsMessage" xml:space="preserve">
+    <value>{0} Already Exists. Choose Another Name, Or Open It With Open Workbook.</value>
+  </data>
+  <data name="CannotOpenTitle" xml:space="preserve">
+    <value>Cannot Open Workbook</value>
+  </data>
+  <data name="LastNotFoundTitle" xml:space="preserve">
+    <value>Last Workbook Not Found</value>
+  </data>
+  <data name="LastNotFoundMessage" xml:space="preserve">
+    <value>Last Workbook Not Found:
+{0}</value>
+  </data>
+  <data name="BundledSisoFailedTitle" xml:space="preserve">
+    <value>SISO Entity List Not Imported</value>
+  </data>
+  <data name="BundledSisoFailedMessage" xml:space="preserve">
+    <value>The Workbook Was Created, But The Bundled SISO Entity List Could Not Be Imported From {0}.
+
+{1}</value>
+  </data>
+  <data name="SaveFailedTitle" xml:space="preserve">
+    <value>Saving Failed</value>
+  </data>
+  <data name="Ok" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="BusyOpening" xml:space="preserve">
+    <value>Opening Workbook…</value>
+  </data>
+  <data name="BusyCreating" xml:space="preserve">
+    <value>Creating Workbook And Importing The SISO Entity List…</value>
+  </data>
+  <data name="WorkbookFileFilter" xml:space="preserve">
+    <value>SISO Entity Mapper Workbook (*.db)|*.db|All Files (*.*)|*.*</value>
+  </data>
+  <data name="StatusSystem" xml:space="preserve">
+    <value>{0} Of {1} Entities Shown · {2} Custom Columns</value>
+  </data>
+  <data name="StatusSisoEntityList" xml:space="preserve">
+    <value>{0:N0} Imported · {1:N0} Custom · {2:N0} Used By A System</value>
+  </data>
+  <data name="EntityName" xml:space="preserve">
+    <value>Entity Name</value>
+  </data>
+  <data name="EntityType" xml:space="preserve">
+    <value>Entity Type</value>
+  </data>
+  <data name="SisoEntityType" xml:space="preserve">
+    <value>SISO Entity Type</value>
+  </data>
+  <data name="SisoName" xml:space="preserve">
+    <value>SISO Name</value>
+  </data>
+  <data name="Check" xml:space="preserve">
+    <value>Check</value>
+  </data>
+  <data name="Source" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="UsedBySystems" xml:space="preserve">
+    <value>Used By Systems</value>
+  </data>
+  <data name="Imported" xml:space="preserve">
+    <value>Imported</value>
+  </data>
+  <data name="Custom" xml:space="preserve">
+    <value>Custom</value>
+  </data>
+  <data name="NotUsed" xml:space="preserve">
+    <value>Not Used</value>
+  </data>
+  <data name="SystemEntityNameFormat" xml:space="preserve">
+    <value>{0} Entity Name</value>
+  </data>
+  <data name="SystemEntityTypeFormat" xml:space="preserve">
+    <value>{0} Entity Type</value>
+  </data>
+  <data name="FallbackRuleName" xml:space="preserve">
+    <value>Fallback Rule {0}</value>
+  </data>
+  <data name="AddAsCustomFormat" xml:space="preserve">
+    <value>Add "{0}" As Custom Entity…</value>
+  </data>
+  <data name="Apply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="BusyImporting" xml:space="preserve">
+    <value>Importing SISO-REF-010…</value>
+  </data>
+  <data name="CannotChangeTitle" xml:space="preserve">
+    <value>Cannot Make This Change</value>
+  </data>
+  <data name="ChangeToNumber" xml:space="preserve">
+    <value>Change To Number</value>
+  </data>
+  <data name="ChangeToNumberTitle" xml:space="preserve">
+    <value>Change "{0}" To Number?</value>
+  </data>
+  <data name="ChangeToNumberMessage" xml:space="preserve">
+    <value>{0} Values In {1} Are Not Numbers. They Are Kept As Typed And Flagged As Not A Number Until You Fix Them.</value>
+  </data>
+  <data name="ColumnNameLabel" xml:space="preserve">
+    <value>Column Name</value>
+  </data>
+  <data name="CsvFileFilter" xml:space="preserve">
+    <value>CSV Files (*.csv)|*.csv</value>
+  </data>
+  <data name="CsvImportFailedTitle" xml:space="preserve">
+    <value>Nothing Was Imported</value>
+  </data>
+  <data name="CsvImportFailedMessage" xml:space="preserve">
+    <value>{0} Has Problems. Fix Them And Import Again; Nothing Was Changed.</value>
+  </data>
+  <data name="CsvImportedMessage" xml:space="preserve">
+    <value>Imported {0} Entities.</value>
+  </data>
+  <data name="CsvTemplateFileName" xml:space="preserve">
+    <value>Entity Import Template.csv</value>
+  </data>
+  <data name="CsvTemplateSavedMessage" xml:space="preserve">
+    <value>The Template Has The Column Headers Only. In Excel, Format The Entity Type And SISO Entity Type Columns As Text Before Typing Codes, So Leading Zeros Are Kept.</value>
+  </data>
+  <data name="DefaultChoice" xml:space="preserve">
+    <value>(Default)</value>
+  </data>
+  <data name="NoneChoice" xml:space="preserve">
+    <value>(None)</value>
+  </data>
+  <data name="DeleteCustomEntry" xml:space="preserve">
+    <value>Delete Custom Entity</value>
+  </data>
+  <data name="DeleteCustomEntryTitle" xml:space="preserve">
+    <value>Delete “{0}”?</value>
+  </data>
+  <data name="DeleteCustomEntriesTitle" xml:space="preserve">
+    <value>Delete {0} Custom Entities?</value>
+  </data>
+  <data name="DeleteCustomEntriesMessage" xml:space="preserve">
+    <value>This Deletes {0} From The SISO Entity List.</value>
+  </data>
+  <data name="DeleteCustomEntryUsed" xml:space="preserve">
+    <value>{0} Is Used By {1}. Those Cells Will Show Not In SISO Entity List.</value>
+  </data>
+  <data name="DeleteRow" xml:space="preserve">
+    <value>Delete Row</value>
+  </data>
+  <data name="DeleteRowTitle" xml:space="preserve">
+    <value>Delete “{0}”?</value>
+  </data>
+  <data name="DeleteRowsTitle" xml:space="preserve">
+    <value>Delete {0} Rows?</value>
+  </data>
+  <data name="DeleteRowsMessage" xml:space="preserve">
+    <value>This Deletes {0}.</value>
+  </data>
+  <data name="DeleteRowReferences" xml:space="preserve">
+    <value>{0} Is Chosen In {1} Overrides And Is The Target Of {2} Fallback Rules; Those Are Cleared.</value>
+  </data>
+  <data name="DeleteRule" xml:space="preserve">
+    <value>Delete Rule</value>
+  </data>
+  <data name="DeleteRuleTitle" xml:space="preserve">
+    <value>Delete Fallback Rule {0}?</value>
+  </data>
+  <data name="DeleteRuleMessage" xml:space="preserve">
+    <value>This Rule Is Used By {0} Cells, Which Will Show Their Next Fallback Or Not Mapped.</value>
+  </data>
+  <data name="ExportCsv" xml:space="preserve">
+    <value>Export CSV</value>
+  </data>
+  <data name="ExportCsvTemplate" xml:space="preserve">
+    <value>Export CSV Template</value>
+  </data>
+  <data name="ImportCsv" xml:space="preserve">
+    <value>Import CSV</value>
+  </data>
+  <data name="MappedTypesSection" xml:space="preserve">
+    <value>Mapped Entity Types (Used By At Least One System)</value>
+  </data>
+  <data name="FallbackRulesSection" xml:space="preserve">
+    <value>Fallback Rules (Wildcards, Most Specific Wins)</value>
+  </data>
+  <data name="FilterAll" xml:space="preserve">
+    <value>All ({0:N0})</value>
+  </data>
+  <data name="FilterTagged" xml:space="preserve">
+    <value>Tagged ({0:N0})</value>
+  </data>
+  <data name="FilterNotTagged" xml:space="preserve">
+    <value>Not Tagged ({0:N0})</value>
+  </data>
+  <data name="FilterImported" xml:space="preserve">
+    <value>Imported ({0:N0})</value>
+  </data>
+  <data name="FilterCustom" xml:space="preserve">
+    <value>Custom ({0:N0})</value>
+  </data>
+  <data name="FilterUsed" xml:space="preserve">
+    <value>Used ({0:N0})</value>
+  </data>
+  <data name="FilterNotUsed" xml:space="preserve">
+    <value>Not Used ({0:N0})</value>
+  </data>
+  <data name="ImportFailedTitle" xml:space="preserve">
+    <value>SISO-REF-010 Not Imported</value>
+  </data>
+  <data name="ImportSisoXml" xml:space="preserve">
+    <value>Import From SISO-REF-010 XML</value>
+  </data>
+  <data name="ImportSummaryTitle" xml:space="preserve">
+    <value>Apply SISO-REF-010 Import?</value>
+  </data>
+  <data name="ImportSummaryCounts" xml:space="preserve">
+    <value>{0}
+Added: {1:N0} · Removed: {2:N0} · Unchanged: {3:N0}</value>
+  </data>
+  <data name="ImportKeepsCustom" xml:space="preserve">
+    <value>Custom Entities Are Always Kept.</value>
+  </data>
+  <data name="ImportRemovedButUsed" xml:space="preserve">
+    <value>{0} Codes No Longer In SISO Are Still Used: {1}. They Will Show Not In SISO Entity List.</value>
+  </data>
+  <data name="ImportNowConflicting" xml:space="preserve">
+    <value>{0} Custom Codes Are Now In SISO: {1}. They Will Show Conflicts With SISO.</value>
+  </data>
+  <data name="ImportWarnings" xml:space="preserve">
+    <value>{0} Warnings From The File:</value>
+  </data>
+  <data name="ImportedCannotBeDeleted" xml:space="preserve">
+    <value>Imported SISO Entities Cannot Be Deleted; Only Custom Entities Can.</value>
+  </data>
+  <data name="InvalidPatternMessage" xml:space="preserve">
+    <value>A Fallback Pattern Is A SISO Entity Type With Trailing Wildcards Only, E.G. 1:2:* Or 1:2:222:1:*.</value>
+  </data>
+  <data name="NewColumnName" xml:space="preserve">
+    <value>New Column {0}</value>
+  </data>
+  <data name="NewCustomEntityName" xml:space="preserve">
+    <value>New Custom Entity</value>
+  </data>
+  <data name="NotInSisoEntityList" xml:space="preserve">
+    <value>Not In SISO Entity List</value>
+  </data>
+  <data name="RemoveColumn" xml:space="preserve">
+    <value>Remove Column</value>
+  </data>
+  <data name="RemoveColumnTitle" xml:space="preserve">
+    <value>Remove Column "{0}"?</value>
+  </data>
+  <data name="RemoveColumnMessage" xml:space="preserve">
+    <value>This Deletes The Column And Its Values In All Systems ({0} Values). This Cannot Be Undone.</value>
+  </data>
+  <data name="SisoListInfo" xml:space="preserve">
+    <value>All Of {0} Plus Your Custom Entities · Custom Codes Use Extra {1}–255</value>
+  </data>
+  <data name="SisoMappingInfo" xml:space="preserve">
+    <value>Rows: SISO Types Used By At Least One System · Columns: What Each System Shows Them As</value>
+  </data>
+  <data name="SisoRef010" xml:space="preserve">
+    <value>SISO-REF-010</value>
+  </data>
+  <data name="SuggestionHeader" xml:space="preserve">
+    <value>From SISO Entity List (Imported + Custom) · {0}</value>
+  </data>
+  <data name="SystemInfo" xml:space="preserve">
+    <value>{0} · Own Entity Type → SISO Entity Type (Type To Get Suggestions)</value>
+  </data>
+  <data name="TypeNameFirst" xml:space="preserve">
+    <value>Type The Entity Name First; It Creates The Row.</value>
+  </data>
+  <data name="XmlFileFilter" xml:space="preserve">
+    <value>SISO-REF-010 XML (*.xml)|*.xml</value>
+  </data>
+  <data name="SisoTag" xml:space="preserve">
+    <value>SISO Tag:</value>
+  </data>
+  <data name="SourceLabel" xml:space="preserve">
+    <value>Source:</value>
+  </data>
+  <data name="UsageLabel" xml:space="preserve">
+    <value>Usage:</value>
+  </data>
+  <data name="ColumnsButton" xml:space="preserve">
+    <value>Columns…</value>
+  </data>
+  <data name="CustomColumnsTitle" xml:space="preserve">
+    <value>Custom Columns</value>
+  </data>
+  <data name="CustomColumnsHelp" xml:space="preserve">
+    <value>Shared By All Systems. The Unit Is A Label Only.</value>
+  </data>
+  <data name="AddColumn" xml:space="preserve">
+    <value>Add Column</value>
+  </data>
+  <data name="UnitOptional" xml:space="preserve">
+    <value>Unit (Optional)</value>
+  </data>
+  <data name="ColumnType" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="MarkAsFallbackTarget" xml:space="preserve">
+    <value>Mark As Fallback Target</value>
+  </data>
+  <data name="UnmarkFallbackTarget" xml:space="preserve">
+    <value>Unmark Fallback Target</value>
+  </data>
+  <data name="ResetCellToDefault" xml:space="preserve">
+    <value>Reset Cell To Default</value>
+  </data>
+  <data name="AddEntityHint" xml:space="preserve">
+    <value>Type An Entity Name To Add A Row…</value>
+  </data>
+  <data name="AddCustomEntityHint" xml:space="preserve">
+    <value>Type A New SISO Entity Type To Add A Custom Entity…</value>
+  </data>
+  <data name="AddRuleHint" xml:space="preserve">
+    <value>Type A Wildcard Pattern (E.G. 1:2:*) To Add A Fallback Rule…</value>
+  </data>
+  <data name="SisoListEmpty" xml:space="preserve">
+    <value>No SISO Entities Yet. Import SISO-REF-010 XML To Begin.</value>
+  </data>
+  <data name="EditableTip" xml:space="preserve">
+    <value>(Editable)</value>
+  </data>
+  <data name="CalculatedTip" xml:space="preserve">
+    <value>(Calculated, Read-Only)</value>
+  </data>
+  <data name="EditableOnUnusedCustomTip" xml:space="preserve">
+    <value>(Editable On Unused Custom Rows Only)</value>
+  </data>
+  <data name="EditableOnCustomTip" xml:space="preserve">
+    <value>(Editable On Custom Rows Only)</value>
+  </data>
+  <data name="EditableOnRulesTip" xml:space="preserve">
+    <value>(Editable On Fallback Rule Rows Only)</value>
+  </data>
+  <data name="EditableOverrideTip" xml:space="preserve">
+    <value>(Editable: Choose An Entity To Override)</value>
+  </data>
+  <data name="NotInSisoListHint" xml:space="preserve">
+    <value>Not In The SISO Entity List</value>
+  </data>
+  <data name="Kind" xml:space="preserve">
+    <value>Kind</value>
+  </data>
+  <data name="Domain" xml:space="preserve">
+    <value>Domain</value>
+  </data>
+  <data name="Country" xml:space="preserve">
+    <value>Country</value>
+  </data>
+  <data name="Category" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="Subcategory" xml:space="preserve">
+    <value>Subcategory</value>
+  </data>
+  <data name="Specific" xml:space="preserve">
+    <value>Specific</value>
+  </data>
+  <data name="Extra" xml:space="preserve">
+    <value>Extra</value>
+  </data>
+  <data name="PasteTitle" xml:space="preserve">
+    <value>Paste</value>
+  </data>
+  <data name="PasteUnreadable" xml:space="preserve">
+    <value>The Copied Text Could Not Be Read As Cells: {0}</value>
+  </data>
+  <data name="PasteSummary" xml:space="preserve">
+    <value>{0} Cells Pasted.</value>
+  </data>
+  <data name="PasteNotPasted" xml:space="preserve">
+    <value>{0} Values Were Not Pasted:</value>
+  </data>
+  <data name="PasteReadOnlySkipped" xml:space="preserve">
+    <value>{0} Read-Only Cells Were Skipped.</value>
+  </data>
+  <data name="PasteOutside" xml:space="preserve">
+    <value>{0} Values Fell Outside The Sheet And Were Not Pasted.</value>
+  </data>
+  <data name="PasteNameNeeded" xml:space="preserve">
+    <value>New Rows Need The Entity Name: Start The Paste In The Entity Name Column, With A Name On Every New Row.</value>
+  </data>
+  <data name="NoEntityNamed" xml:space="preserve">
+    <value>{0} Has No Entity Named “{1}”.</value>
+  </data>
+</root>

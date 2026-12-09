@@ -1,0 +1,140 @@
+﻿<UserControl x:Class="SisoEntityMapper.App.Views.SisoListSheetView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="clr-namespace:SisoEntityMapper.App.Resources"
+             xmlns:views="clr-namespace:SisoEntityMapper.App.Views">
+  <UserControl.Resources>
+    <!-- Imported rows are read-only (grey); custom rows are blue, and editable while the code is unused. -->
+    <Style x:Key="CodeCell" TargetType="DataGridCell" BasedOn="{StaticResource ReadOnlyCell}">
+      <Style.Triggers>
+        <MultiDataTrigger>
+          <MultiDataTrigger.Conditions>
+            <Condition Binding="{Binding IsCustom}" Value="True" />
+            <Condition Binding="{Binding IsCodeLocked}" Value="False" />
+          </MultiDataTrigger.Conditions>
+          <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
+          <Setter Property="Foreground" Value="{StaticResource CustomTextBrush}" />
+        </MultiDataTrigger>
+        <DataTrigger Binding="{Binding IsCodeLocked}" Value="True">
+          <Setter Property="Foreground" Value="{StaticResource CustomTextBrush}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="NameCell" TargetType="DataGridCell" BasedOn="{StaticResource ReadOnlyCell}">
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsCustom}" Value="True">
+          <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
+          <Setter Property="Foreground" Value="{StaticResource CustomTextBrush}" />
+          <Setter Property="FontWeight" Value="SemiBold" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="SourceCell" TargetType="DataGridCell" BasedOn="{StaticResource ReadOnlyCell}">
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsCustom}" Value="True">
+          <Setter Property="Foreground" Value="{StaticResource CustomTextBrush}" />
+          <Setter Property="FontWeight" Value="SemiBold" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="UsedByCell" TargetType="DataGridCell" BasedOn="{StaticResource ReadOnlyCell}">
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsUsed}" Value="True">
+          <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="EntryCheckCell" TargetType="DataGridCell" BasedOn="{StaticResource ReadOnlyCell}">
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding HasCheckWarning}" Value="True">
+          <Setter Property="Foreground" Value="{StaticResource AmberTextBrush}" />
+          <Setter Property="Background" Value="{StaticResource AmberBackgroundBrush}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="EntryRowHeader" TargetType="DataGridRowHeader" BasedOn="{StaticResource SheetRowHeader}">
+      <Setter Property="ContextMenu">
+        <Setter.Value>
+          <ContextMenu>
+            <MenuItem Header="{x:Static res:Strings.DeleteCustomEntry}" Command="{Binding DeleteCommand}" IsEnabled="{Binding IsCustom}"
+                      Foreground="{StaticResource DangerBrush}" />
+          </ContextMenu>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </UserControl.Resources>
+
+  <Grid>
+    <DataGrid x:Name="Grid" Style="{StaticResource SheetGrid}" ItemsSource="{Binding RowsView}" CanUserAddRows="{Binding CanAddRows}"
+              Tag="{x:Static res:Strings.AddCustomEntityHint}" RowHeaderStyle="{StaticResource EntryRowHeader}"
+              AddingNewItem="OnAddingNewItem" BeginningEdit="OnBeginningEdit">
+      <DataGrid.Columns>
+        <DataGridTextColumn Binding="{Binding Code}" Width="180" CellStyle="{StaticResource CodeCell}"
+                            ElementStyle="{StaticResource CodeText}" EditingElementStyle="{StaticResource CodeCellEditor}">
+          <DataGridTextColumn.Header>
+            <views:SheetColumnHeader Caption="{x:Static res:Strings.SisoEntityType}" ToolTip="{x:Static res:Strings.EditableOnUnusedCustomTip}" />
+          </DataGridTextColumn.Header>
+        </DataGridTextColumn>
+        <DataGridTextColumn Binding="{Binding Name}" Width="320" CellStyle="{StaticResource NameCell}" EditingElementStyle="{StaticResource CellEditor}">
+          <DataGridTextColumn.Header>
+            <views:SheetColumnHeader Caption="{x:Static res:Strings.SisoName}" ToolTip="{x:Static res:Strings.EditableOnCustomTip}" />
+          </DataGridTextColumn.Header>
+        </DataGridTextColumn>
+        <DataGridTextColumn Binding="{Binding SourceText, Mode=OneWay}" Width="90" IsReadOnly="True" CellStyle="{StaticResource SourceCell}">
+          <DataGridTextColumn.Header>
+            <views:SheetColumnHeader Caption="{x:Static res:Strings.Source}" IsReadOnly="True" ToolTip="{x:Static res:Strings.CalculatedTip}" />
+          </DataGridTextColumn.Header>
+        </DataGridTextColumn>
+        <DataGridTextColumn Binding="{Binding Kind, Mode=OneWay}" Width="66" IsReadOnly="True" CellStyle="{StaticResource ReadOnlyCell}" ElementStyle="{StaticResource NumberText}">
+          <DataGridTextColumn.Header>
+            <views:SheetColumnHeader Caption="{x:Static res:Strings.Kind}" IsReadOnly="True" ToolTip="{x:Static res:Strings.CalculatedTip}" />
+          </DataGridTextColumn.Header>
+        </DataGridTextColumn>
+        <DataGridTextColumn Binding="{Binding Domain, Mode=OneWay}" Width="86" IsReadOnly="True" CellStyle="{StaticResource ReadOnlyCell}" ElementStyle="{StaticResource NumberText}">
+          <DataGridTextColumn.Header>
+            <views:SheetColumnHeader Caption="{x:Static res:Strings.Domain}" IsReadOnly="True" ToolTip="{x:Static res:Strings.CalculatedTip}" />
+          </DataGridTextColumn.Header>
+        </DataGridTextColumn>
+        <DataGridTextColumn Binding="{Binding Country, Mode=OneWay}" Width="90" IsReadOnly="True" CellStyle="{StaticResource ReadOnlyCell}" ElementStyle="{StaticResource NumberText}">
+          <DataGridTextColumn.Header>
+            <views:SheetColumnHeader Caption="{x:Static res:Strings.Country}" IsReadOnly="True" ToolTip="{x:Static res:Strings.CalculatedTip}" />
+          </DataGridTextColumn.Header>
+        </DataGridTextColumn>
+        <DataGridTextColumn Binding="{Binding Category, Mode=OneWay}" Width="96" IsReadOnly="True" CellStyle="{StaticResource ReadOnlyCell}" ElementStyle="{StaticResource NumberText}">
+          <DataGridTextColumn.Header>
+            <views:SheetColumnHeader Caption="{x:Static res:Strings.Category}" IsReadOnly="True" ToolTip="{x:Static res:Strings.CalculatedTip}" />
+          </DataGridTextColumn.Header>
+        </DataGridTextColumn>
+        <DataGridTextColumn Binding="{Binding Subcategory, Mode=OneWay}" Width="116" IsReadOnly="True" CellStyle="{StaticResource ReadOnlyCell}" ElementStyle="{StaticResource NumberText}">
+          <DataGridTextColumn.Header>
+            <views:SheetColumnHeader Caption="{x:Static res:Strings.Subcategory}" IsReadOnly="True" ToolTip="{x:Static res:Strings.CalculatedTip}" />
+          </DataGridTextColumn.Header>
+        </DataGridTextColumn>
+        <DataGridTextColumn Binding="{Binding Specific, Mode=OneWay}" Width="88" IsReadOnly="True" CellStyle="{StaticResource ReadOnlyCell}" ElementStyle="{StaticResource NumberText}">
+          <DataGridTextColumn.Header>
+            <views:SheetColumnHeader Caption="{x:Static res:Strings.Specific}" IsReadOnly="True" ToolTip="{x:Static res:Strings.CalculatedTip}" />
+          </DataGridTextColumn.Header>
+        </DataGridTextColumn>
+        <DataGridTextColumn Binding="{Binding Extra, Mode=OneWay}" Width="72" IsReadOnly="True" CellStyle="{StaticResource ReadOnlyCell}" ElementStyle="{StaticResource NumberText}">
+          <DataGridTextColumn.Header>
+            <views:SheetColumnHeader Caption="{x:Static res:Strings.Extra}" IsReadOnly="True" ToolTip="{x:Static res:Strings.CalculatedTip}" />
+          </DataGridTextColumn.Header>
+        </DataGridTextColumn>
+        <DataGridTextColumn Binding="{Binding UsedByText, Mode=OneWay}" Width="200" IsReadOnly="True" CellStyle="{StaticResource UsedByCell}">
+          <DataGridTextColumn.Header>
+            <views:SheetColumnHeader Caption="{x:Static res:Strings.UsedBySystems}" IsReadOnly="True" ToolTip="{x:Static res:Strings.CalculatedTip}" />
+          </DataGridTextColumn.Header>
+        </DataGridTextColumn>
+        <DataGridTextColumn Binding="{Binding CheckText, Mode=OneWay}" Width="170" IsReadOnly="True" CellStyle="{StaticResource EntryCheckCell}">
+          <DataGridTextColumn.Header>
+            <views:SheetColumnHeader Caption="{x:Static res:Strings.Check}" IsReadOnly="True" ToolTip="{x:Static res:Strings.CalculatedTip}" />
+          </DataGridTextColumn.Header>
+        </DataGridTextColumn>
+      </DataGrid.Columns>
+    </DataGrid>
+
+    <TextBlock Text="{x:Static res:Strings.SisoListEmpty}" FontSize="15" Foreground="{StaticResource SecondaryTextBrush}"
+               HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
+               Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
+  </Grid>
+</UserControl>

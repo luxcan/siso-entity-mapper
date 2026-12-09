@@ -1,0 +1,60 @@
+namespace SisoEntityMapper.Core.Tests;
+
+public class SisoEntityTypeTests
+{
+    [Theory]
+    [InlineData("1:2:222:1:3:0:0")]
+    [InlineData("1.2.222.1.3.0.0")]
+    [InlineData(" 01:02:0222:1:3:0:0 ")]
+    public void TryParse_AcceptsSeparatorsWhitespaceAndLeadingZeros(string text)
+    {
+        Assert.True(SisoEntityType.TryParse(text, out SisoEntityType value));
+        Assert.Equal(new SisoEntityType(1, 2, 222, 1, 3, 0, 0), value);
+        Assert.Equal("1:2:222:1:3:0:0", value.ToString());
+    }
+
+    [Fact]
+    public void TryParse_CountryIsSixteenBit()
+    {
+        Assert.True(SisoEntityType.TryParse("1:2:65535:1:3:0:0", out SisoEntityType value));
+        Assert.Equal(65535, value.Country);
+        Assert.False(SisoEntityType.TryParse("1:2:65536:1:3:0:0", out _));
+    }
+
+    [Theory]
+    [InlineData("256:2:222:1:3:0:0")]
+    [InlineData("1:2:222:1:3:0:256")]
+    [InlineData("1:2:222:1:3:0")]
+    [InlineData("1:2:222:1:3:0:0:0")]
+    [InlineData("a:b:c:d:e:f:g")]
+    [InlineData("1:2:222:1:-3:0:0")]
+    [InlineData("1:2:222:1: 3:0:0")]
+    [InlineData("1:2:222:1::0:0")]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData(null)]
+    public void TryParse_RejectsInvalidText(string? text)
+    {
+        Assert.False(SisoEntityType.TryParse(text, out _));
+    }
+
+    [Fact]
+    public void Parse_ExplainsWhichFieldIsOutOfRange()
+    {
+        FormatException error = Assert.Throws<FormatException>(() => SisoEntityType.Parse("1:2:70000:1:3:0:0"));
+        Assert.Contains("Country", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void CompareTo_OrdersNumericallyFieldByField()
+    {
+        SisoEntityType two = SisoEntityType.Parse("1:2:222:2:1:0:0");
+        SisoEntityType twenty = SisoEntityType.Parse("1:2:222:20:1:0:0");
+        SisoEntityType custom = SisoEntityType.Parse("1:2:222:2:1:0:200");
+
+        Assert.True(two < twenty);
+        Assert.True(two < custom);
+        Assert.True(custom < twenty);
+        Assert.Equal(0, two.CompareTo(SisoEntityType.Parse("1.2.222.2.1.0.0")));
+    }
+}
