@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Storage restores a saved workbook with its stored ids through internal Restore methods. -->
+    <InternalsVisibleTo Include="SisoEntityMapper.Infrastructure" />
+  </ItemGroup>
+
+</Project>

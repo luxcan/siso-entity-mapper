@@ -1,0 +1,18 @@
+<Window x:Class="SisoEntityMapper.App.Views.MessageDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:res="clr-namespace:SisoEntityMapper.App.Resources"
+        Style="{StaticResource DialogWindow}" WindowStartupLocation="CenterOwner">
+  <StackPanel>
+    <StackPanel Margin="20,16,20,16">
+      <TextBlock x:Name="TitleText" Style="{StaticResource DialogTitle}" />
+      <TextBlock x:Name="MessageText" TextWrapping="Wrap" LineHeight="20" />
+    </StackPanel>
+    <Border Style="{StaticResource DialogFooter}">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button x:Name="ConfirmButton" Click="OnConfirm" />
+        <Button x:Name="CancelButton" Content="{x:Static res:Strings.Cancel}" IsCancel="True" Margin="8,0,0,0" />
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</Window>

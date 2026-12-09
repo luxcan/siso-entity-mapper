@@ -1,0 +1,114 @@
+using System.Globalization;
+
+namespace SisoEntityMapper.Core;
+
+/// <summary>
+/// A SISO-REF-010 entity type: kind:domain:country:category:subcategory:specific:extra.
+/// Country is 16-bit; every other field is 8-bit.
+/// </summary>
+public readonly record struct SisoEntityType(
+    byte Kind,
+    byte Domain,
+    ushort Country,
+    byte Category,
+    byte Subcategory,
+    byte Specific,
+    byte Extra) : IComparable<SisoEntityType>
+{
+    public const int CountryFieldIndex = 2;
+
+    private static readonly string[] s_fieldNames =
+        ["Kind", "Domain", "Country", "Category", "Subcategory", "Specific", "Extra"];
+
+    /// <summary>Upper bound of the field at <paramref name="index"/>.</summary>
+    public static int MaxValueOf(int index) => index == CountryFieldIndex ? ushort.MaxValue : byte.MaxValue;
+
+    /// <summary>Name of the field at <paramref name="index"/>, e.g. "Country".</summary>
+    public static string FieldNameOf(int index) => s_fieldNames[index];
+
+    /// <summary>Accepts ':' or '.' separators, surrounding whitespace and leading zeros.</summary>
+    public static bool TryParse(string? text, out SisoEntityType value) => TryParseCore(text, out value, out _);
+
+    /// <exception cref="FormatException">The text is not a valid SISO entity type; the message says why.</exception>
+    public static SisoEntityType Parse(string text)
+    {
+        if (!TryParseCore(text, out SisoEntityType value, out string? error))
+        {
+            throw new FormatException(error);
+        }
+
+        return value;
+    }
+
+    /// <summary>Field value by position (0 = Kind … 6 = Extra).</summary>
+    public int FieldAt(int index) => index switch
+    {
+        0 => Kind,
+        1 => Domain,
+        2 => Country,
+        3 => Category,
+        4 => Subcategory,
+        5 => Specific,
+        6 => Extra,
+        _ => throw new ArgumentOutOfRangeException(nameof(index), index, "Index must be 0–6."),
+    };
+
+    public int CompareTo(SisoEntityType other)
+    {
+        for (int i = 0; i < CodeText.FieldCount; i++)
+        {
+            int result = FieldAt(i).CompareTo(other.FieldAt(i));
+            if (result != 0)
+            {
+                return result;
+            }
+        }
+
+        return 0;
+    }
+
+    public static bool operator <(SisoEntityType left, SisoEntityType right) => left.CompareTo(right) < 0;
+
+    public static bool operator >(SisoEntityType left, SisoEntityType right) => left.CompareTo(right) > 0;
+
+    public static bool operator <=(SisoEntityType left, SisoEntityType right) => left.CompareTo(right) <= 0;
+
+    public static bool operator >=(SisoEntityType left, SisoEntityType right) => left.CompareTo(right) >= 0;
+
+    /// <summary>Canonical form, e.g. "1:2:222:1:3:0:0".</summary>
+    public override string ToString() =>
+        string.Create(CultureInfo.InvariantCulture, $"{Kind}:{Domain}:{Country}:{Category}:{Subcategory}:{Specific}:{Extra}");
+
+    private static bool TryParseCore(string? text, out SisoEntityType value, out string? error)
+    {
+        value = default;
+        string[]? parts = CodeText.Split(text, allowDot: true);
+        if (parts is null || parts.Length != CodeText.FieldCount)
+        {
+            error = "A SISO entity type needs 7 numeric fields separated by ':' or '.'.";
+            return false;
+        }
+
+        int[] fields = new int[CodeText.FieldCount];
+        for (int i = 0; i < CodeText.FieldCount; i++)
+        {
+            if (!CodeText.TryParseField(parts[i], out fields[i]))
+            {
+                error = $"{FieldNameOf(i)} must be a whole number.";
+                return false;
+            }
+
+            if (fields[i] > MaxValueOf(i))
+            {
+                error = $"{FieldNameOf(i)} must be 0–{MaxValueOf(i)}.";
+                return false;
+            }
+        }
+
+        value = new SisoEntityType(
+            (byte)fields[0], (byte)fields[1], (ushort)fields[2], (byte)fields[3],
+            (byte)fields[4], (byte)fields[5], (byte)fields[6]);
+        error = null;
+        return true;
+    }
+}

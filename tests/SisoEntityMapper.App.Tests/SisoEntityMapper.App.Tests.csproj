@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- A small slice of SISO-REF-010 stands in for the bundled file, so new-workbook tests stay fast. -->
+    <None Include="..\SisoEntityMapper.Infrastructure.Tests\Fixtures\siso-ref-010-excerpt.xml" Link="Fixtures\siso-ref-010-excerpt.xml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The approved prototype's sample data, shared with the Core tests. -->
+    <Compile Include="..\SisoEntityMapper.Core.Tests\SampleWorkbook.cs" Link="SampleWorkbook.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\SisoEntityMapper.App\SisoEntityMapper.App.csproj" />
+  </ItemGroup>
+
+</Project>

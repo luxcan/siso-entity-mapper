@@ -1,0 +1,161 @@
+# PRP 06: System Sheet — Entities, Custom Columns, SISO Tag Filter, Autocomplete
+
+> Depends on: [PRP 02](entity-mapper-02-domain-rules.md), [PRP 04](entity-mapper-04-importers.md), [PRP 05](entity-mapper-05-app-shell.md). Read [PRP 00](entity-mapper-00-overview.md) for the UI rules and colours.
+
+## Goal
+
+The per-system sheet: one row per native entity. It holds the system's own entity type, the user's custom columns and the SISO Entity Type, typed with ranked autocomplete. SISO Name and Check are read-only and update live.
+
+## Why
+
+This is where most mapping work happens. The user must be able to tag entities quickly and see at once what is untagged, colliding or not in the SISO list.
+
+## What
+
+### Columns
+
+| Col | Header | Editable | Content |
+|---|---|---|---|
+| A | Entity Name | yes | Unique within the system |
+| B | Entity Type | yes | The system's own 7-part number, monospace (e.g. `20:110:007:003:000:000:000`) |
+| C… | custom columns | yes | Header tinted `#E8F1FB` and labelled `Name (Unit)` when a unit is set. Number columns are right-aligned. |
+| next | SISO Entity Type | yes | Monospace, with the autocomplete editor |
+| next | SISO Name | **no** (grey + lock) | From the SISO Entity List; blue bold text for custom entries |
+| next | Check | **no** (grey + lock) | `EntityCheck` text (PRP 02), with status colours |
+
+- Column names in the headers (no column letters) and row numbers on the left (header = row 1).
+- Header tooltips say "(Editable)" or "(Calculated, Read-Only)".
+- **Fallback Target:** set from the row-header context menu (`Mark As Fallback Target` / `Unmark`). Such rows show `Fallback Target` in Check and need no SISO type.
+
+### Adding and removing rows
+
+- **Add:** the empty last row shows the italic hint "Type An Entity Name To Add A Row…" (`CanUserAddRows`). Committing a name creates the entity.
+- **Remove:** press Delete with whole rows selected, or use the row-header context menu `Delete Row`. Ask for confirmation when the entity is referenced by an override or a fallback rule, and say which.
+- There are no Insert/Delete Row buttons.
+
+### Toolbar
+
+```
+SISO Tag: [All (n)] [Tagged (n)] [Not Tagged (n)]   [Columns…]  [Import CSV]  [Export CSV]  [Export CSV Template]   | [Validate]   info text
+```
+
+- **SISO Tag filter:** uses the TagState from PRP 02. Counts are always for the whole system.
+  - Fallback targets never count as Not Tagged.
+  - A row being edited **stays visible** until the selection leaves it, even if it no longer matches (Excel behaviour).
+- **Info text:** "<System> · Own Entity Type → SISO Entity Type (Type To Get Suggestions)".
+- **Import CSV:** uses PRP 04. On errors, show them all in a dialog (line + reason) and import nothing. On success, show "Imported N Entities".
+- **Export CSV:** the PRP 04 export of this sheet, via a Save dialog (default name `<System>.csv`, UTF-8 with BOM).
+- **Export CSV Template:** the header row only, with the current custom columns, via a Save dialog. Tell the user to format the code columns as Text in Excel.
+
+### Custom Columns panel (opened by `Columns…`, docked on the right)
+
+- Lists every custom column. Each one has:
+  - `Column Name` (text)
+  - `Unit (Optional)`, a free-text label such as `dBsm` or `W/sr`, shown in the header as "RCS (dBsm)". It is only a label; there is no unit conversion.
+  - `Type`: **Text** or **Number** only. Number values are validated on commit; an invalid number is rejected with a message.
+  - `Remove Column`
+- **`Remove Column` is a red danger button** (background `#C42B1C`, white text, `#A4262C` on hover). It **always asks for confirmation** first:
+  - Title: `Remove Column "<Name>"?`
+  - Body: `This Deletes The Column And Its Values In All Systems (<n> Values). This Cannot Be Undone.`
+  - Buttons: **`Remove Column`** (red) and **`Cancel`** (default; Esc cancels).
+- `Add Column` (accent button) adds "New Column N" of type Text, then focuses its name.
+- Custom columns are **shared by all systems** (open question 1). Changes apply to every system sheet at once.
+- **Changing Type from Text to Number** when existing values are not numeric: show how many values are invalid and ask for confirmation. Keep the values as text and flag them; never delete silently.
+
+### SISO Entity Type editor (autocomplete)
+
+- A TextBox in the cell, with a Popup anchored under it, about 480 px wide.
+- **Header line:** "From SISO Entity List (Imported + Custom) · <N Matches | Showing 7 Of N · Keep Typing To Narrow>".
+- **Rows**, from `SisoSuggestionService` (PRP 02):
+  - code (monospace), SISO name
+  - a fixed-width tag slot: `Custom` (blue) and the usage tag, either `Used Here` (amber) or `Used By A, C` (grey)
+  - the first row is highlighted
+- **Keys:** Up/Down move the highlight; Enter or Tab commits the highlighted row; Esc closes the popup but keeps the typed text; clicking a row commits it.
+- **Typed text is the cell value.** An unknown code commits as typed and shows `Not In SISO Entity List`.
+- **No match:** show "Not In The SISO Entity List", plus the option `Add "<typed>" As Custom Entity…` when `CanAddAsCustom` is true. It creates a custom entry named "New Custom Entity" and fills the cell. The user renames it on the SISO Entity List sheet.
+- The formula bar shows the selected cell (e.g. `Row 7 · SISO Entity Type`) and its value; while editing, it shows the typed text.
+
+### Status bar
+
+- "<x> Of <n> Entities Shown · <k> Custom Columns"
+- No legend in the status bar (PRP 05); header tooltips say which columns are editable.
+
+## All Needed Context
+
+```yaml
+- file: PRPs/reference/Sheet.dc.html
+  why: exact look and behaviour: the toolbar, SISO Tag filter, autocomplete popup, custom columns panel, read-only styling
+- file: PRPs/entity-mapper-02-domain-rules.md
+  why: EntityCheck, TagState, SisoSuggestionService, UsageIndex
+- url: https://learn.microsoft.com/dotnet/desktop/wpf/controls/datagrid
+  why: CanUserAddRows/NewItemPlaceholder, DataGridTemplateColumn, frozen headers, virtualization
+- url: https://learn.microsoft.com/dotnet/desktop/wpf/controls/popup-overview
+  why: an autocomplete Popup that does not steal focus
+```
+
+### Gotchas
+
+- **The new-row hint** must be a template on the `NewItemPlaceholder` row, not a real data row.
+- **Custom columns are generated** from the definitions (`DataGridTextColumn` per definition, bound through an indexer to `CustomValues[columnId]`). Regenerate them only when the definitions change, not on every edit.
+- **Filtering:** use `CollectionView.Filter`; re-apply it when the selection changes, not on every keystroke.
+- **The popup** must not steal focus from the TextBox, and must close when the grid scrolls or the window deactivates.
+- **Rebuild `UsageIndex` once per committed edit**, then refresh the Check, SISO Name and tag counts.
+- **Persist each committed edit** through PRP 03 in one transaction.
+- **Number columns:** parse with `CultureInfo.InvariantCulture` for storage; display with the current culture.
+
+## Implementation Blueprint
+
+```yaml
+Task 1 – SystemSheetViewModel + EntityRowViewModel (wraps NativeEntity; exposes CheckText/CheckKind/SisoName/IsCustom).
+Task 2 – SystemSheetView: DataGrid, column headers, row headers, fixed and generated columns, read-only styles, context menus.
+Task 3 – SISO Tag filter (counts, keep-editing-row-visible rule).
+Task 4 – SisoTypeEditor (TextBox + Popup + keyboard) + "Add As Custom Entity".
+Task 5 – CustomColumnsPanel (Text/Number only, red Remove Column with confirmation, type-change confirmation).
+Task 6 – Import CSV / Export CSV / Export CSV Template wiring + status bar + formula bar publishing.
+```
+
+## Validation
+
+Run the shared gates from PRP 00. View-model tests (no UI) for:
+- the tag counts and filter (including the edited row staying visible)
+- live Check updates after edits
+- "Add As Custom Entity" creating an entry and committing it
+- removing a column only after confirmation, and its values being deleted in every system
+- a Text→Number change with invalid values being flagged, not deleted
+
+Manual walkthrough (state the result of each step):
+1. Add three entities to System B. Leave one without a SISO type → "Not Tagged (1)".
+2. Type `1:2:222:` → used codes first, with `Used Here` / `Used By …` tags → Enter → SISO Name fills, Check `OK`, Not Tagged (0).
+3. Give a second entity the same code → `Collision (Row 2)`.
+4. Type `1:2:222:1:3:0:200` → `Add "…" As Custom Entity…` → `OK (Custom Entity)` in blue.
+5. Columns… → add "ABC" (Text), "RCS" (Number, unit dBsm) → the headers show "ABC" and "RCS (dBsm)". Type "abc" into RCS → rejected.
+6. Remove Column on ABC → the red button opens the confirmation with the value count → Cancel keeps it; confirm removes it from every system.
+7. Filter Not Tagged, tag the row being edited → it stays visible until the selection moves.
+
+## Done
+
+- [ ] Read-only columns cannot be edited and show grey + lock. Labels are Title Case.
+- [ ] Remove Column is red and always confirms. Column types are Text and Number only.
+
+## As Built (2026-12-10)
+
+- `SystemSheetViewModel` + `EntityRowViewModel` (setters go through `Workbook`; a rejected value shows why and the cell reverts), `SisoAutocompleteViewModel`, `CustomColumnViewModel`. Views: `SystemSheetView` (columns generated from the custom columns), `SisoTypeColumn` + `SisoTypeEditor` (TextBox + Popup).
+- Each committed cell is saved at once: the grid glue commits the row right after every cell, because the WPF grid otherwise holds cell values until the row ends (Excel commits per cell).
+- **Paste (Ctrl+V), like Excel, on all three sheets** (added 2026-12-10):
+  - Cells copied from Excel (tab-separated text, quoted values allowed) go in from the top-left selected cell, down the rows shown (filters respected), across the columns. One value with several cells selected fills them all.
+  - Read-only cells are skipped. Values the workbook rejects are listed by cell ("Row 2 · RCS (dBsm): RCS Needs A Number."). Everything valid is applied and saved once. A clean paste shows no message.
+  - System sheets: rows below the last entity become new entities, when the paste starts in the Entity Name column and each new row has a name.
+  - SISO Entity List: custom names and unused custom codes only. SISO Mapping: an entity name sets the override or rule target; blank, "Not Mapped", "(Default)" or "(None)" clears it; text copied from the sheet (with "(Chosen Of 2)" and the like) pastes back without creating overrides.
+- Delete on whole rows deletes them (always a red confirmation, naming overrides and fallback rules that point at them); Delete on cells empties the editable ones (Entity Name is required and stays).
+- Text → Number keeps values that are not numbers; they show red and appear in Problems as "Not A Number".
+- Toolbar and Custom Columns panel are their own focus scopes, so clicking a command keeps the sheet's selected cell.
+
+### Walkthrough (2026-12-10, on screen)
+
+1. Three entities added through the hint row (Tab and Enter both commit per cell) → "Not Tagged (3)". **Found and fixed:** no add row (WPF needs a public parameterless row constructor), names only applied at row end, paste ignored, the hint stayed on committed rows.
+2. `1:2:222:` → "Showing 7 Of 438", code used by System A first, formula bar shows the typed text → Enter → SISO Name filled, `OK`. **Found and fixed:** typing into a selected SISO cell did not start the editor (the column now derives from the text column).
+3. Same code on row 3 → "Used Here" in amber, then `Collision (Row 2)`.
+4. `1:2:222:1:3:0:200` → "0 Matches", "Not In The SISO Entity List", `Add "…" As Custom Entity…` → "New Custom Entity", `OK (Custom Entity)` in blue.
+5. Columns… → two columns renamed "ABC" (Text) and "RCS" (Number, dBsm) → headers "ABC" and "RCS (dBsm)", tinted; "abc" in RCS → "RCS Needs A Number."; "5" accepted, right-aligned. Add Column now puts the cursor in the new name.
+6. Remove Column on ABC → red confirmation "(1 Values)", Cancel default → Esc kept it; confirming removed it.
+7. Not Tagged filter, tagging the selected row → it stays ("Not Tagged (0)") until the selection moves to another row or the add row. **Found and fixed:** moving to the add row did not hide it; a toolbar click cleared the selected cell.

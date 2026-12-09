@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The prototype sample workbook, shared with the Core tests rather than copied. -->
+    <Compile Include="..\SisoEntityMapper.Core.Tests\SampleWorkbook.cs" Link="SampleWorkbook.cs" />
+    <None Include="..\..\src\SisoEntityMapper.App\Data\SISO-REF-010.xml" Link="Data\SISO-REF-010.xml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\SisoEntityMapper.Infrastructure\SisoEntityMapper.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\SisoEntityMapper.Core\SisoEntityMapper.Core.csproj" />
+  </ItemGroup>
+
+</Project>

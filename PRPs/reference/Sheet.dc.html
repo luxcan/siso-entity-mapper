@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Entity Mapping Workbook</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;font-family:'Segoe UI Variable','Segoe UI',Inter,system-ui,sans-serif;color:#1B1B1B;background:#fff}
+.btn{font:inherit;font-size:13px;min-height:32px;padding:0 12px;border-radius:4px;border:1px solid #D1D1D1;background:#fff;color:#1B1B1B;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.btn[aria-pressed="true"]{background:#1B1B1B;border-color:#1B1B1B;color:#fff}
+.btn.danger{background:#C42B1C;border-color:#C42B1C;color:#fff}.btn.danger:hover{background:#A4262C}
+.btn.primary{background:#0F6CBD;border-color:#0F6CBD;color:#fff}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.fld{font:inherit;font-size:13px;height:30px;padding:0 8px;border:1px solid #D1D1D1;border-radius:4px;box-sizing:border-box;width:100%;background:#fff}
+.c{padding:0 6px;height:24px;line-height:24px;border-right:1px solid #E1E1E1;border-bottom:1px solid #E1E1E1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;background:#fff;box-sizing:border-box}
+.c.col{background:#F3F3F3;color:#555;text-align:center;font-size:12px}
+.c.hd{background:#FAFAFA;font-weight:600}.c.cu{background:#E8F1FB;color:#0F4C81}
+.c.rn{background:#F3F3F3;color:#555;text-align:center;font-size:12px;padding:0}
+.rnb{font:inherit;font-size:12px;color:#555;background:none;border:0;width:100%;height:23px;cursor:pointer}
+.c.n{text-align:right}.c.m,.m{font-family:'Cascadia Mono','JetBrains Mono',ui-monospace,monospace;font-size:12px}
+.c.ro{background:#F5F5F5;color:#555}.c.srcc{color:#0F4C81;font-weight:600}
+.c.ovr{font-style:italic;box-shadow:inset 3px 0 0 #0F6CBD}.c.hd.ro{background:#EBEBEB;color:#3B3B3B}
+.c.ok{color:#0E5C0E}.c.warn{background:#FFF4CE;color:#8A4B00}.c.miss{background:#FDE7E9;color:#A4262C}.c.fb{background:#FFF4CE;color:#8A4B00}
+.c.add{color:#555;font-style:italic;overflow:visible}
+.c.cust{color:#0F4C81;font-weight:600}.c.sec{background:#F3F3F3;font-weight:600}.c.info{color:#555}
+.sel .c{background:#EBF3FC}.sel .c.ro{background:#E1E8F0}.sel .c.miss{background:#F9D9DC}.sel .c.fb,.sel .c.warn{background:#FCEBB5}.sel .c.rn{background:#CFE4F7;color:#1B1B1B}
+.c.ed{overflow:visible;position:relative;padding:0;outline:2px solid #0F6CBD;outline-offset:-2px;z-index:3}
+.edin{width:100%;height:22px;border:0;padding:0 6px;box-sizing:border-box;background:#fff;font-family:'Cascadia Mono','JetBrains Mono',monospace;font-size:12px}
+.sug{position:absolute;left:-2px;top:24px;width:480px;background:#fff;border:1px solid #C8C8C8;border-radius:4px;box-shadow:0 6px 18px rgba(0,0,0,.14);padding:4px 0;z-index:5}
+.opt{display:flex;gap:10px;width:100%;text-align:left;font:inherit;font-size:13px;padding:5px 10px;border:0;background:#fff;color:#1B1B1B;cursor:pointer}
+.opt:hover,.opt.hi{background:#EBF3FC}.uh{color:#8A4B00;font-weight:600}.ue{color:#555}.tags{min-width:120px;display:inline-flex;gap:6px;justify-content:flex-end;font-size:11px}
+.tab{font:inherit;font-size:13px;min-height:32px;padding:0 14px;border:0;border-right:1px solid #D1D1D1;background:#F3F3F3;color:#1B1B1B;cursor:pointer}
+.prob{flex-direction:column;gap:2px;border:1px solid #E0E0E0;border-radius:4px}.prob.err{border-left:3px solid #A4262C}.prob.wrn{border-left:3px solid #C19C00}
+.tab.on{background:#fff;font-weight:600;box-shadow:inset 0 2px 0 #0F6CBD}
+</style>
+</helmet>
+<div style="display: flex; flex-direction: column; min-height: 100vh; background: #fff">
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 6px 12px; background: #F3F3F3; border-bottom: 1px solid #E0E0E0; font-size: 13px">
+    <strong>SISO Entity Mapper</strong><span style="color: #555">Air Defence Exercise.db · Sample Data</span>
+  </header>
+
+  <div role="toolbar" aria-label="Sheet Commands" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid #E0E0E0">
+    <sc-if value="{{isSys}}" hint-placeholder-val="{{ true }}">
+      <span role="group" aria-label="SISO Tag" style="display: inline-flex; align-items: center; gap: 4px; margin-right: 6px"><span style="font-size: 12px; color: #555">SISO Tag</span>
+        <sc-for list="{{sysFilters}}" as="f" hint-placeholder-count="3"><button class="btn" aria-pressed="{{f.on}}" onClick="{{f.pick}}">{{f.label}}</button></sc-for>
+      </span>
+      <button class="btn" onClick="{{toggleCols}}" aria-pressed="{{colsPressed}}">Columns…</button>
+      <button class="btn">Import CSV</button>
+      <button class="btn">Export CSV</button>
+      <button class="btn">Export CSV Template</button>
+    </sc-if>
+    <sc-if value="{{isMap}}" hint-placeholder-val="{{ false }}">
+      <button class="btn">Reset Cell To Default</button>
+      <span role="group" aria-label="Source" style="display: inline-flex; align-items: center; gap: 4px; margin-left: 6px"><span style="font-size: 12px; color: #555">Source</span>
+        <sc-for list="{{mapFilters}}" as="f" hint-placeholder-count="3"><button class="btn" aria-pressed="{{f.on}}" onClick="{{f.pick}}">{{f.label}}</button></sc-for>
+      </span>
+    </sc-if>
+    <sc-if value="{{isList}}" hint-placeholder-val="{{ false }}">
+      <button class="btn">Import From SISO-REF-010 XML</button>
+      <span role="group" aria-label="Source" style="display: inline-flex; align-items: center; gap: 4px; margin-left: 6px"><span style="font-size: 12px; color: #555">Source</span>
+        <sc-for list="{{srcFilters}}" as="f" hint-placeholder-count="3"><button class="btn" aria-pressed="{{f.on}}" onClick="{{f.pick}}">{{f.label}}</button></sc-for>
+      </span>
+      <span role="group" aria-label="Usage" style="display: inline-flex; align-items: center; gap: 4px; margin-left: 6px"><span style="font-size: 12px; color: #555">Usage</span>
+        <sc-for list="{{useFilters}}" as="f" hint-placeholder-count="3"><button class="btn" aria-pressed="{{f.on}}" onClick="{{f.pick}}">{{f.label}}</button></sc-for>
+      </span>
+    </sc-if>
+    <span style="width: 1px; height: 24px; background: #E0E0E0; margin: 0 4px"></span>
+    <button class="btn primary" onClick="{{toggleProblems}}" aria-pressed="{{problemsPressed}}" aria-controls="problems-panel">Validate</button>
+    <span style="margin-left: auto; font-size: 13px; color: #555">{{sheetInfo}}</span>
+  </div>
+
+  <div style="display: flex; align-items: stretch; border-bottom: 1px solid #E0E0E0; font-size: 13px">
+    <label for="namebox" class="sr">Selected cell</label>
+    <input id="namebox" value="{{nameBox}}" readonly style="width: 72px; border: 0; border-right: 1px solid #E0E0E0; padding: 0 8px; font: inherit; font-size: 13px; height: 28px">
+    <span aria-hidden="true" style="padding: 0 10px; line-height: 28px; color: #555; font-style: italic; border-right: 1px solid #E0E0E0">fx</span>
+    <label for="fx" class="sr">Cell value</label>
+    <input id="fx" value="{{fx}}" readonly style="flex: 1; min-width: 0; border: 0; padding: 0 8px; font-family: 'Cascadia Mono','JetBrains Mono',monospace; font-size: 13px; height: 28px">
+  </div>
+
+  <div style="flex: 1 1 auto; display: flex; flex-wrap: wrap; min-height: 0">
+    <div role="table" aria-label="{{sheetName}}" style="flex: 999 1 560px; min-width: 0; overflow: auto; background: #fff; padding-bottom: 160px">
+      <div role="row" style="display: grid; grid-template-columns: {{cols}}; position: sticky; top: 0; z-index: 4">
+        <sc-for list="{{letters}}" as="l" hint-placeholder-count="8"><div role="columnheader" class="c col">{{l}}</div></sc-for>
+      </div>
+      <div role="row" style="display: grid; grid-template-columns: {{cols}}; position: sticky; top: 24px; z-index: 4">
+        <div role="columnheader" class="c rn">1</div>
+        <sc-for list="{{heads}}" as="h" hint-placeholder-count="7"><div role="columnheader" class="{{h.cls}}" title="{{h.tip}}"><sc-if value="{{h.ro}}" hint-placeholder-val="{{ false }}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" role="img" aria-label="Read-only" style="margin-right: 4px; vertical-align: -1px"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg></sc-if>{{h.label}} <span aria-hidden="true" style="float: right">▾</span></div></sc-for>
+      </div>
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="12">
+        <div role="row" class="{{r.rowCls}}" style="display: grid; grid-template-columns: {{cols}}">
+          <div role="rowheader" class="c rn"><button class="rnb" onClick="{{r.pick}}" aria-label="Select row {{r.num}}">{{r.num}}</button></div>
+          <sc-for list="{{r.cells}}" as="x" hint-placeholder-count="7">
+            <div role="cell" class="{{x.cls}}" title="{{x.v}}">
+              <sc-if value="{{x.text}}" hint-placeholder-val="{{ true }}">{{x.v}}</sc-if>
+              <sc-if value="{{x.edit}}" hint-placeholder-val="{{ false }}">
+                <label for="siso-edit" class="sr">SISO Entity Type</label>
+                <input id="siso-edit" class="edin" value="{{query}}" onChange="{{typeQuery}}" autocomplete="off" role="combobox" aria-expanded="{{sugOpen}}" aria-controls="siso-sug">
+                <div id="siso-sug" role="listbox" aria-label="SISO Entity Types" class="sug">
+                  <div style="padding: 2px 10px 6px; font-size: 11px; color: #555; border-bottom: 1px solid #F0F0F0">From SISO Entity List (Imported + Custom) · {{sugCount}}</div>
+                  <sc-for list="{{suggestions}}" as="s" hint-placeholder-count="4"><button role="option" aria-selected="{{s.first}}" class="{{s.cls}}" onClick="{{s.choose}}"><span class="m" style="min-width: 130px">{{s.code}}</span><span style="flex: 1">{{s.desc}}</span><span class="tags"><sc-if value="{{s.custom}}" hint-placeholder-val="{{ false }}"><span style="font-weight: 600; color: #0F4C81">Custom</span></sc-if><span class="{{s.useCls}}">{{s.useText}}</span></span></button></sc-for>
+                  <sc-if value="{{noMatch}}" hint-placeholder-val="{{ false }}"><div style="padding: 4px 10px; font-size: 12px; color: #A4262C">Not In The SISO Entity List</div><button role="option" aria-selected="false" class="opt" onClick="{{addCustom}}" style="color: #0F4C81; font-weight: 600">Add “{{query}}” As Custom Entity…</button></sc-if>
+                </div>
+              </sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </sc-for>
+    </div>
+
+    <sc-if value="{{panelOpen}}" hint-placeholder-val="{{ false }}">
+      <aside aria-labelledby="cols-h" style="flex: 1 1 300px; border-left: 1px solid #E0E0E0; background: #FAFAFA; padding: 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; overflow: auto">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+          <h2 id="cols-h" style="margin: 0; font-size: 15px; font-weight: 600">Custom Columns</h2>
+          <button class="btn" onClick="{{toggleCols}}" aria-label="Close custom columns">Close</button>
+        </div>
+        <p style="margin: 0; font-size: 12px; color: #555; line-height: 1.45">Your own attribute columns, shown on every system sheet between the system's own entity type and the SISO entity type. Name them anything.</p>
+        <sc-for list="{{customCols}}" as="c" hint-placeholder-count="3">
+          <div style="background: #fff; border: 1px solid #E0E0E0; border-radius: 6px; padding: 10px; display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 6px 8px; align-items: end">
+            <div style="grid-column: 1 / -1">
+              <label for="{{c.nameId}}" style="font-size: 12px; color: #555">Column {{c.letter}} Name</label>
+              <input id="{{c.nameId}}" class="fld" value="{{c.name}}" onChange="{{c.rename}}">
+            </div>
+            <div>
+              <label for="{{c.unitId}}" style="font-size: 12px; color: #555">Unit (Optional)</label>
+              <input id="{{c.unitId}}" class="fld" value="{{c.unit}}" onChange="{{c.setUnit}}">
+            </div>
+            <div>
+              <label for="{{c.typeId}}" style="font-size: 12px; color: #555">Type</label>
+              <select id="{{c.typeId}}" class="fld" value="{{c.type}}" onChange="{{c.setType}}"><option>Text</option><option>Number</option></select>
+            </div>
+            <sc-if value="{{c.idle}}" hint-placeholder-val="{{ true }}"><button class="btn danger" onClick="{{c.askRemove}}" style="grid-column: 1 / -1; justify-self: start">Remove Column</button></sc-if>
+            <sc-if value="{{c.confirming}}" hint-placeholder-val="{{ false }}">
+              <div role="alertdialog" aria-labelledby="{{c.dlgId}}" style="grid-column: 1 / -1; border: 1px solid #A4262C; background: #FDE7E9; border-radius: 6px; padding: 10px; display: flex; flex-direction: column; gap: 8px">
+                <strong id="{{c.dlgId}}" style="font-size: 13px; color: #6E0811">Remove Column “{{c.name}}”?</strong>
+                <span style="font-size: 12px; color: #6E0811; line-height: 1.4">This Deletes The Column And Its Values In All Systems ({{c.valueCount}} Values). This Cannot Be Undone.</span>
+                <div style="display: flex; gap: 8px"><button class="btn danger" onClick="{{c.remove}}">Remove Column</button><button class="btn" onClick="{{c.cancelRemove}}">Cancel</button></div>
+              </div>
+            </sc-if>
+          </div>
+        </sc-for>
+        <button class="btn primary" onClick="{{addCol}}" style="align-self: flex-start">Add Column</button>
+      </aside>
+    </sc-if>
+
+    <sc-if value="{{problemsOpen}}" hint-placeholder-val="{{ false }}">
+      <aside id="problems-panel" aria-labelledby="problems-h" style="flex: 1 1 320px; border-left: 1px solid #E0E0E0; background: #FAFAFA; padding: 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; overflow: auto">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+          <h2 id="problems-h" style="margin: 0; font-size: 15px; font-weight: 600">Problems ({{problemCount}})</h2>
+          <button class="btn" onClick="{{toggleProblems}}" aria-label="Close problems">Close</button>
+        </div>
+        <p style="margin: 0; font-size: 12px; color: #555; line-height: 1.45">Every Check In The Workbook: All System Sheets And Custom SISO Entities. The List Updates As You Fix Things. Click A Problem To Go To Its Cell.</p>
+        <sc-if value="{{noProblems}}" hint-placeholder-val="{{ false }}"><div role="status" style="padding: 10px; border: 1px solid #9FD89F; background: #F1FAF1; border-radius: 6px; color: #0E5C0E; font-size: 13px">No Problems Found</div></sc-if>
+        <ul aria-label="Problems" style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px">
+          <sc-for list="{{problems}}" as="p" hint-placeholder-count="4">
+            <li><button class="{{p.cls}}" onClick="{{p.go}}">
+              <span style="display: flex; gap: 8px; font-size: 12px; color: #555"><span>{{p.sheet}}</span><span class="m">{{p.cell}}</span></span>
+              <span style="font-weight: 600">{{p.message}}</span>
+              <span style="font-size: 12px; color: #555">{{p.subject}}</span>
+            </button></li>
+          </sc-for>
+        </ul>
+      </aside>
+    </sc-if>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; align-items: stretch; border-top: 1px solid #D1D1D1; background: #F3F3F3">
+    <div role="tablist" aria-label="System Sheets" style="display: flex; flex-wrap: wrap"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="5"><button role="tab" class="{{t.cls}}" aria-selected="{{t.on}}" onClick="{{t.pick}}">{{t.label}}</button></sc-for></div>
+    <button class="tab" aria-label="Add System" title="Add System">+</button>
+    <span style="flex: 1"></span>
+    <div role="tablist" aria-label="Reference Sheets" style="display: flex; flex-wrap: wrap"><sc-for list="{{refTabs}}" as="t" hint-placeholder-count="2"><button role="tab" class="{{t.cls}}" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="border-left: 1px solid #D1D1D1">{{t.label}}</button></sc-for></div>
+  </div>
+  <footer style="display: flex; flex-wrap: wrap; gap: 16px; padding: 3px 12px; font-size: 12px; color: #555; background: #fff; border-top: 1px solid #E0E0E0">
+    <span>Ready</span><span>{{status}}</span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+// SISO entity list: [SISO entity type, SISO name, source]. 'SISO' rows come from the SISO-REF-010 import (sample shown); 'Custom' rows are added by the user.
+const SISO_LIST = [
+  ['1:1:222:1:1:0:0', 'Main Battle Tank', 'SISO'],
+  ['1:1:222:2:1:0:0', 'Armoured Fighting Vehicle', 'SISO'],
+  ['1:1:222:3:1:0:0', 'Armoured Personnel Carrier', 'SISO'],
+  ['1:1:222:28:1:0:0', 'SAM Launcher', 'SISO'],
+  ['1:1:225:1:1:0:0', 'Main Battle Tank (USA)', 'SISO'],
+  ['1:2:222:1:3:0:0', 'Fighter, Type 1', 'SISO'],
+  ['1:2:222:1:4:0:0', 'Fighter, Type 2', 'SISO'],
+  ['1:2:222:3:1:0:0', 'Bomber', 'SISO'],
+  ['1:2:222:20:1:0:0', 'Attack Helicopter', 'SISO'],
+  ['1:2:222:21:1:0:0', 'Utility Helicopter', 'SISO'],
+  ['1:2:222:50:1:0:0', 'UAV, Reconnaissance', 'SISO'],
+  ['1:2:225:1:2:0:0', 'Fighter (USA)', 'SISO'],
+  ['1:2:225:4:1:0:0', 'Tanker Aircraft (USA)', 'SISO'],
+  ['1:2:225:20:1:0:0', 'Attack Helicopter (USA)', 'SISO'],
+  ['1:3:222:6:1:0:0', 'Frigate', 'SISO'],
+  ['1:3:225:6:1:0:0', 'Frigate (USA)', 'SISO'],
+  ['1:4:222:2:1:0:0', 'Submarine', 'SISO'],
+  ['3:1:222:1:1:0:0', 'Infantry, Rifleman', 'SISO'],
+  ['1:2:222:1:3:0:200', 'Fighter, Type 1 (Training Variant)', 'Custom'],
+  ['1:1:222:28:1:0:200', 'SAM Launcher (Decoy)', 'Custom'],
+  ['1:2:222:50:1:0:200', 'UAV, Target Drone', 'Custom']
+];
+const SISO_VERSION = 'SISO-REF-010 v30';
+const CUSTOM_EXTRA_MIN = 200; // project convention: custom entities use Extra 200–255
+// System row: [entity name, system's own entity type number, { custom column id: value }, SISO entity type, fallback target?]
+const SYS = {
+  A: { name: 'System A', rows: [
+    ['Fighter_RedA', '01:002:045:010:003:000:000', { rcs: '5', ir: '900' }, '1:2:222:1:3:0:0'],
+    ['Fighter_BlueA', '01:002:001:010:002:000:000', { rcs: '4', ir: '850' }, '1:2:225:1:2:0:0'],
+    ['Helo_Attack_01', '01:002:045:020:001:000:000', { rcs: '10', ir: '200' }, '1:2:222:20:1:0:0'],
+    ['UAV_Recon_03', '01:002:045:050:001:000:000', { rcs: '-10', ir: '60' }, '1:2:222:50:1:0:0'],
+    ['Tank_MBT_01', '01:001:045:001:001:000:000', { rcs: '15', ir: '400' }, '1:1:222:1:1:0:0'],
+    ['SAM_TEL_01', '01:001:045:028:001:000:000', { rcs: '12', ir: '350' }, '1:1:222:28:1:0:0'],
+    ['Ship_FFG_01', '01:003:045:006:001:000:000', { rcs: '35', ir: '3000' }, '1:3:222:6:1:0:0'],
+    ['Fighter_RedA_Trainer', '01:002:045:010:003:000:009', { rcs: '5', ir: '700' }, '1:2:222:1:3:0:200']
+  ]},
+  B: { name: 'System B', rows: [
+    ['Fighter_Gen4_A', '20:110:007:003:000:000:000', { rcs: '5', ir: '900', abc: 'Lot 1' }, '1:2:222:1:3:0:0'],
+    ['Fighter_Gen4_A_Late', '20:110:007:003:001:000:000', { rcs: '5', ir: '950', abc: 'Lot 2' }, '1:2:222:1:3:0:0'],
+    ['Fighter_Gen4_C', '20:110:001:002:000:000:000', { rcs: '4', ir: '850', abc: 'Lot 1' }, '1:2:225:1:2:0:0'],
+    ['Helo_Attack_B', '20:120:007:001:000:000:000', { rcs: '10', ir: '200' }, '1:2:222:20:1:0:0'],
+    ['Helo_Utility_B', '20:120:007:002:000:000:000', { rcs: '12', ir: '250' }, '1:2:222:21:1:0:0'],
+    ['UAV_Recon_B', '20:150:007:001:000:000:000', { rcs: '-10', ir: '60' }, ''],
+    ['Truck_Cargo_B', '10:120:007:006:000:000:000', { rcs: '8', ir: '300' }, ''],
+    ['Generic_Fighter', '20:110:000:000:000:000:000', { rcs: '5', ir: '1000' }, '', true],
+    ['Generic_Land', '10:100:000:000:000:000:000', { rcs: '15', ir: '400' }, '', true]
+  ]},
+  C: { name: 'System C', rows: [
+    ['AIR_FTR_01', '03:200:096:011:000:000:000', {}, '1:2:222:1:3:0:0'],
+    ['AIR_FTR_02', '03:200:014:011:000:000:000', {}, '1:2:225:1:2:0:0'],
+    ['AIR_HEL_01', '03:210:096:001:000:000:000', {}, '1:2:222:20:1:0:0'],
+    ['AIR_UAV_01', '03:230:096:001:000:000:000', {}, '1:2:222:50:1:0:0'],
+    ['GND_MBT_01', '03:100:096:001:000:000:000', {}, '1:1:222:1:1:0:0'],
+    ['GND_SAM_01', '03:140:096:001:000:000:000', {}, '1:1:222:28:1:0:0'],
+    ['SEA_FFG_01', '03:300:096:006:000:000:000', {}, '1:3:222:6:1:0:0'],
+    ['GND_TRUCK_01', '03:120:096:006:000:000:000', {}, '']
+  ]},
+  D: { name: 'System D', rows: [
+    ['mdl_fighter_a', '99:001:000:001:000:000:000', { rcs: '5', ir: '900' }, '1:2:222:1:3:0:0'],
+    ['mdl_fighter_blue', '99:001:000:002:000:000:000', { rcs: '4', ir: '850' }, '1:2:225:1:2:0:0'],
+    ['mdl_helo_atk', '99:001:000:010:000:000:000', { rcs: '10', ir: '200' }, '1:2:222:20:1:0:0'],
+    ['mdl_mbt_red', '99:002:000:001:000:000:000', { rcs: '15', ir: '400' }, '1:1:222:1:1:0:0'],
+    ['mdl_frigate', '99:003:000:001:000:000:000', { rcs: '35', ir: '3000' }, '1:3:222:6:1:0:0'],
+    ['mdl_target_drone', '99:001:000:050:000:000:000', { rcs: '-15', ir: '40' }, '1:2:222:50:1:0:200'],
+    ['mdl_placeholder', '99:000:000:000:000:000:000', {}, '', true]
+  ]}
+};
+const MAP_HEADS = ['SISO Entity Type', 'SISO Name'].concat(...['A', 'B', 'C', 'D'].map(k => ['System ' + k + ' Entity Name', 'System ' + k + ' Entity Type']));
+const MAP_COLS = '44px 150px 220px repeat(4, 170px 200px)';
+const MAP_ROWS = [
+  ['Mapped Entity Types (Used By At Least One System)'],
+  ['1:2:222:1:3:0:0', 'Fighter, Type 1', 'Fighter_RedA', '!Fighter_Gen4_A  (Chosen Of 2)', 'AIR_FTR_01', 'mdl_fighter_a'],
+  ['1:2:225:1:2:0:0', 'Fighter (USA)', 'Fighter_BlueA', 'Fighter_Gen4_C', 'AIR_FTR_02', 'mdl_fighter_blue'],
+  ['1:2:222:20:1:0:0', 'Attack Helicopter', 'Helo_Attack_01', 'Helo_Attack_B', 'AIR_HEL_01', 'mdl_helo_atk'],
+  ['1:2:222:21:1:0:0', 'Utility Helicopter', '', 'Helo_Utility_B', '', '~mdl_placeholder  (rule 1:*)'],
+  ['1:2:222:50:1:0:0', 'UAV, Reconnaissance', 'UAV_Recon_03', '', 'AIR_UAV_01', '~mdl_placeholder  (rule 1:*)'],
+  ['1:1:222:1:1:0:0', 'Main Battle Tank', 'Tank_MBT_01', '~Generic_Land  (rule 1:1:*)', 'GND_MBT_01', 'mdl_mbt_red'],
+  ['1:1:222:28:1:0:0', 'SAM Launcher', 'SAM_TEL_01', '~Generic_Land  (rule 1:1:*)', 'GND_SAM_01', '~mdl_placeholder  (rule 1:*)'],
+  ['1:3:222:6:1:0:0', 'Frigate', 'Ship_FFG_01', '', 'SEA_FFG_01', 'mdl_frigate'],
+  ['1:2:222:1:3:0:200', 'Fighter, Type 1 (Training Variant)', 'Fighter_RedA_Trainer', '~Generic_Fighter  (rule 1:2:222:1:*)', '~AIR_FTR_01  (rule 1:2:222:1:*)', '~mdl_placeholder  (rule 1:*)'],
+  ['1:2:222:50:1:0:200', 'UAV, Target Drone', '', '', '', 'mdl_target_drone'],
+  ['Fallback Rules (Wildcards, Most Specific Wins)'],
+  ['1:2:222:1:*:*:*', 'Any Fighter, Country 222', 'Fighter_RedA', 'Generic_Fighter', 'AIR_FTR_01', 'mdl_fighter_a'],
+  ['1:1:*:*:*:*:*', 'Any Land Platform', 'Tank_MBT_01', 'Generic_Land', 'GND_MBT_01', 'mdl_placeholder'],
+  ['1:*:*:*:*:*:*', 'Any Platform', '', '', '', 'mdl_placeholder']
+];
+const LIST_HEADS = ['SISO Entity Type', 'SISO Name', 'Source', 'Kind', 'Domain', 'Country', 'Category', 'Subcategory', 'Specific', 'Extra', 'Used By Systems', 'Check'];
+const LIST_COLS = '44px 150px 250px 90px 56px 66px 72px 76px 90px 70px 56px 170px minmax(150px, 1fr)';
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const MIN_ROWS = 24;
+
+function mapCell(v) {
+  if (v === '') return { v: 'Not Mapped', cls: 'c miss' };
+  if (v[0] === '~') return { v: v.slice(1), cls: 'c fb' };
+  if (v[0] === '!') return { v: v.slice(1), cls: 'c ovr' };
+  return { v: v, cls: 'c' };
+}
+
+const txt = (v, cls) => ({ v, cls, text: true, edit: false });
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      sheet: 'B', sel: 5, query: '1:2:222:', edits: {}, panel: false, nextId: 1,
+      srcFilter: 'all', useFilter: 'all', mapFilter: 'all', sysFilter: 'all', added: [], removing: null, problemsPanel: false,
+      custom: [
+        { id: 'rcs', name: 'RCS', unit: 'dBsm', type: 'Number' },
+        { id: 'ir', name: 'IR', unit: 'W/sr', type: 'Number' },
+        { id: 'abc', name: 'ABC', unit: '', type: 'Text' }
+      ]
+    };
+  }
+
+  allEntries() {
+    return SISO_LIST.concat(this.state.added);
+  }
+
+  entryOf(code) {
+    return this.allEntries().find(x => x[0] === code);
+  }
+
+  sisoOf(sheet, i) {
+    const e = this.state.edits[sheet + ':' + i];
+    return e !== undefined ? e : SYS[sheet].rows[i][3];
+  }
+
+  // Which systems map each SISO code directly; built once per render.
+  usageMap() {
+    const m = {};
+    ['A', 'B', 'C', 'D'].forEach(k => SYS[k].rows.forEach((r, i) => {
+      const c = this.sisoOf(k, i);
+      if (c) (m[c] = m[c] || []).indexOf(k) < 0 && m[c].push(k);
+    }));
+    return m;
+  }
+
+  pickSheet(key) {
+    this.setState({ sheet: key, sel: key === 'MAP' ? 1 : 0, query: SYS[key] ? this.sisoOf(key, 0) : '' });
+  }
+
+  pickRow(i) {
+    const { sheet } = this.state;
+    this.setState({ sel: i, query: SYS[sheet] && SYS[sheet].rows[i] ? this.sisoOf(sheet, i) : '' });
+  }
+
+  commit(code) {
+    const { sheet, sel, edits } = this.state;
+    this.setState({ query: code, edits: Object.assign({}, edits, { [sheet + ':' + sel]: code }) });
+  }
+
+  addCustom() {
+    const code = this.state.query.replace(/\./g, ':').trim();
+    if (!code || this.entryOf(code)) return;
+    this.setState({ added: this.state.added.concat([[code, 'New Custom Entity', 'Custom']]) });
+    this.commit(code);
+  }
+
+  updateCol(id, patch) {
+    this.setState({ custom: this.state.custom.map(c => (c.id === id ? Object.assign({}, c, patch) : c)) });
+  }
+
+  // Ranking: used elsewhere first, then code prefix (whole fields before partial), then name word start.
+  matches(q, used, sheet) {
+    const norm = q.replace(/\./g, ':').trim().toLowerCase().split(':').map(x => x.replace(/^0+(?=\d)/, '')).join(':');
+    if (!norm) return this.allEntries().slice();
+    const word = new RegExp('\\b' + norm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    const scored = [];
+    this.allEntries().forEach(a => {
+      const codeHit = a[0].indexOf(norm) === 0;
+      const wholeField = norm.slice(-1) === ':' || a[0] === norm || a[0].indexOf(norm + ':') === 0;
+      const name = a[1].toLowerCase();
+      const nameHit = name.indexOf(norm) >= 0;
+      if (!codeHit && !nameHit) return;
+      const users = used[a[0]] || [];
+      const here = users.indexOf(sheet) >= 0;
+      const score = (users.length ? 0 : 8) + (here ? 1 : 0) + (codeHit ? (wholeField ? 0 : 2) : 4) + (word.test(name) || codeHit ? 0 : 1);
+      scored.push({ a, score });
+    });
+    return scored.sort((x, y) => x.score - y.score || (x.a[0] < y.a[0] ? -1 : 1)).map(x => x.a);
+  }
+
+  checkFor(sheet, i, code, fallback) {
+    if (fallback) return txt('Fallback Target', 'c info ro');
+    if (!code) return txt('No SISO Type', 'c miss ro');
+    const e = this.entryOf(code);
+    if (!e) return txt('Not In SISO Entity List', 'c warn ro');
+    const first = SYS[sheet].rows.findIndex((r, k) => this.sisoOf(sheet, k) === code);
+    if (first !== i) return txt('Collision (Row ' + (first + 2) + ')', 'c warn ro');
+    return e[2] === 'Custom' ? txt('OK (Custom Entity)', 'c ok ro srcc') : txt('OK', 'c ok ro');
+  }
+
+  // 'tagged' = has a SISO type found in the SISO Entity List; 'fallback' = receive-only target; otherwise 'untagged'.
+  tagOf(sheet, i) {
+    const r = SYS[sheet].rows[i];
+    if (r[4]) return 'fallback';
+    const code = this.sisoOf(sheet, i);
+    return code && this.entryOf(code) ? 'tagged' : 'untagged';
+  }
+
+  systemRows(sheet, custom) {
+    const { sel } = this.state;
+    return SYS[sheet].rows.map((r, i) => {
+      const code = this.sisoOf(sheet, i);
+      const e = this.entryOf(code);
+      const sisoCell = i === sel ? { v: code, cls: 'c ed', text: false, edit: true } : txt(code, 'c m');
+      const cells = [txt(r[0], 'c'), txt(r[1], 'c m')]
+        .concat(custom.map(c => txt(r[2][c.id] || '', c.type === 'Number' ? 'c n' : 'c')),
+          [sisoCell, txt(e ? e[1] : '', e && e[2] === 'Custom' ? 'c ro srcc' : 'c ro'), this.checkFor(sheet, i, code, r[4])]);
+      return { cells, fx: i === sel ? this.state.query : code, real: i };
+    }).filter(d => {
+      const f = this.state.sysFilter, t = this.tagOf(sheet, d.real);
+      return f === 'all' || d.real === this.state.sel || (f === 'tagged' ? t === 'tagged' : t === 'untagged');
+    });
+  }
+
+  mapSource(code) {
+    const e = this.entryOf(code);
+    return e && e[2] === 'Custom' ? 'custom' : 'imported';
+  }
+
+  visibleMapRows() {
+    const f = this.state.mapFilter;
+    let section = 'types';
+    return MAP_ROWS.filter(r => {
+      if (r.length === 1) { section = r[0].indexOf('Fallback') === 0 ? 'rules' : 'types'; return true; }
+      return section === 'rules' || f === 'all' || this.mapSource(r[0]) === f;
+    });
+  }
+
+  mappingRows() {
+    return this.visibleMapRows().map(r => {
+      if (r.length === 1) return { cells: MAP_HEADS.map((h, k) => txt(k === 0 ? r[0] : '', 'c sec')), fx: r[0] };
+      const e = this.entryOf(r[0]);
+      const srcCls = e && e[2] === 'Custom' ? ' srcc' : '';
+      return {
+        cells: [txt(r[0], 'c m ro' + srcCls), txt(r[1], 'c ro' + srcCls)]
+          .concat(...r.slice(2).map((v, k) => {
+            const name = Object.assign(mapCell(v), { text: true, edit: false });
+            const own = SYS['ABCD'[k]].rows.find(x => x[0] === v.replace(/^[~!]/, '').split('  ')[0]);
+            return [name, txt(own ? own[1] : '', name.cls.replace(/ ?ovr/, '') + ' m ro')];
+          })),
+        fx: r[0]
+      };
+    });
+  }
+
+  customCheck(code, entries) {
+    const parts = code.split(':').map(Number);
+    if (parts.length !== 7 || parts.some(n => isNaN(n) || n < 0) || parts[2] > 65535 || parts.some((n, k) => k !== 2 && n > 255)) return txt('Field Out Of Range', 'c warn ro');
+    if (entries.filter(a => a[0] === code).length > 1) return txt('Conflicts With SISO', 'c warn ro');
+    if (parts[6] < CUSTOM_EXTRA_MIN) return txt('Outside Custom Range', 'c warn ro');
+    return txt('OK', 'c ok ro');
+  }
+
+  listEntries(used) {
+    const { srcFilter, useFilter } = this.state;
+    return this.listEntriesUnfiltered().filter(a => {
+      const isCustom = a[2] === 'Custom', isUsed = !!used[a[0]];
+      return (srcFilter === 'all' || (srcFilter === 'custom') === isCustom) && (useFilter === 'all' || (useFilter === 'used') === isUsed);
+    });
+  }
+
+  listRows(used) {
+    const entries = this.allEntries();
+    return this.listEntries(used).map(a => {
+      const users = used[a[0]] || [];
+      const isCustom = a[2] === 'Custom';
+      const codeCls = isCustom ? (users.length ? 'c m ro srcc' : 'c m cust') : 'c m ro';
+      return {
+        cells: [txt(a[0], codeCls), txt(a[1], isCustom ? 'c cust' : 'c ro'), txt(isCustom ? 'Custom' : 'Imported', isCustom ? 'c ro srcc' : 'c ro')]
+          .concat(a[0].split(':').map(p => txt(p, 'c n m ro')),
+            [txt(users.length ? users.map(k => 'System ' + k).join(', ') : 'Not Used', users.length ? 'c ro' : 'c info ro'),
+              isCustom ? this.customCheck(a[0], entries) : txt('', 'c ro')]),
+        fx: a[0]
+      };
+    });
+  }
+
+  // Whole-workbook problem list: every non-OK Check on the system sheets, then every non-OK custom SISO entry.
+  // Missing or unknown SISO types are errors; collisions and custom-range issues are warnings.
+  problemList() {
+    const out = [];
+    const sisoLetter = LETTERS[2 + this.state.custom.length];
+    ['A', 'B', 'C', 'D'].forEach(k => SYS[k].rows.forEach((r, i) => {
+      const check = this.checkFor(k, i, this.sisoOf(k, i), r[4]).v;
+      if (check.indexOf('OK') === 0 || check === 'Fallback Target') return;
+      out.push({ sheet: SYS[k].name, cell: sisoLetter + (i + 2), message: check, subject: r[0],
+        error: check.indexOf('Collision') !== 0, go: () => this.setState({ sheet: k, sel: i, query: this.sisoOf(k, i) }) });
+    }));
+    const entries = this.allEntries();
+    this.listEntriesUnfiltered().forEach((a, i) => {
+      if (a[2] !== 'Custom') return;
+      const check = this.customCheck(a[0], entries).v;
+      if (check === 'OK') return;
+      out.push({ sheet: 'SISO Entity List', cell: 'A' + (i + 2), message: check, subject: a[0] + '  ' + a[1],
+        error: false, go: () => this.setState({ sheet: 'LIST', sel: i, srcFilter: 'all', useFilter: 'all' }) });
+    });
+    return out;
+  }
+
+  listEntriesUnfiltered() {
+    const key = c => c.split(':').map(Number);
+    return this.allEntries().slice().sort((x, y) => { const p = key(x[0]), q = key(y[0]); for (let k = 0; k < 7; k++) if (p[k] !== q[k]) return p[k] - q[k]; return 0; });
+  }
+
+  renderVals() {
+    const { sheet, sel, custom, panel, query, srcFilter, useFilter } = this.state;
+    const isMap = sheet === 'MAP', isList = sheet === 'LIST', isSys = !isMap && !isList;
+    const used = this.usageMap();
+    const all = this.allEntries();
+    const problems = this.problemList();
+    const plain = (label, ro) => ({ label, ro: !!ro, cls: ro ? 'c hd ro' : 'c hd', tip: ro ? label + ' (Calculated, Read-Only)' : label + ' (Editable)' });
+    let heads, cols, data;
+    if (isMap) { heads = MAP_HEADS.map((h, k) => plain(h, k < 2 || k % 2 === 1)); cols = MAP_COLS; data = this.mappingRows(); }
+    else if (isList) {
+      heads = LIST_HEADS.map((h, k) => (k < 2 ? { label: h, ro: false, cls: 'c hd', tip: h + ' (Editable On Unused Custom Rows Only)' } : plain(h, true)));
+      cols = LIST_COLS; data = this.listRows(used);
+    } else {
+      heads = [plain('Entity Name'), plain('Entity Type')]
+        .concat(custom.map(c => ({ label: c.unit ? c.name + ' (' + c.unit + ')' : c.name, ro: false, cls: 'c hd cu', tip: 'Custom Column (Editable)' })),
+          [plain('SISO Entity Type'), plain('SISO Name', true), plain('Check', true)]);
+      cols = '44px 160px 200px ' + custom.map(c => (c.type === 'Number' ? '110px' : '120px')).join(' ') + ' 160px 220px minmax(150px, 1fr)';
+      data = this.systemRows(sheet, custom);
+    }
+    const canAdd = isSys || isMap || (isList && srcFilter !== 'imported' && useFilter !== 'used');
+    const hint = isList ? 'Type A New SISO Entity Type To Add A Custom Entity…' : isMap ? 'Type A Wildcard Pattern (E.g. 1:2:*) To Add A Fallback Rule…' : 'Type An Entity Name To Add A Row…';
+    const rows = [];
+    for (let i = 0; i < Math.max(MIN_ROWS, data.length + 1); i++) {
+      const addHint = canAdd && i === data.length ? hint : '';
+      const d = data[i] || { cells: heads.map((h, k) => txt(k === 0 ? addHint : '', k === 0 && addHint ? 'c add' : 'c')), fx: '' };
+      const real = !data[i] ? -1 : d.real !== undefined ? d.real : i;
+      rows.push({ num: i + 2, cells: d.cells, rowCls: real >= 0 && real === sel ? 'sel' : '', pick: () => { if (real >= 0) this.pickRow(real); } });
+    }
+    const selPos = data.findIndex((d, k) => (d.real !== undefined ? d.real : k) === sel);
+    const found = isSys && selPos >= 0 ? this.matches(query, used, sheet) : [];
+    const tab = (key, label) => ({ label, on: String(sheet === key), cls: sheet === key ? 'tab on' : 'tab', pick: () => this.pickSheet(key) });
+    const sys = SYS[sheet];
+    const nCustom = all.filter(a => a[2] === 'Custom').length;
+    const nUsed = all.filter(a => used[a[0]]).length;
+    let status = '';
+    if (isMap) {
+      const typeRows = data.filter((d, k) => { const r = this.visibleMapRows()[k]; return r.length > 1 && r[0].indexOf('*') < 0; });
+      const cells = typeRows.reduce((acc, d) => acc.concat(d.cells.slice(2).filter((x, k) => k % 2 === 0)), []);
+      const n = cls => cells.filter(x => x.cls.indexOf(cls) >= 0).length;
+      status = typeRows.length + ' Mapped SISO Types · ' + n(' fb') + ' Fallback Cells · ' + n(' miss') + ' Not Mapped · ' + n(' ovr') + ' Overridden';
+    }
+    else if (isList) status = (all.length - nCustom) + ' Imported (Sample) · ' + nCustom + ' Custom · ' + nUsed + ' Used By A System';
+    else status = data.length + ' Of ' + sys.rows.length + ' Entities Shown · ' + custom.length + ' Custom Columns';
+    const filterBtn = (field, key, label, count) => ({
+      label: label + ' (' + count + ')', on: String(this.state[field] === key), pick: () => this.setState(field === 'sysFilter' ? { [field]: key } : { [field]: key, sel: 0 })
+    });
+    return {
+      isMap, isList, isSys,
+      panelOpen: panel && isSys,
+      colsPressed: String(panel),
+      toggleCols: () => this.setState({ panel: !this.state.panel, problemsPanel: false }),
+      problemsOpen: this.state.problemsPanel,
+      problemsPressed: String(this.state.problemsPanel),
+      toggleProblems: () => this.setState({ problemsPanel: !this.state.problemsPanel, panel: false }),
+      problemCount: problems.length,
+      noProblems: problems.length === 0,
+      problems: problems.map(p => Object.assign({}, p, { cls: p.error ? 'opt prob err' : 'opt prob wrn' })),
+      addCol: () => {
+        const n = this.state.nextId;
+        this.setState({ nextId: n + 1, custom: this.state.custom.concat([{ id: 'col' + n, name: 'New Column ' + n, unit: '', type: 'Text' }]) });
+      },
+      customCols: custom.map((c, i) => ({
+        name: c.name, unit: c.unit, type: c.type, letter: LETTERS[2 + i],
+        nameId: c.id + '-name', unitId: c.id + '-unit', typeId: c.id + '-type',
+        rename: e => this.updateCol(c.id, { name: e.target.value }),
+        setUnit: e => this.updateCol(c.id, { unit: e.target.value }),
+        setType: e => this.updateCol(c.id, { type: e.target.value }),
+        idle: this.state.removing !== c.id,
+        confirming: this.state.removing === c.id,
+        dlgId: c.id + '-remove-title',
+        valueCount: ['A', 'B', 'C', 'D'].reduce((n, k) => n + SYS[k].rows.filter(r => r[2][c.id]).length, 0),
+        askRemove: () => this.setState({ removing: c.id }),
+        cancelRemove: () => this.setState({ removing: null }),
+        remove: () => this.setState({ removing: null, custom: this.state.custom.filter(x => x.id !== c.id) })
+      })),
+      query,
+      typeQuery: e => this.commit(e.target.value),
+      addCustom: () => this.addCustom(),
+      suggestions: found.slice(0, 7).map((a, k) => {
+        const users = used[a[0]] || [];
+        const here = users.indexOf(sheet) >= 0;
+        return {
+          code: a[0], desc: a[1], custom: a[2] === 'Custom', first: String(k === 0), cls: k === 0 ? 'opt hi' : 'opt',
+          useText: here ? 'Used Here' : users.length ? 'Used By ' + users.join(', ') : '',
+          useCls: here ? 'uh' : 'ue',
+          choose: () => this.commit(a[0])
+        };
+      }),
+      sugCount: found.length > 7 ? 'Showing 7 Of ' + found.length + ' · Keep Typing To Narrow' : found.length + (found.length === 1 ? ' Match' : ' Matches'),
+      sugOpen: String(isSys && selPos >= 0),
+      noMatch: isSys && selPos >= 0 && found.length === 0,
+      sheetName: isMap ? 'SISO Mapping' : isList ? 'SISO Entity List' : sys.name,
+      sheetInfo: isMap ? 'Rows: SISO Types Used By At Least One System · Columns: What Each System Shows Them As'
+        : isList ? 'All Of ' + SISO_VERSION + ' Plus Your Custom Entities · Custom Codes Use Extra ' + CUSTOM_EXTRA_MIN + '–255'
+        : sys.name + ' · Own Entity Type → SISO Entity Type (Type To Get Suggestions)',
+      cols,
+      letters: [''].concat(LETTERS.slice(0, heads.length).split('')),
+      heads, rows,
+      tabs: ['A', 'B', 'C', 'D'].map(k => tab(k, SYS[k].name)),
+      refTabs: [tab('MAP', 'SISO Mapping'), tab('LIST', 'SISO Entity List')],
+      sysFilters: isSys ? (() => {
+        const tags = sys.rows.map((r, i) => this.tagOf(sheet, i));
+        return [filterBtn('sysFilter', 'all', 'All', tags.length), filterBtn('sysFilter', 'tagged', 'Tagged', tags.filter(t => t === 'tagged').length),
+          filterBtn('sysFilter', 'untagged', 'Not Tagged', tags.filter(t => t === 'untagged').length)];
+      })() : [],
+      mapFilters: (() => {
+        const types = MAP_ROWS.filter(r => r.length > 1 && r[0].indexOf('*') < 0);
+        const nC = types.filter(r => this.mapSource(r[0]) === 'custom').length;
+        return [filterBtn('mapFilter', 'all', 'All', types.length), filterBtn('mapFilter', 'imported', 'Imported', types.length - nC), filterBtn('mapFilter', 'custom', 'Custom', nC)];
+      })(),
+      srcFilters: [filterBtn('srcFilter', 'all', 'All', all.length), filterBtn('srcFilter', 'imported', 'Imported', all.length - nCustom), filterBtn('srcFilter', 'custom', 'Custom', nCustom)],
+      useFilters: [filterBtn('useFilter', 'all', 'All', all.length), filterBtn('useFilter', 'used', 'Used', nUsed), filterBtn('useFilter', 'unused', 'Not Used', all.length - nUsed)],
+      nameBox: selPos >= 0 ? LETTERS[isSys ? 2 + custom.length : 0] + (selPos + 2) : '',
+      fx: selPos >= 0 ? data[selPos].fx : '',
+      status,
+    };
+  }
+}
+</script>
+</body>
+</html>
