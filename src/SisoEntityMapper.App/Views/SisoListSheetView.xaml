@@ -4,8 +4,15 @@
              xmlns:res="clr-namespace:SisoEntityMapper.App.Resources"
              xmlns:views="clr-namespace:SisoEntityMapper.App.Views">
   <UserControl.Resources>
-    <!-- Imported rows are read-only (grey); custom rows are blue, and editable while the code is unused. -->
+    <!-- Imported rows are read-only (grey); custom rows are blue. The code is made from Kind … Extra, which are editable while the code is unused. -->
     <Style x:Key="CodeCell" TargetType="DataGridCell" BasedOn="{StaticResource ReadOnlyCell}">
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsCustom}" Value="True">
+          <Setter Property="Foreground" Value="{StaticResource CustomTextBrush}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="FieldCell" TargetType="DataGridCell" BasedOn="{StaticResource ReadOnlyCell}">
       <Style.Triggers>
         <MultiDataTrigger>
           <MultiDataTrigger.Conditions>
@@ -15,9 +22,6 @@
           <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
           <Setter Property="Foreground" Value="{StaticResource CustomTextBrush}" />
         </MultiDataTrigger>
-        <DataTrigger Binding="{Binding IsCodeLocked}" Value="True">
-          <Setter Property="Foreground" Value="{StaticResource CustomTextBrush}" />
-        </DataTrigger>
       </Style.Triggers>
     </Style>
     <Style x:Key="NameCell" TargetType="DataGridCell" BasedOn="{StaticResource ReadOnlyCell}">
@@ -52,30 +56,46 @@
         </DataTrigger>
       </Style.Triggers>
     </Style>
+
+    <!-- Right-click a row (or its row number): add a custom entity starting from its code, or delete a custom entity. -->
+    <ContextMenu x:Key="EntryMenu" x:Shared="False">
+      <MenuItem Header="{x:Static res:Strings.AddCustomEntity}" Command="{Binding AddCustomEntityCommand}" />
+      <Separator />
+      <MenuItem Header="{x:Static res:Strings.DeleteCustomEntry}" Command="{Binding DeleteCommand}" IsEnabled="{Binding IsCustom}"
+                Foreground="{StaticResource DangerBrush}" />
+    </ContextMenu>
+    <Style x:Key="EntryRow" TargetType="DataGridRow" BasedOn="{StaticResource SheetRow}">
+      <Setter Property="ContextMenu" Value="{StaticResource EntryMenu}" />
+    </Style>
     <Style x:Key="EntryRowHeader" TargetType="DataGridRowHeader" BasedOn="{StaticResource SheetRowHeader}">
-      <Setter Property="ContextMenu">
-        <Setter.Value>
-          <ContextMenu>
-            <MenuItem Header="{x:Static res:Strings.DeleteCustomEntry}" Command="{Binding DeleteCommand}" IsEnabled="{Binding IsCustom}"
-                      Foreground="{StaticResource DangerBrush}" />
-          </ContextMenu>
-        </Setter.Value>
-      </Setter>
+      <Setter Property="ContextMenu" Value="{StaticResource EntryMenu}" />
     </Style>
   </UserControl.Resources>
 
   <Grid>
-    <DataGrid x:Name="Grid" Style="{StaticResource SheetGrid}" ItemsSource="{Binding RowsView}" CanUserAddRows="{Binding CanAddRows}"
-              Tag="{x:Static res:Strings.AddCustomEntityHint}" RowHeaderStyle="{StaticResource EntryRowHeader}"
-              AddingNewItem="OnAddingNewItem" BeginningEdit="OnBeginningEdit">
+    <!-- Cell rules (CellTextRule) name their sheet column: 1 SISO Name, 3–9 Kind … Extra (see SisoListSheetViewModel). -->
+    <DataGrid x:Name="Grid" Style="{StaticResource SheetGrid}" ItemsSource="{Binding RowsView}" CanUserAddRows="False"
+              RowStyle="{StaticResource EntryRow}" RowHeaderStyle="{StaticResource EntryRowHeader}" BeginningEdit="OnBeginningEdit">
+      <!-- Right-click below the rows (or in an empty list). -->
+      <DataGrid.ContextMenu>
+        <ContextMenu>
+          <MenuItem Header="{x:Static res:Strings.AddCustomEntity}" Command="{Binding AddCustomEntityCommand}" />
+        </ContextMenu>
+      </DataGrid.ContextMenu>
       <DataGrid.Columns>
-        <DataGridTextColumn Binding="{Binding Code}" Width="180" CellStyle="{StaticResource CodeCell}"
-                            ElementStyle="{StaticResource CodeText}" EditingElementStyle="{StaticResource CodeCellEditor}">
+        <DataGridTextColumn Binding="{Binding Code, Mode=OneWay}" Width="180" IsReadOnly="True" CellStyle="{StaticResource CodeCell}" ElementStyle="{StaticResource CodeText}">
           <DataGridTextColumn.Header>
-            <views:SheetColumnHeader Caption="{x:Static res:Strings.SisoEntityType}" ToolTip="{x:Static res:Strings.EditableOnUnusedCustomTip}" />
+            <views:SheetColumnHeader Caption="{x:Static res:Strings.SisoEntityType}" IsReadOnly="True" ToolTip="{x:Static res:Strings.MadeFromFieldsTip}" />
           </DataGridTextColumn.Header>
         </DataGridTextColumn>
-        <DataGridTextColumn Binding="{Binding Name}" Width="320" CellStyle="{StaticResource NameCell}" EditingElementStyle="{StaticResource CellEditor}">
+        <DataGridTextColumn Width="320" CellStyle="{StaticResource NameCell}" EditingElementStyle="{StaticResource CellEditor}">
+          <DataGridTextColumn.Binding>
+            <Binding Path="Name">
+              <Binding.ValidationRules>
+                <views:CellTextRule Column="1" />
+              </Binding.ValidationRules>
+            </Binding>
+          </DataGridTextColumn.Binding>
           <DataGridTextColumn.Header>
             <views:SheetColumnHeader Caption="{x:Static res:Strings.SisoName}" ToolTip="{x:Static res:Strings.EditableOnCustomTip}" />
           </DataGridTextColumn.Header>
@@ -85,39 +105,88 @@
             <views:SheetColumnHeader Caption="{x:Static res:Strings.Source}" IsReadOnly="True" ToolTip="{x:Static res:Strings.CalculatedTip}" />
           </DataGridTextColumn.Header>
         </DataGridTextColumn>
-        <DataGridTextColumn Binding="{Binding Kind, Mode=OneWay}" Width="66" IsReadOnly="True" CellStyle="{StaticResource ReadOnlyCell}" ElementStyle="{StaticResource NumberText}">
+        <DataGridTextColumn Width="66" CellStyle="{StaticResource FieldCell}" ElementStyle="{StaticResource NumberText}" EditingElementStyle="{StaticResource NumberCellEditor}">
+          <DataGridTextColumn.Binding>
+            <Binding Path="Kind">
+              <Binding.ValidationRules>
+                <views:CellTextRule Column="3" />
+              </Binding.ValidationRules>
+            </Binding>
+          </DataGridTextColumn.Binding>
           <DataGridTextColumn.Header>
-            <views:SheetColumnHeader Caption="{x:Static res:Strings.Kind}" IsReadOnly="True" ToolTip="{x:Static res:Strings.CalculatedTip}" />
+            <views:SheetColumnHeader Caption="{x:Static res:Strings.Kind}" ToolTip="{x:Static res:Strings.EditableOnUnusedCustomTip}" />
           </DataGridTextColumn.Header>
         </DataGridTextColumn>
-        <DataGridTextColumn Binding="{Binding Domain, Mode=OneWay}" Width="86" IsReadOnly="True" CellStyle="{StaticResource ReadOnlyCell}" ElementStyle="{StaticResource NumberText}">
+        <DataGridTextColumn Width="86" CellStyle="{StaticResource FieldCell}" ElementStyle="{StaticResource NumberText}" EditingElementStyle="{StaticResource NumberCellEditor}">
+          <DataGridTextColumn.Binding>
+            <Binding Path="Domain">
+              <Binding.ValidationRules>
+                <views:CellTextRule Column="4" />
+              </Binding.ValidationRules>
+            </Binding>
+          </DataGridTextColumn.Binding>
           <DataGridTextColumn.Header>
-            <views:SheetColumnHeader Caption="{x:Static res:Strings.Domain}" IsReadOnly="True" ToolTip="{x:Static res:Strings.CalculatedTip}" />
+            <views:SheetColumnHeader Caption="{x:Static res:Strings.Domain}" ToolTip="{x:Static res:Strings.EditableOnUnusedCustomTip}" />
           </DataGridTextColumn.Header>
         </DataGridTextColumn>
-        <DataGridTextColumn Binding="{Binding Country, Mode=OneWay}" Width="90" IsReadOnly="True" CellStyle="{StaticResource ReadOnlyCell}" ElementStyle="{StaticResource NumberText}">
+        <DataGridTextColumn Width="90" CellStyle="{StaticResource FieldCell}" ElementStyle="{StaticResource NumberText}" EditingElementStyle="{StaticResource NumberCellEditor}">
+          <DataGridTextColumn.Binding>
+            <Binding Path="Country">
+              <Binding.ValidationRules>
+                <views:CellTextRule Column="5" />
+              </Binding.ValidationRules>
+            </Binding>
+          </DataGridTextColumn.Binding>
           <DataGridTextColumn.Header>
-            <views:SheetColumnHeader Caption="{x:Static res:Strings.Country}" IsReadOnly="True" ToolTip="{x:Static res:Strings.CalculatedTip}" />
+            <views:SheetColumnHeader Caption="{x:Static res:Strings.Country}" ToolTip="{x:Static res:Strings.EditableOnUnusedCustomTip}" />
           </DataGridTextColumn.Header>
         </DataGridTextColumn>
-        <DataGridTextColumn Binding="{Binding Category, Mode=OneWay}" Width="96" IsReadOnly="True" CellStyle="{StaticResource ReadOnlyCell}" ElementStyle="{StaticResource NumberText}">
+        <DataGridTextColumn Width="96" CellStyle="{StaticResource FieldCell}" ElementStyle="{StaticResource NumberText}" EditingElementStyle="{StaticResource NumberCellEditor}">
+          <DataGridTextColumn.Binding>
+            <Binding Path="Category">
+              <Binding.ValidationRules>
+                <views:CellTextRule Column="6" />
+              </Binding.ValidationRules>
+            </Binding>
+          </DataGridTextColumn.Binding>
           <DataGridTextColumn.Header>
-            <views:SheetColumnHeader Caption="{x:Static res:Strings.Category}" IsReadOnly="True" ToolTip="{x:Static res:Strings.CalculatedTip}" />
+            <views:SheetColumnHeader Caption="{x:Static res:Strings.Category}" ToolTip="{x:Static res:Strings.EditableOnUnusedCustomTip}" />
           </DataGridTextColumn.Header>
         </DataGridTextColumn>
-        <DataGridTextColumn Binding="{Binding Subcategory, Mode=OneWay}" Width="116" IsReadOnly="True" CellStyle="{StaticResource ReadOnlyCell}" ElementStyle="{StaticResource NumberText}">
+        <DataGridTextColumn Width="116" CellStyle="{StaticResource FieldCell}" ElementStyle="{StaticResource NumberText}" EditingElementStyle="{StaticResource NumberCellEditor}">
+          <DataGridTextColumn.Binding>
+            <Binding Path="Subcategory">
+              <Binding.ValidationRules>
+                <views:CellTextRule Column="7" />
+              </Binding.ValidationRules>
+            </Binding>
+          </DataGridTextColumn.Binding>
           <DataGridTextColumn.Header>
-            <views:SheetColumnHeader Caption="{x:Static res:Strings.Subcategory}" IsReadOnly="True" ToolTip="{x:Static res:Strings.CalculatedTip}" />
+            <views:SheetColumnHeader Caption="{x:Static res:Strings.Subcategory}" ToolTip="{x:Static res:Strings.EditableOnUnusedCustomTip}" />
           </DataGridTextColumn.Header>
         </DataGridTextColumn>
-        <DataGridTextColumn Binding="{Binding Specific, Mode=OneWay}" Width="88" IsReadOnly="True" CellStyle="{StaticResource ReadOnlyCell}" ElementStyle="{StaticResource NumberText}">
+        <DataGridTextColumn Width="88" CellStyle="{StaticResource FieldCell}" ElementStyle="{StaticResource NumberText}" EditingElementStyle="{StaticResource NumberCellEditor}">
+          <DataGridTextColumn.Binding>
+            <Binding Path="Specific">
+              <Binding.ValidationRules>
+                <views:CellTextRule Column="8" />
+              </Binding.ValidationRules>
+            </Binding>
+          </DataGridTextColumn.Binding>
           <DataGridTextColumn.Header>
-            <views:SheetColumnHeader Caption="{x:Static res:Strings.Specific}" IsReadOnly="True" ToolTip="{x:Static res:Strings.CalculatedTip}" />
+            <views:SheetColumnHeader Caption="{x:Static res:Strings.Specific}" ToolTip="{x:Static res:Strings.EditableOnUnusedCustomTip}" />
           </DataGridTextColumn.Header>
         </DataGridTextColumn>
-        <DataGridTextColumn Binding="{Binding Extra, Mode=OneWay}" Width="72" IsReadOnly="True" CellStyle="{StaticResource ReadOnlyCell}" ElementStyle="{StaticResource NumberText}">
+        <DataGridTextColumn Width="72" CellStyle="{StaticResource FieldCell}" ElementStyle="{StaticResource NumberText}" EditingElementStyle="{StaticResource NumberCellEditor}">
+          <DataGridTextColumn.Binding>
+            <Binding Path="Extra">
+              <Binding.ValidationRules>
+                <views:CellTextRule Column="9" />
+              </Binding.ValidationRules>
+            </Binding>
+          </DataGridTextColumn.Binding>
           <DataGridTextColumn.Header>
-            <views:SheetColumnHeader Caption="{x:Static res:Strings.Extra}" IsReadOnly="True" ToolTip="{x:Static res:Strings.CalculatedTip}" />
+            <views:SheetColumnHeader Caption="{x:Static res:Strings.Extra}" ToolTip="{x:Static res:Strings.EditableOnUnusedCustomTip}" />
           </DataGridTextColumn.Header>
         </DataGridTextColumn>
         <DataGridTextColumn Binding="{Binding UsedByText, Mode=OneWay}" Width="200" IsReadOnly="True" CellStyle="{StaticResource UsedByCell}">

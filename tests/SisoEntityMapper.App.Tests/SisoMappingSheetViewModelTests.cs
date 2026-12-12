@@ -1,4 +1,5 @@
 using SisoEntityMapper.App.ViewModels;
+using SisoEntityMapper.Core;
 using SisoEntityMapper.Core.Mapping;
 using SisoEntityMapper.Core.Tests;
 
@@ -97,6 +98,46 @@ public sealed class SisoMappingSheetViewModelTests
     }
 
     [Fact]
+    public void Search_PicksTypeRowsByCodeNameOrWhatASystemCallsThem_AndKeepsSectionsAndRules()
+    {
+        _sheet.SearchText = "1.2.222.1";
+        Assert.All(ShownTypes(), r => Assert.StartsWith("1:2:222:1", r.CodeText, StringComparison.Ordinal));
+        Assert.Equal($"{ShownTypes().Count} Of 10", _sheet.SearchCountText);
+
+        _sheet.SearchText = "gen4";
+        Assert.Contains(ShownTypes(), r => r.CodeText == "1:2:222:1:3:0:0");
+        Assert.All(ShownTypes(), r => Assert.Contains(r.Cells, c => c.DisplayText.Contains("gen4", StringComparison.OrdinalIgnoreCase)));
+
+        List<MappingRowViewModel> shown = _sheet.RowsView.Cast<MappingRowViewModel>().ToList();
+        Assert.Equal(2, shown.Count(r => r.IsSection));
+        Assert.Equal(3, shown.Count(r => r.IsRule));
+
+        _sheet.ClearSearchCommand.Execute(null);
+        Assert.Equal(10, ShownTypes().Count);
+        Assert.Equal(string.Empty, _sheet.SearchCountText);
+    }
+
+    [Fact]
+    public void NothingMapped_SaysSo()
+    {
+        Assert.False(_sheet.HasNoMappedTypes);
+        Assert.True(new SisoMappingSheetViewModel(new FakeSheetHost(new Workbook())).HasNoMappedTypes);
+    }
+
+    [Fact]
+    public void SourceFilterChosenWhileEditingARow_IsAppliedOnceTheEditEnds()
+    {
+        _sheet.RowsView.EditItem(_sheet.Rows.First(r => r.Kind == MappingRowKind.Type));
+
+        _sheet.SetSourceCommand.Execute(SourceFilter.Custom);
+        Assert.Equal(10, ShownTypeRows());
+
+        _sheet.RowsView.CommitEdit();
+        _sheet.OnRowEditEnded();
+        Assert.Equal(2, ShownTypeRows());
+    }
+
+    [Fact]
     public void Patterns_MustUseTrailingWildcards_AndBeUnique()
     {
         MappingRowViewModel pending = _sheet.CreatePendingRow();
@@ -159,6 +200,11 @@ public sealed class SisoMappingSheetViewModelTests
 
         Assert.Equal("Any Land Platform", _sample.Workbook.FallbackRules[1].Description);
     }
+
+    private List<MappingRowViewModel> ShownTypes() =>
+        _sheet.RowsView.Cast<MappingRowViewModel>().Where(r => r.Kind == MappingRowKind.Type).ToList();
+
+    private int ShownTypeRows() => _sheet.RowsView.Cast<MappingRowViewModel>().Count(r => r.Kind == MappingRowKind.Type);
 
     private MappingRowViewModel Row(string code) => _sheet.Rows.Single(r => !r.IsSection && r.CodeText == code);
 

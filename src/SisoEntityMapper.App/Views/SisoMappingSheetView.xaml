@@ -51,11 +51,27 @@
                 DisplayMemberPath="Name" Margin="-5,0" Height="24" IsDropDownOpen="True" />
     </DataTemplate>
 
+    <!-- A section row: its title across the whole sheet. Its cells stay underneath, unseen, so keyboard movement and row numbers are unchanged. -->
+    <ControlTemplate x:Key="SectionRowTemplate" TargetType="DataGridRow">
+      <Border Background="{TemplateBinding Background}" BorderBrush="{StaticResource GridLineBrush}" BorderThickness="0,0,0,1" SnapsToDevicePixels="True">
+        <SelectiveScrollingGrid>
+          <SelectiveScrollingGrid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </SelectiveScrollingGrid.ColumnDefinitions>
+          <DataGridCellsPresenter Grid.Column="1" ItemsPanel="{TemplateBinding ItemsPanel}" Opacity="0" />
+          <DataGridRowHeader SelectiveScrollingGrid.SelectiveScrollingOrientation="Vertical"
+                             Visibility="{Binding HeadersVisibility, ConverterParameter={x:Static DataGridHeadersVisibility.Row}, Converter={x:Static DataGrid.HeadersVisibilityConverter}, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
+          <TextBlock Grid.Column="1" Text="{Binding CodeText}" FontWeight="SemiBold" Margin="8,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                     SelectiveScrollingGrid.SelectiveScrollingOrientation="Vertical" />
+        </SelectiveScrollingGrid>
+      </Border>
+    </ControlTemplate>
     <Style x:Key="MappingRow" TargetType="DataGridRow" BasedOn="{StaticResource SheetRow}">
       <Style.Triggers>
         <DataTrigger Binding="{Binding IsSection}" Value="True">
           <Setter Property="Background" Value="{StaticResource SectionBrush}" />
-          <Setter Property="FontWeight" Value="SemiBold" />
+          <Setter Property="Template" Value="{StaticResource SectionRowTemplate}" />
         </DataTrigger>
       </Style.Triggers>
     </Style>
@@ -97,7 +113,16 @@
     </Style>
   </UserControl.Resources>
 
-  <DataGrid x:Name="Grid" Style="{StaticResource SheetGrid}" ItemsSource="{Binding RowsView}" CanUserAddRows="True" FrozenColumnCount="2"
-            Tag="{x:Static res:Strings.AddRuleHint}" RowStyle="{StaticResource MappingRow}" RowHeaderStyle="{StaticResource RuleRowHeader}"
-            AddingNewItem="OnAddingNewItem" BeginningEdit="OnBeginningEdit" />
+  <Grid>
+    <DataGrid x:Name="Grid" Style="{StaticResource SheetGrid}" ItemsSource="{Binding RowsView}" CanUserAddRows="True" FrozenColumnCount="2"
+              Tag="{x:Static res:Strings.AddRuleHint}" RowStyle="{StaticResource MappingRow}" RowHeaderStyle="{StaticResource RuleRowHeader}"
+              AddingNewItem="OnAddingNewItem" BeginningEdit="OnBeginningEdit" />
+
+    <!-- Nothing mapped yet: where mappings come from. -->
+    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="520" IsHitTestVisible="False"
+                Visibility="{Binding HasNoMappedTypes, Converter={StaticResource BoolToVisibility}}">
+      <TextBlock Text="{x:Static res:Strings.MappingEmptyTitle}" FontSize="15" FontWeight="SemiBold" TextAlignment="Center" Margin="0,0,0,6" />
+      <TextBlock Text="{x:Static res:Strings.MappingEmptyHint}" Foreground="{StaticResource SecondaryTextBrush}" TextAlignment="Center" TextWrapping="Wrap" />
+    </StackPanel>
+  </Grid>
 </UserControl>

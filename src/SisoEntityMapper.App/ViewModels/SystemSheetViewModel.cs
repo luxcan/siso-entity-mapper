@@ -329,6 +329,7 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
     [RelayCommand]
     private void SetFilter(TagFilter filter)
     {
+        RequestEndEdit();
         _stickyRow = null;
         Filter = filter;
         OnPropertyChanged(nameof(Filter)); // re-checks the chip even when it was already the filter
@@ -374,7 +375,7 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
     private void ApplyFilter()
     {
         // With All, every row shows already; a refresh would only cost the grid its current cell.
-        if ((Filter != TagFilter.All || RowsView.OfType<EntityRowViewModel>().Count() < Rows.Count) && !RowsView.IsAddingNew && !RowsView.IsEditingItem)
+        if ((Filter != TagFilter.All || RowsView.OfType<EntityRowViewModel>().Count() < Rows.Count) && !IsEditingRow(RowsView))
         {
             RowsView.Refresh();
         }

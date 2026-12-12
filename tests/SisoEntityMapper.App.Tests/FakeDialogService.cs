@@ -24,6 +24,14 @@ internal sealed class FakeDialogService : IDialogService
     /// <summary>Names typed into the text prompt, in order; the prompt closes once one is accepted.</summary>
     public Queue<string> Texts { get; } = new();
 
+    /// <summary>(fields, name) typed into Add Custom Entity, in order; the dialog closes once one is accepted.</summary>
+    public Queue<(string[] Fields, string Name)> CustomEntities { get; } = new();
+
+    /// <summary>The fields each Add Custom Entity dialog started with.</summary>
+    public List<IReadOnlyList<string>> CustomEntityStarts { get; } = [];
+
+    public List<string> CustomEntityErrors { get; } = [];
+
     public Queue<bool> Confirmations { get; } = new();
 
     public List<string> PasswordPromptTitles { get; } = [];
@@ -88,6 +96,23 @@ internal sealed class FakeDialogService : IDialogService
             }
 
             TextErrors.Add(error);
+        }
+
+        return false;
+    }
+
+    public bool PromptCustomEntity(IReadOnlyList<string> initialFields, string hint, Func<IReadOnlyList<string>, string, string?> apply)
+    {
+        CustomEntityStarts.Add(initialFields);
+        while (CustomEntities.TryDequeue(out (string[] Fields, string Name) typed))
+        {
+            string? error = apply(typed.Fields, typed.Name);
+            if (error is null)
+            {
+                return true;
+            }
+
+            CustomEntityErrors.Add(error);
         }
 
         return false;

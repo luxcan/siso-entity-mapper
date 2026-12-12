@@ -24,11 +24,11 @@ public sealed partial class SisoMappingSheetViewModel : SheetViewModel
     private readonly Dictionary<long, IReadOnlyList<EntityChoice>> _typeChoices = [];
     private readonly Dictionary<long, IReadOnlyList<EntityChoice>> _ruleChoices = [];
     private bool _rebuildAfterEdit;
+    private bool _filterAfterEdit;
 
     public SisoMappingSheetViewModel(ISheetHost host)
         : base(host, SheetKind.SisoMapping, null, Strings.SisoMapping)
     {
-        InfoText = Strings.SisoMappingInfo;
         Rebuild();
     }
 
@@ -53,6 +53,10 @@ public sealed partial class SisoMappingSheetViewModel : SheetViewModel
     [ObservableProperty]
     public partial string CustomLabel { get; private set; } = string.Empty;
 
+    /// <summary>No system maps any SISO type yet: the sheet says where mappings come from.</summary>
+    [ObservableProperty]
+    public partial bool HasNoMappedTypes { get; private set; }
+
     /// <summary>The system column index of the Entity Name cell of system <paramref name="systemIndex"/>.</summary>
     public static int EntityNameColumn(int systemIndex) => FirstSystemColumn + (2 * systemIndex);
 
@@ -72,13 +76,17 @@ public sealed partial class SisoMappingSheetViewModel : SheetViewModel
         _ => false,
     };
 
-    /// <summary>After the grid finished a row edit: shows a newly added rule in its place.</summary>
+    /// <summary>After the grid finished a row edit: shows a newly added rule in its place, and applies a filter chosen during the edit.</summary>
     public void OnRowEditEnded()
     {
         if (_rebuildAfterEdit || Rows.Any(r => r.Kind == MappingRowKind.Pending))
         {
             _rebuildAfterEdit = false;
             Rebuild();
+        }
+        else if (_filterAfterEdit)
+        {
+            ApplyFilter();
         }
     }
 
@@ -308,28 +316,62 @@ public sealed partial class SisoMappingSheetViewModel : SheetViewModel
 
     protected override void OnCurrentCellChanged() => ResetCellCommand.NotifyCanExecuteChanged();
 
-    protected override object? RevealRow(int rowIndex) =>
-        Rows.FirstOrDefault(r => r.SheetRow == rowIndex + Core.Checks.EntityCheck.FirstDataRow);
+    /// <summary>The row of a problem; a search or filter that hides it is cleared first.</summary>
+    protected override object? RevealRow(int rowIndex)
+    {
+        MappingRowViewModel? row = Rows.FirstOrDefault(r => r.SheetRow == rowIndex + Core.Checks.EntityCheck.FirstDataRow);
+        if (row is not null && !IsShown(row))
+        {
+            Source = SourceFilter.All;
+            if (SearchText.Length > 0)
+            {
+                SearchText = string.Empty; // re-applies the filter
+            }
+            else
+            {
+                ApplyFilter();
+            }
+        }
+
+        return row;
+    }
+
+    protected override void OnSearchChanged() => ApplyFilter();
 
     // ---- Source filter ----
 
     [RelayCommand]
     private void SetSource(SourceFilter source)
     {
+        RequestEndEdit();
         Source = source;
         OnPropertyChanged(nameof(Source)); // re-checks the chip even when it was already the filter
-        RowsView.Refresh();
+        ApplyFilter();
+    }
+
+    /// <summary>Re-applies the filter and the search; while the grid is adding or editing a row, once that edit has ended.</summary>
+    private void ApplyFilter()
+    {
+        _filterAfterEdit = IsEditingRow(RowsView);
+        if (!_filterAfterEdit)
+        {
+            RowsView.Refresh();
+        }
+
+        List<MappingRowViewModel> typeRows = Rows.Where(r => r.Kind == MappingRowKind.Type).ToList();
+        SearchCountText = SearchCount(typeRows.Count(IsShown), typeRows.Count);
         UpdateStatus();
     }
 
+    // Sections and fallback rules always show; the filter and the search pick SISO type rows.
     private bool IsShown(object item) =>
         item is not MappingRowViewModel { Kind: MappingRowKind.Type } row
-        || Source switch
+        || (Source switch
         {
             SourceFilter.Imported => row.Source?.Code is SisoEntityType code && Workbook.SisoList.IsImported(code),
             SourceFilter.Custom => row.Source?.Code is SisoEntityType code && !Workbook.SisoList.IsImported(code) && Workbook.SisoList.IsCustom(code),
             _ => true,
-        };
+        } && row.MatchesSearch(SearchQuery));
 
     // ---- Helpers ----
 
@@ -371,8 +413,11 @@ public sealed partial class SisoMappingSheetViewModel : SheetViewModel
 
         Rows = new ObservableCollection<MappingRowViewModel>(rows);
         RowsView = new ListCollectionView(Rows) { Filter = IsShown };
+        _filterAfterEdit = false;
 
         List<MappingRowViewModel> typeRows = rows.Where(r => r.Kind == MappingRowKind.Type).ToList();
+        HasNoMappedTypes = typeRows.Count == 0;
+        SearchCountText = SearchCount(typeRows.Count(IsShown), typeRows.Count);
         int imported = typeRows.Count(r => r.Source!.Code is SisoEntityType c && Workbook.SisoList.IsImported(c));
         int custom = typeRows.Count(r => r.Source!.Code is SisoEntityType c && !Workbook.SisoList.IsImported(c) && Workbook.SisoList.IsCustom(c));
         SourceAllLabel = string.Format(CultureInfo.CurrentCulture, Strings.FilterAll, typeRows.Count);
