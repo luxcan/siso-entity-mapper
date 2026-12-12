@@ -1,0 +1,140 @@
+﻿<Window x:Class="SisoEntityMapper.App.Views.ExportDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:res="clr-namespace:SisoEntityMapper.App.Resources"
+        xmlns:views="clr-namespace:SisoEntityMapper.App.Views"
+        Style="{StaticResource DialogWindow}" SizeToContent="Manual" Width="960" Height="640" WindowStartupLocation="CenterOwner" Title="{Binding Title}">
+  <!-- As the export mockups: choices on the left, the preview and whether it imports back on the right. -->
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Style="{StaticResource WideDialogFooter}">
+      <DockPanel>
+        <CheckBox Style="{StaticResource TickBox}" Content="{x:Static res:Strings.ExportRemember}" IsChecked="{Binding RememberColumns}" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+          <Button Content="{x:Static res:Strings.Cancel}" IsCancel="True" />
+          <Button Content="{x:Static res:Strings.ExportConfirm}" Style="{StaticResource PrimaryButton}" IsDefault="True" Click="OnConfirm" Margin="8,0,0,0" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <StackPanel DockPanel.Dock="Top" Margin="24,20,24,12">
+      <TextBlock Text="{Binding Title}" Style="{StaticResource WideDialogTitle}" />
+      <TextBlock Text="{x:Static res:Strings.ExportIntro}" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
+    </StackPanel>
+
+    <Grid Margin="24,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="340" />
+        <ColumnDefinition Width="24" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+
+      <!-- Left: format, rows, columns. -->
+      <Grid>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel>
+          <TextBlock Text="{x:Static res:Strings.ExportFormat}" Style="{StaticResource ChoiceLabel}" />
+          <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" ClipToBounds="True">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition />
+                <ColumnDefinition Width="1" />
+                <ColumnDefinition />
+              </Grid.ColumnDefinitions>
+              <RadioButton Style="{StaticResource SwitchHalf}" Content="{x:Static res:Strings.FormatCsv}" IsChecked="{Binding IsCsv}" GroupName="ExportFormat" Margin="1,1,0,1" />
+              <Border Grid.Column="1" Background="{DynamicResource BorderBrush}" />
+              <RadioButton Grid.Column="2" Style="{StaticResource SwitchHalf}" Content="{x:Static res:Strings.FormatExcel}" IsChecked="{Binding IsExcel}" GroupName="ExportFormat" Margin="0,1,1,1" />
+            </Grid>
+          </Border>
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" Margin="0,12,0,0">
+          <TextBlock Text="{Binding RowsTitle}" Style="{StaticResource ChoiceLabel}" />
+          <RadioButton Style="{StaticResource RoundChoice}" Content="{Binding AllRowsText}" IsChecked="{Binding AllRows}" GroupName="ExportRows" />
+          <RadioButton Style="{StaticResource RoundChoice}" Content="{x:Static res:Strings.ExportShownRows}" IsChecked="{Binding OnlyShownRows}" IsEnabled="{Binding IsFiltered}" GroupName="ExportRows" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="2" Margin="0,12,0,0">
+          <TextBlock Text="{x:Static res:Strings.ExportColumnsTitle}" Style="{StaticResource ChoiceLabel}" />
+          <StackPanel Orientation="Horizontal">
+            <Button Style="{StaticResource QuickPick}" Content="{x:Static res:Strings.ExportForReimport}" Command="{Binding ChooseForReimportCommand}" Tag="{Binding IsForReimportPicked}" />
+            <Button Style="{StaticResource QuickPick}" Content="{x:Static res:Strings.ExportEverything}" Command="{Binding ChooseEverythingCommand}" Tag="{Binding IsEverythingPicked}" />
+            <Button Style="{StaticResource QuickPick}" Content="{x:Static res:Strings.ExportClear}" Command="{Binding ClearColumnsCommand}" Tag="{Binding IsClearPicked}" />
+          </StackPanel>
+        </StackPanel>
+
+        <Border Grid.Row="3" Margin="0,12,0,0" BorderBrush="{DynamicResource GridLineBrush}" BorderThickness="1" CornerRadius="6">
+          <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12,4,12,8">
+            <ItemsControl ItemsSource="{Binding Groups}" Focusable="False">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel>
+                    <TextBlock Text="{Binding Title}" Style="{StaticResource ChoiceLabel}" Margin="0,6,0,2" />
+                    <ItemsControl ItemsSource="{Binding Options}" Focusable="False">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <CheckBox Style="{StaticResource TickBox}" IsChecked="{Binding IsChecked}" IsEnabled="{Binding CanChange}">
+                            <StackPanel Orientation="Horizontal">
+                              <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                              <StackPanel Orientation="Horizontal" Margin="8,0,0,0" Visibility="{Binding IsAlways, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="&#xE72E;" FontFamily="{StaticResource IconFont}" FontSize="11" Foreground="{DynamicResource MutedTextBrush}" VerticalAlignment="Center" />
+                                <TextBlock Text="{x:Static res:Strings.ExportAlways}" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                              </StackPanel>
+                            </StackPanel>
+                          </CheckBox>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Border>
+      </Grid>
+
+      <!-- Right: the preview, then whether the file imports back. -->
+      <StackPanel Grid.Column="2">
+        <TextBlock Text="{Binding PreviewTitle}" Style="{StaticResource ChoiceLabel}" Margin="0,0,0,10" />
+        <views:TablePreview Headers="{Binding PreviewHeaders}" Rows="{Binding PreviewRows}" Visibility="{Binding IsExcel, Converter={StaticResource BoolToVisibility}}" />
+        <Border BorderBrush="{DynamicResource GridLineBrush}" BorderThickness="1" CornerRadius="4" Background="{DynamicResource SubtleBrush}" Padding="12,10"
+                Visibility="{Binding IsCsv, Converter={StaticResource BoolToVisibility}}">
+          <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="300">
+            <TextBlock Text="{Binding PreviewText}" FontFamily="Consolas, Cascadia Mono" FontSize="12" LineHeight="18" TextWrapping="Wrap" />
+          </ScrollViewer>
+        </Border>
+        <Border Margin="0,10,0,0">
+          <Border.Style>
+            <Style TargetType="Border" BasedOn="{StaticResource NoteBox}">
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding CanImportBack}" Value="False">
+                  <Setter Property="Background" Value="{DynamicResource AmberBackgroundBrush}" />
+                  <Setter Property="TextElement.Foreground" Value="{DynamicResource AmberTextBrush}" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Border.Style>
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Left" Margin="0,0,8,0">
+              <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                  <Setter Property="Text" Value="{x:Static res:Strings.ExportOkMark}" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding CanImportBack}" Value="False">
+                      <Setter Property="Text" Value="{x:Static res:Strings.ExportWarningMark}" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </TextBlock.Style>
+            </TextBlock>
+            <TextBlock Text="{Binding ImportBackText}" TextWrapping="Wrap" />
+          </DockPanel>
+        </Border>
+      </StackPanel>
+    </Grid>
+  </DockPanel>
+</Window>

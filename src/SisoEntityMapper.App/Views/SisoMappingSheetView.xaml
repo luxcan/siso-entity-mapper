@@ -3,126 +3,103 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:res="clr-namespace:SisoEntityMapper.App.Resources">
   <UserControl.Resources>
-    <!-- Entity Name cell of one system (DataContext: MappingCellViewModel). Text says the kind as well as colour. -->
-    <DataTemplate x:Key="MappingNameCell">
-      <Border x:Name="Bd" Margin="-5,0" Padding="5,0" BorderThickness="0" BorderBrush="{StaticResource AccentBrush}" Background="Transparent">
-        <TextBlock x:Name="Text" Text="{Binding DisplayText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding DisplayText}" />
-      </Border>
-      <DataTemplate.Triggers>
-        <DataTrigger Binding="{Binding Kind}" Value="Override">
-          <Setter TargetName="Bd" Property="BorderThickness" Value="3,0,0,0" />
-          <Setter TargetName="Text" Property="FontStyle" Value="Italic" />
-        </DataTrigger>
-        <DataTrigger Binding="{Binding IsCollision}" Value="True">
-          <Setter TargetName="Bd" Property="Background" Value="{StaticResource AmberBackgroundBrush}" />
-          <Setter TargetName="Text" Property="Foreground" Value="{StaticResource AmberTextBrush}" />
-          <Setter TargetName="Text" Property="FontWeight" Value="SemiBold" />
-        </DataTrigger>
-        <DataTrigger Binding="{Binding Kind}" Value="Fallback">
-          <Setter TargetName="Bd" Property="Background" Value="{StaticResource AmberBackgroundBrush}" />
-          <Setter TargetName="Text" Property="Foreground" Value="#8A4B00" />
-        </DataTrigger>
-        <DataTrigger Binding="{Binding Kind}" Value="NotMapped">
-          <Setter TargetName="Bd" Property="Background" Value="{StaticResource ErrorBackgroundBrush}" />
-          <Setter TargetName="Text" Property="Foreground" Value="{StaticResource ErrorTextBrush}" />
-        </DataTrigger>
-      </DataTemplate.Triggers>
-    </DataTemplate>
-
-    <!-- Entity Type cell of one system: read-only (grey), coloured like its name cell when fallback or not mapped. -->
-    <DataTemplate x:Key="MappingTypeCell">
-      <Border x:Name="Bd" Margin="-5,0" Padding="5,0" Background="{StaticResource ReadOnlyBrush}">
-        <TextBlock x:Name="Text" Text="{Binding EntityTypeText}" Style="{StaticResource CodeText}" VerticalAlignment="Center" Foreground="{StaticResource SecondaryTextBrush}" />
-      </Border>
-      <DataTemplate.Triggers>
-        <DataTrigger Binding="{Binding Kind}" Value="Fallback">
-          <Setter TargetName="Bd" Property="Background" Value="{StaticResource AmberBackgroundBrush}" />
-          <Setter TargetName="Text" Property="Foreground" Value="#8A4B00" />
-        </DataTrigger>
-        <DataTrigger Binding="{Binding Kind}" Value="NotMapped">
-          <Setter TargetName="Bd" Property="Background" Value="{StaticResource ErrorBackgroundBrush}" />
-        </DataTrigger>
-      </DataTemplate.Triggers>
-    </DataTemplate>
-
-    <!-- Editing an Entity Name cell: pick one of the system's entities, or (Default) / (None) to clear. -->
-    <DataTemplate x:Key="MappingNameEditor">
-      <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding SelectedChoice, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                DisplayMemberPath="Name" Margin="-5,0" Height="24" IsDropDownOpen="True" />
-    </DataTemplate>
-
-    <!-- A section row: its title across the whole sheet. Its cells stay underneath, unseen, so keyboard movement and row numbers are unchanged. -->
-    <ControlTemplate x:Key="SectionRowTemplate" TargetType="DataGridRow">
-      <Border Background="{TemplateBinding Background}" BorderBrush="{StaticResource GridLineBrush}" BorderThickness="0,0,0,1" SnapsToDevicePixels="True">
-        <SelectiveScrollingGrid>
-          <SelectiveScrollingGrid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="*" />
-          </SelectiveScrollingGrid.ColumnDefinitions>
-          <DataGridCellsPresenter Grid.Column="1" ItemsPanel="{TemplateBinding ItemsPanel}" Opacity="0" />
-          <DataGridRowHeader SelectiveScrollingGrid.SelectiveScrollingOrientation="Vertical"
-                             Visibility="{Binding HeadersVisibility, ConverterParameter={x:Static DataGridHeadersVisibility.Row}, Converter={x:Static DataGrid.HeadersVisibilityConverter}, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
-          <TextBlock Grid.Column="1" Text="{Binding CodeText}" FontWeight="SemiBold" Margin="8,0" VerticalAlignment="Center" IsHitTestVisible="False"
-                     SelectiveScrollingGrid.SelectiveScrollingOrientation="Vertical" />
-        </SelectiveScrollingGrid>
-      </Border>
-    </ControlTemplate>
-    <Style x:Key="MappingRow" TargetType="DataGridRow" BasedOn="{StaticResource SheetRow}">
-      <Style.Triggers>
-        <DataTrigger Binding="{Binding IsSection}" Value="True">
-          <Setter Property="Background" Value="{StaticResource SectionBrush}" />
-          <Setter Property="Template" Value="{StaticResource SectionRowTemplate}" />
-        </DataTrigger>
-      </Style.Triggers>
+    <!-- An entity that maps to the row's type: its name and own entity type; a click opens its row on the system sheet. -->
+    <Style x:Key="MappedEntityLink" TargetType="Button">
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="Margin" Value="0,2" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bd" Background="{DynamicResource SelectedRowBrush}" CornerRadius="6" Padding="8,3">
+              <ContentPresenter />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CustomHeaderBrush}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
     </Style>
+    <DataTemplate x:Key="MappedEntity">
+      <Button Style="{StaticResource MappedEntityLink}" Command="{Binding RevealCommand}" ToolTip="{x:Static res:Strings.GoToEntityRow}">
+        <StackPanel>
+          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource CustomTextBrush}" TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="{Binding EntityTypeText}" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}" Style="{StaticResource CodeText}" />
+        </StackPanel>
+      </Button>
+    </DataTemplate>
+    <!-- One system's cell (DataContext: the list of its entities that map to the type); a dash when there are none. -->
+    <DataTemplate x:Key="SystemCell">
+      <Grid Margin="0,2">
+        <ItemsControl x:Name="List" ItemsSource="{Binding}" ItemTemplate="{StaticResource MappedEntity}" />
+        <TextBlock x:Name="None" Text="—" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" Visibility="Collapsed" />
+      </Grid>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding Count}" Value="0">
+          <Setter TargetName="None" Property="Visibility" Value="Visible" />
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+
     <Style x:Key="CodeCell" TargetType="DataGridCell" BasedOn="{StaticResource ReadOnlyCell}">
       <Style.Triggers>
         <DataTrigger Binding="{Binding IsCustom}" Value="True">
-          <Setter Property="Foreground" Value="{StaticResource CustomTextBrush}" />
+          <Setter Property="Foreground" Value="{DynamicResource CustomTextBrush}" />
           <Setter Property="FontWeight" Value="SemiBold" />
         </DataTrigger>
-        <DataTrigger Binding="{Binding IsRule}" Value="True">
-          <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
-          <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
-        </DataTrigger>
-        <DataTrigger Binding="{Binding IsSection}" Value="True">
-          <Setter Property="Background" Value="Transparent" />
-          <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+        <DataTrigger Binding="{Binding IsUnknown}" Value="True">
+          <Setter Property="Foreground" Value="{DynamicResource ErrorTextBrush}" />
         </DataTrigger>
       </Style.Triggers>
     </Style>
     <Style x:Key="NameCell" TargetType="DataGridCell" BasedOn="{StaticResource CodeCell}">
+      <Setter Property="ToolTip" Value="{Binding NameText}" />
+    </Style>
+    <!-- Current in grey; amber, with the reason on hover, when deprecated. -->
+    <Style x:Key="StatusCell" TargetType="DataGridCell" BasedOn="{StaticResource ReadOnlyCell}">
       <Style.Triggers>
-        <DataTrigger Binding="{Binding IsUnknown}" Value="True">
-          <Setter Property="Foreground" Value="{StaticResource ErrorTextBrush}" />
+        <DataTrigger Binding="{Binding IsNotCurrent}" Value="True">
+          <Setter Property="Foreground" Value="{DynamicResource AmberTextBrush}" />
+          <Setter Property="Background" Value="{DynamicResource AmberBackgroundBrush}" />
+          <Setter Property="ToolTip" Value="{Binding StatusTip}" />
         </DataTrigger>
       </Style.Triggers>
     </Style>
-    <Style x:Key="RuleRowHeader" TargetType="DataGridRowHeader" BasedOn="{StaticResource SheetRowHeader}">
+    <!-- Amber when some system has no entity for the type. -->
+    <Style x:Key="CoverageCell" TargetType="DataGridCell" BasedOn="{StaticResource ReadOnlyCell}">
       <Style.Triggers>
-        <DataTrigger Binding="{Binding IsRule}" Value="True">
-          <Setter Property="ContextMenu">
-            <Setter.Value>
-              <ContextMenu>
-                <MenuItem Header="{x:Static res:Strings.DeleteRule}" Command="{Binding DeleteCommand}" Foreground="{StaticResource DangerBrush}" />
-              </ContextMenu>
-            </Setter.Value>
-          </Setter>
+        <DataTrigger Binding="{Binding IsMissingInSome}" Value="True">
+          <Setter Property="Foreground" Value="{DynamicResource AmberTextBrush}" />
+          <Setter Property="Background" Value="{DynamicResource AmberBackgroundBrush}" />
         </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <!-- A selected system cell keeps its outline but not the blue fill: the entity links are that blue already, so a filled
+         cell would look as if every entity in it were picked. -->
+    <Style x:Key="SystemCellStyle" TargetType="DataGridCell" BasedOn="{StaticResource SheetCell}">
+      <Setter Property="VerticalContentAlignment" Value="Top" />
+      <Style.Triggers>
+        <Trigger Property="IsSelected" Value="True">
+          <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+        </Trigger>
       </Style.Triggers>
     </Style>
   </UserControl.Resources>
 
   <Grid>
-    <DataGrid x:Name="Grid" Style="{StaticResource SheetGrid}" ItemsSource="{Binding RowsView}" CanUserAddRows="True" FrozenColumnCount="2"
-              Tag="{x:Static res:Strings.AddRuleHint}" RowStyle="{StaticResource MappingRow}" RowHeaderStyle="{StaticResource RuleRowHeader}"
-              AddingNewItem="OnAddingNewItem" BeginningEdit="OnBeginningEdit" />
+    <!-- Read-only: mappings are made on the system sheets. Rows grow to fit every entity of a system. -->
+    <DataGrid x:Name="Grid" Style="{StaticResource SheetGrid}" ItemsSource="{Binding RowsView}" IsReadOnly="True" CanUserAddRows="False"
+              FrozenColumnCount="2" RowHeight="NaN" MinRowHeight="26" />
 
     <!-- Nothing mapped yet: where mappings come from. -->
     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="520" IsHitTestVisible="False"
                 Visibility="{Binding HasNoMappedTypes, Converter={StaticResource BoolToVisibility}}">
       <TextBlock Text="{x:Static res:Strings.MappingEmptyTitle}" FontSize="15" FontWeight="SemiBold" TextAlignment="Center" Margin="0,0,0,6" />
-      <TextBlock Text="{x:Static res:Strings.MappingEmptyHint}" Foreground="{StaticResource SecondaryTextBrush}" TextAlignment="Center" TextWrapping="Wrap" />
+      <TextBlock Text="{x:Static res:Strings.MappingEmptyHint}" Foreground="{DynamicResource SecondaryTextBrush}" TextAlignment="Center" TextWrapping="Wrap" />
     </StackPanel>
   </Grid>
 </UserControl>

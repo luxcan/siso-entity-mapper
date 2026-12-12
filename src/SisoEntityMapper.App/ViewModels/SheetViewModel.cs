@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SisoEntityMapper.Core;
@@ -20,9 +20,119 @@ public abstract partial class SheetViewModel : ObservableObject
         Kind = kind;
         SystemId = systemId;
         Title = title;
+        CodeFilter = new SisoCodeFilterViewModel(() => Workbook, RowCodes);
+        CodeFilter.Changed += (_, _) =>
+        {
+            RequestEndEdit();
+            ReapplyFilters();
+        };
+    }
+
+    // ---- Filters: a Filters panel (the sheet's own filters, then by code) and a strip of chips for those that are on ----
+
+    /// <summary>Kind, Domain, Country and Category of the rows' SISO entity types.</summary>
+    public SisoCodeFilterViewModel CodeFilter { get; }
+
+    /// <summary>The Filters panel is open.</summary>
+    [ObservableProperty]
+    public partial bool IsFiltersOpen { get; set; }
+
+    /// <summary>The filters that are on, as chips under the toolbar (the search shows in its own box).</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<FilterChipViewModel> ActiveFilters { get; private set; } = [];
+
+    /// <summary>How many filters are on (the Filters button's badge); 0 hides it.</summary>
+    [ObservableProperty]
+    public partial int ActiveFilterCount { get; private set; }
+
+    /// <summary>Anything hides rows: a filter or the search. Shows the strip with the count and Clear All.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ClearAllFiltersCommand))]
+    public partial bool IsFiltered { get; private set; }
+
+    /// <summary>"999 Of 27,303": the rows the filters and the search leave, for the strip under the toolbar.</summary>
+    [ObservableProperty]
+    public partial string ShownCountText { get; private set; } = string.Empty;
+
+    /// <summary>Clear All: the search and every filter, so every row shows.</summary>
+    [RelayCommand(CanExecute = nameof(IsFiltered))]
+    private void ClearAllFilters() => ClearFilters();
+
+    [RelayCommand]
+    private void CloseFilters() => IsFiltersOpen = false;
+
+    /// <summary>Clears the search and every filter (Clear All, or going to a row they would hide).</summary>
+    protected void ClearFilters()
+    {
+        RequestEndEdit();
+        CodeFilter.Clear();
+        ResetSheetFilters();
+        if (SearchText.Length > 0)
+        {
+            SearchText = string.Empty; // re-applies the filters
+        }
+        else
+        {
+            ReapplyFilters();
+        }
+    }
+
+    /// <summary>The SISO entity types of the rows (what the code filter's choices are taken from); none on a sheet without them.</summary>
+    protected virtual IEnumerable<SisoEntityType> RowCodes() => [];
+
+    /// <summary>The sheet's own filters (not the search, not by code) back to All.</summary>
+    protected virtual void ResetSheetFilters()
+    {
+    }
+
+    /// <summary>Re-applies the filters and the search (then <see cref="UpdateActiveFilters"/>).</summary>
+    protected virtual void ReapplyFilters()
+    {
+    }
+
+    /// <summary>Chips for the sheet's own filters that are on, e.g. "Source: Custom".</summary>
+    protected virtual IEnumerable<FilterChipViewModel> SheetFilterChips() => [];
+
+    /// <summary>A chip "Field: value" whose × runs <paramref name="remove"/>.</summary>
+    protected static FilterChipViewModel Chip(string field, string value, Action remove) =>
+        new(string.Format(System.Globalization.CultureInfo.CurrentCulture, Resources.Strings.ChipFormat, field, value), new RelayCommand(remove));
+
+    /// <summary>After the filters were applied: the chips, the badge, whether anything is filtered, and the count of rows left.</summary>
+    protected void UpdateActiveFilters(int shown, int total)
+    {
+        List<FilterChipViewModel> chips = SheetFilterChips().Concat(CodeFilter.Chips()).ToList();
+        ActiveFilters = chips;
+        ActiveFilterCount = chips.Count;
+        IsFiltered = chips.Count > 0 || SearchText.Length > 0;
+        ShownCountText = string.Format(System.Globalization.CultureInfo.CurrentCulture, Resources.Strings.SearchCount, shown, total);
     }
 
     public event EventHandler<SelectCellRequestedEventArgs>? SelectCellRequested;
+
+    private SelectCellRequestedEventArgs? _pendingSelect;
+
+    /// <summary>The SISO entity type of the selected row (the details pane shows it), or null.</summary>
+    public virtual SisoEntityType? CurrentSisoType => null;
+
+    /// <summary>The selected row's own SISO entry when the row is one (a custom entry can share an imported one's code).</summary>
+    public virtual SisoEntry? CurrentSisoEntry => null;
+
+    /// <summary>The entry's whole name; a custom entry's comes from its code (<see cref="SisoHierarchy.PathOf"/>).</summary>
+    internal string SisoPathOf(SisoEntry entry) => SisoHierarchy.PathOf(Workbook.SisoList, entry);
+
+    /// <summary>Whether SISO-REF-010 still stands behind an entry (the type, or its Kind, Domain or Country value).</summary>
+    internal SisoStatus SisoStatusOf(SisoEntry entry) => Workbook.SisoFieldNames.StatusOf(entry.Code, entry.IsDeprecated);
+
+    /// <summary>Why an entry's status is not current (hover text); empty when it is.</summary>
+    internal string SisoStatusTipOf(SisoEntry entry) => SisoStatusTexts.TipOf(SisoStatusOf(entry), entry.Code, Workbook.SisoFieldNames);
+
+    /// <summary>Works out the SISO statuses again, e.g. once the Kind, Domain and Country tables have been read in the background.</summary>
+    public virtual void RefreshStatuses()
+    {
+    }
+
+    /// <summary>A data row is selected (the details pane then says when it has no SISO entity type).</summary>
+    public bool HasCurrentRow => CurrentItem is not null;
 
     /// <summary>Asks the view to commit the cell or row being edited, as clicking another cell would.</summary>
     public event EventHandler? EndEditRequested;
@@ -35,10 +145,6 @@ public abstract partial class SheetViewModel : ObservableObject
 
     [ObservableProperty]
     public partial string StatusText { get; protected set; } = string.Empty;
-
-    /// <summary>The grey text at the end of the toolbar.</summary>
-    [ObservableProperty]
-    public partial string InfoText { get; protected set; } = string.Empty;
 
     /// <summary>
     /// Search text, on the sheets whose toolbar has a search box: a code by its leading fields ("1.2.222" or "1:2:222")
@@ -87,6 +193,7 @@ public abstract partial class SheetViewModel : ObservableObject
         }
 
         OnCurrentCellChanged();
+        OnPropertyChanged(nameof(CurrentSisoType));
     }
 
     /// <summary>Shows the cell (clearing filters that hide its row), selects it and asks the view to focus it.</summary>
@@ -144,10 +251,10 @@ public abstract partial class SheetViewModel : ObservableObject
         SearchQuery.Length == 0 ? string.Empty : string.Format(System.Globalization.CultureInfo.CurrentCulture, Resources.Strings.SearchCount, shown, total);
 
     /// <summary>
-    /// Commits the edit in progress before a filter chip applies: the chips keep the grid's focus, so without this
-    /// the grid would stay in its edit and the filter would wait for it.
+    /// Asks the grid to commit the cell being edited, if any: before a filter applies (the chips keep the grid's focus, so
+    /// the grid would otherwise stay in its edit and the filter wait for it), or before leaving for a row elsewhere.
     /// </summary>
-    protected void RequestEndEdit() => EndEditRequested?.Invoke(this, EventArgs.Empty);
+    public void RequestEndEdit() => EndEditRequested?.Invoke(this, EventArgs.Empty);
 
     /// <summary>Whether the grid is adding or editing a row of <paramref name="view"/>; until that ends, refreshing the view throws.</summary>
     protected static bool IsEditingRow(IEditableCollectionView view)
@@ -177,6 +284,21 @@ public abstract partial class SheetViewModel : ObservableObject
     protected void RequestSelect(object item, int column, bool beginEdit = false)
     {
         OnCurrentCellChanged(item, column);
-        SelectCellRequested?.Invoke(this, new SelectCellRequestedEventArgs(item, column) { BeginEdit = beginEdit });
+        var request = new SelectCellRequestedEventArgs(item, column) { BeginEdit = beginEdit };
+        if (SelectCellRequested is null)
+        {
+            _pendingSelect = request; // the sheet was just opened: its view takes it once attached
+            return;
+        }
+
+        SelectCellRequested.Invoke(this, request);
+    }
+
+    /// <summary>A selection asked for before a view was attached (e.g. right after its tab opened), once.</summary>
+    public SelectCellRequestedEventArgs? TakePendingSelect()
+    {
+        SelectCellRequestedEventArgs? request = _pendingSelect;
+        _pendingSelect = null;
+        return request;
     }
 }

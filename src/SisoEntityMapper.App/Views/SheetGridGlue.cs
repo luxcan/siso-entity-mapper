@@ -30,21 +30,37 @@ internal sealed class SheetGridGlue
 
         // Like Excel, a cell's value is applied as soon as the cell is committed (the grid would hold it until the row ends).
         // Not while a message box is open: that is the cell's own commit showing why it was rejected, and committing
-        // again from inside the box would apply the value (and show the message) a second time. Not when the cell refused
-        // its value either: it stays open with the reason, and committing again would refuse it again, endlessly.
+        // again from inside the box would apply the value (and show the message) a second time.
+        // A cell that refused its value (the reason shows beside it) keeps the cursor, even after a click elsewhere,
+        // until it is fixed or Esc cancels it; committing it again would only refuse it again, endlessly.
         grid.CellEditEnding += (_, e) =>
         {
-            if (e.EditAction == DataGridEditAction.Commit)
+            if (e.EditAction != DataGridEditAction.Commit)
             {
-                FrameworkElement editor = e.EditingElement;
-                grid.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
-                {
-                    if (!ComponentDispatcher.IsThreadModal && !Validation.GetHasError(editor))
-                    {
-                        grid.CommitEdit(DataGridEditingUnit.Row, exitEditingMode: true);
-                    }
-                });
+                // Esc: the formula bar may still show what was typed (the SISO type editor publishes it); show the kept value.
+                grid.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, OnCurrentCellChanged);
+                return;
             }
+
+            FrameworkElement editor = e.EditingElement;
+            var cell = new DataGridCellInfo(e.Row.Item, e.Column);
+            grid.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+            {
+                if (Validation.GetHasError(editor))
+                {
+                    if (editor.IsVisible)
+                    {
+                        grid.CurrentCell = cell;
+                        grid.SelectedCells.Clear();
+                        grid.SelectedCells.Add(cell);
+                        editor.Focus();
+                    }
+                }
+                else if (!ComponentDispatcher.IsThreadModal)
+                {
+                    grid.CommitEdit(DataGridEditingUnit.Row, exitEditingMode: true);
+                }
+            });
         };
     }
 
@@ -62,13 +78,24 @@ internal sealed class SheetGridGlue
         ToolTip = caption + " " + toolTip,
     };
 
-    /// <summary>A text column bound to <paramref name="path"/>; read-only columns get the grey cell style.</summary>
-    public static DataGridTextColumn TextColumn(FrameworkElement resources, PropertyPath path, SheetColumnHeader header, double width, string? elementStyle = null, string? editorStyle = null)
+    /// <summary>
+    /// A text column bound to <paramref name="path"/>; read-only columns get the grey cell style. With
+    /// <paramref name="checkColumn"/> (its sheet column), typed text is checked by the row before the cell commits
+    /// (<see cref="CellTextRule"/>), so a refused value stays in its cell with the reason beside it.
+    /// </summary>
+    public static DataGridTextColumn TextColumn(
+        FrameworkElement resources, PropertyPath path, SheetColumnHeader header, double width, string? elementStyle = null, string? editorStyle = null, int? checkColumn = null)
     {
+        var binding = new Binding { Path = path, Mode = header.IsReadOnly ? BindingMode.OneWay : BindingMode.TwoWay };
+        if (checkColumn is int sheetColumn)
+        {
+            binding.ValidationRules.Add(new CellTextRule { Column = sheetColumn });
+        }
+
         var column = new DataGridTextColumn
         {
             Header = header,
-            Binding = new Binding { Path = path, Mode = header.IsReadOnly ? BindingMode.OneWay : BindingMode.TwoWay },
+            Binding = binding,
             IsReadOnly = header.IsReadOnly,
             Width = new DataGridLength(width),
             EditingElementStyle = (Style)resources.FindResource(editorStyle ?? "CellEditor"),
@@ -135,6 +162,10 @@ internal sealed class SheetGridGlue
         {
             _sheet.SelectCellRequested += OnSelectCellRequested;
             _sheet.EndEditRequested += OnEndEditRequested;
+            if (_sheet.TakePendingSelect() is { } pending)
+            {
+                OnSelectCellRequested(_sheet, pending);
+            }
         }
     }
 

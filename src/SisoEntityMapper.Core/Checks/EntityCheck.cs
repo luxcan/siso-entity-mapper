@@ -1,8 +1,8 @@
 namespace SisoEntityMapper.Core.Checks;
 
 /// <summary>
-/// The Check column of a system sheet. First match wins:
-/// fallback target, no SISO type, not in the SISO Entity List, collision with an earlier row, custom entity, OK.
+/// The Check column of a system sheet. First match wins: not mapped (no SISO type), not in the SISO Entity List,
+/// custom entity, OK. Several entities may map to the same SISO type.
 /// </summary>
 public static class EntityCheck
 {
@@ -15,42 +15,19 @@ public static class EntityCheck
         ArgumentNullException.ThrowIfNull(system);
         ArgumentNullException.ThrowIfNull(sisoList);
 
-        var firstRowByCode = new Dictionary<SisoEntityType, int>();
-        var results = new List<CheckResult>(system.Entities.Count);
-        for (int index = 0; index < system.Entities.Count; index++)
-        {
-            results.Add(Evaluate(system.Entities[index], index, sisoList, firstRowByCode));
-        }
-
-        return results;
+        return system.Entities.Select(e => Evaluate(e, sisoList)).ToList();
     }
 
-    private static CheckResult Evaluate(
-        NativeEntity entity,
-        int index,
-        SisoEntityList sisoList,
-        Dictionary<SisoEntityType, int> firstRowByCode)
+    private static CheckResult Evaluate(NativeEntity entity, SisoEntityList sisoList)
     {
-        if (entity.IsFallbackTarget)
-        {
-            return new CheckResult(CheckKind.FallbackTarget, "Fallback Target");
-        }
-
         if (entity.SisoText.Length == 0)
         {
-            return new CheckResult(CheckKind.NoSisoType, "No SISO Type");
+            return new CheckResult(CheckKind.NotMapped, "Not Mapped");
         }
 
         if (entity.SisoType is not SisoEntityType code || !sisoList.TryGet(code, out SisoEntry entry))
         {
             return new CheckResult(CheckKind.NotInList, "Not In SISO Entity List");
-        }
-
-        int row = index + FirstDataRow;
-        if (!firstRowByCode.TryAdd(code, row))
-        {
-            int firstRow = firstRowByCode[code];
-            return new CheckResult(CheckKind.Collision, $"Collision (Row {firstRow})", firstRow);
         }
 
         return entry.IsCustom

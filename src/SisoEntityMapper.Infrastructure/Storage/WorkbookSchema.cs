@@ -67,6 +67,9 @@ internal static class WorkbookSchema
         """,
     ];
 
+    // Version 1 also made fallback_rule, fallback_rule_target, mapping_override and entity.is_fallback_target, from when
+    // the app had fallback rules and SISO Mapping overrides. They stay so existing files open unchanged; nothing uses them.
+
     public static int CurrentVersion => s_migrations.Length;
 
     public static int ReadVersion(SqliteConnection connection) =>

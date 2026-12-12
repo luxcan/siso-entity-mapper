@@ -99,7 +99,6 @@ namespace SisoEntityMapper.App.Resources
         public static string SaveFailedTitle => ResourceManager.GetString("SaveFailedTitle", Culture)!;
         public static string Ok => ResourceManager.GetString("Ok", Culture)!;
         public static string BusyOpening => ResourceManager.GetString("BusyOpening", Culture)!;
-        public static string BusyCreating => ResourceManager.GetString("BusyCreating", Culture)!;
         public static string WorkbookFileFilter => ResourceManager.GetString("WorkbookFileFilter", Culture)!;
         public static string StatusSystem => ResourceManager.GetString("StatusSystem", Culture)!;
         public static string StatusSisoEntityList => ResourceManager.GetString("StatusSisoEntityList", Culture)!;
@@ -113,9 +112,6 @@ namespace SisoEntityMapper.App.Resources
         public static string Imported => ResourceManager.GetString("Imported", Culture)!;
         public static string Custom => ResourceManager.GetString("Custom", Culture)!;
         public static string NotUsed => ResourceManager.GetString("NotUsed", Culture)!;
-        public static string SystemEntityNameFormat => ResourceManager.GetString("SystemEntityNameFormat", Culture)!;
-        public static string SystemEntityTypeFormat => ResourceManager.GetString("SystemEntityTypeFormat", Culture)!;
-        public static string FallbackRuleName => ResourceManager.GetString("FallbackRuleName", Culture)!;
         public static string AddAsCustomFormat => ResourceManager.GetString("AddAsCustomFormat", Culture)!;
         public static string Apply => ResourceManager.GetString("Apply", Culture)!;
         public static string BusyImporting => ResourceManager.GetString("BusyImporting", Culture)!;
@@ -124,14 +120,11 @@ namespace SisoEntityMapper.App.Resources
         public static string ChangeToNumberTitle => ResourceManager.GetString("ChangeToNumberTitle", Culture)!;
         public static string ChangeToNumberMessage => ResourceManager.GetString("ChangeToNumberMessage", Culture)!;
         public static string ColumnNameLabel => ResourceManager.GetString("ColumnNameLabel", Culture)!;
-        public static string CsvFileFilter => ResourceManager.GetString("CsvFileFilter", Culture)!;
         public static string CsvImportFailedTitle => ResourceManager.GetString("CsvImportFailedTitle", Culture)!;
         public static string CsvImportFailedMessage => ResourceManager.GetString("CsvImportFailedMessage", Culture)!;
         public static string CsvImportedMessage => ResourceManager.GetString("CsvImportedMessage", Culture)!;
         public static string CsvTemplateFileName => ResourceManager.GetString("CsvTemplateFileName", Culture)!;
         public static string CsvTemplateSavedMessage => ResourceManager.GetString("CsvTemplateSavedMessage", Culture)!;
-        public static string DefaultChoice => ResourceManager.GetString("DefaultChoice", Culture)!;
-        public static string NoneChoice => ResourceManager.GetString("NoneChoice", Culture)!;
         public static string DeleteCustomEntry => ResourceManager.GetString("DeleteCustomEntry", Culture)!;
         public static string DeleteCustomEntryTitle => ResourceManager.GetString("DeleteCustomEntryTitle", Culture)!;
         public static string DeleteCustomEntriesTitle => ResourceManager.GetString("DeleteCustomEntriesTitle", Culture)!;
@@ -141,15 +134,6 @@ namespace SisoEntityMapper.App.Resources
         public static string DeleteRowTitle => ResourceManager.GetString("DeleteRowTitle", Culture)!;
         public static string DeleteRowsTitle => ResourceManager.GetString("DeleteRowsTitle", Culture)!;
         public static string DeleteRowsMessage => ResourceManager.GetString("DeleteRowsMessage", Culture)!;
-        public static string DeleteRowReferences => ResourceManager.GetString("DeleteRowReferences", Culture)!;
-        public static string DeleteRule => ResourceManager.GetString("DeleteRule", Culture)!;
-        public static string DeleteRuleTitle => ResourceManager.GetString("DeleteRuleTitle", Culture)!;
-        public static string DeleteRuleMessage => ResourceManager.GetString("DeleteRuleMessage", Culture)!;
-        public static string ExportCsv => ResourceManager.GetString("ExportCsv", Culture)!;
-        public static string ExportCsvTemplate => ResourceManager.GetString("ExportCsvTemplate", Culture)!;
-        public static string ImportCsv => ResourceManager.GetString("ImportCsv", Culture)!;
-        public static string MappedTypesSection => ResourceManager.GetString("MappedTypesSection", Culture)!;
-        public static string FallbackRulesSection => ResourceManager.GetString("FallbackRulesSection", Culture)!;
         public static string FilterAll => ResourceManager.GetString("FilterAll", Culture)!;
         public static string FilterTagged => ResourceManager.GetString("FilterTagged", Culture)!;
         public static string FilterNotTagged => ResourceManager.GetString("FilterNotTagged", Culture)!;
@@ -166,7 +150,6 @@ namespace SisoEntityMapper.App.Resources
         public static string ImportNowConflicting => ResourceManager.GetString("ImportNowConflicting", Culture)!;
         public static string ImportWarnings => ResourceManager.GetString("ImportWarnings", Culture)!;
         public static string ImportedCannotBeDeleted => ResourceManager.GetString("ImportedCannotBeDeleted", Culture)!;
-        public static string InvalidPatternMessage => ResourceManager.GetString("InvalidPatternMessage", Culture)!;
         public static string NewColumnName => ResourceManager.GetString("NewColumnName", Culture)!;
         public static string NewCustomEntityName => ResourceManager.GetString("NewCustomEntityName", Culture)!;
         public static string NotInSisoEntityList => ResourceManager.GetString("NotInSisoEntityList", Culture)!;
@@ -175,43 +158,212 @@ namespace SisoEntityMapper.App.Resources
         public static string RemoveColumnMessage => ResourceManager.GetString("RemoveColumnMessage", Culture)!;
         public static string SisoRef010 => ResourceManager.GetString("SisoRef010", Culture)!;
         public static string SuggestionHeader => ResourceManager.GetString("SuggestionHeader", Culture)!;
-        public static string SystemInfo => ResourceManager.GetString("SystemInfo", Culture)!;
         public static string TypeNameFirst => ResourceManager.GetString("TypeNameFirst", Culture)!;
         public static string XmlFileFilter => ResourceManager.GetString("XmlFileFilter", Culture)!;
-        public static string SisoTag => ResourceManager.GetString("SisoTag", Culture)!;
-        public static string SourceLabel => ResourceManager.GetString("SourceLabel", Culture)!;
-        public static string UsageLabel => ResourceManager.GetString("UsageLabel", Culture)!;
         public static string ColumnsButton => ResourceManager.GetString("ColumnsButton", Culture)!;
         public static string CustomColumnsTitle => ResourceManager.GetString("CustomColumnsTitle", Culture)!;
         public static string CustomColumnsHelp => ResourceManager.GetString("CustomColumnsHelp", Culture)!;
         public static string AddColumn => ResourceManager.GetString("AddColumn", Culture)!;
         public static string UnitOptional => ResourceManager.GetString("UnitOptional", Culture)!;
         public static string ColumnType => ResourceManager.GetString("ColumnType", Culture)!;
-        public static string MarkAsFallbackTarget => ResourceManager.GetString("MarkAsFallbackTarget", Culture)!;
-        public static string UnmarkFallbackTarget => ResourceManager.GetString("UnmarkFallbackTarget", Culture)!;
-        public static string ResetCellToDefault => ResourceManager.GetString("ResetCellToDefault", Culture)!;
         public static string AddEntityHint => ResourceManager.GetString("AddEntityHint", Culture)!;
         public static string MappingSearchPlaceholder => ResourceManager.GetString("MappingSearchPlaceholder", Culture)!;
         public static string MappingEmptyTitle => ResourceManager.GetString("MappingEmptyTitle", Culture)!;
         public static string MappingEmptyHint => ResourceManager.GetString("MappingEmptyHint", Culture)!;
+        public static string Parent => ResourceManager.GetString("Parent", Culture)!;
+
+        public static string ParentTip => ResourceManager.GetString("ParentTip", Culture)!;
+
+        public static string ExistingEntryDetail => ResourceManager.GetString("ExistingEntryDetail", Culture)!;
+
+        public static string NameComesNext => ResourceManager.GetString("NameComesNext", Culture)!;
+
+
+        public static string NoSearchMatches => ResourceManager.GetString("NoSearchMatches", Culture)!;
+
+        public static string FreeCodeEditHint => ResourceManager.GetString("FreeCodeEditHint", Culture)!;
+
+        public static string FromCodeTip => ResourceManager.GetString("FromCodeTip", Culture)!;
+
+        public static string MenuView => ResourceManager.GetString("MenuView", Culture)!;
+
+        public static string DetailsButton => ResourceManager.GetString("DetailsButton", Culture)!;
+
+        public static string DetailsButtonTip => ResourceManager.GetString("DetailsButtonTip", Culture)!;
+
+        public static string DetailsEmpty => ResourceManager.GetString("DetailsEmpty", Culture)!;
+
+        public static string DetailsNotInList => ResourceManager.GetString("DetailsNotInList", Culture)!;
+
+        public static string DetailsNotInListSource => ResourceManager.GetString("DetailsNotInListSource", Culture)!;
+
+        public static string DetailsImportedFormat => ResourceManager.GetString("DetailsImportedFormat", Culture)!;
+
+        public static string DetailsCurrent => ResourceManager.GetString("DetailsCurrent", Culture)!;
+
+
+        public static string DetailsNotSpecified => ResourceManager.GetString("DetailsNotSpecified", Culture)!;
+
+        public static string DetailsNoName => ResourceManager.GetString("DetailsNoName", Culture)!;
+
+        public static string DetailsNotListed => ResourceManager.GetString("DetailsNotListed", Culture)!;
+
+        public static string DetailsUserFormat => ResourceManager.GetString("DetailsUserFormat", Culture)!;
+
+        public static string DetailsNotUsed => ResourceManager.GetString("DetailsNotUsed", Culture)!;
+
+        public static string DetailsUsedByOne => ResourceManager.GetString("DetailsUsedByOne", Culture)!;
+
+        public static string DetailsUsedByMany => ResourceManager.GetString("DetailsUsedByMany", Culture)!;
+
+
+        public static string DetailsNoChildren => ResourceManager.GetString("DetailsNoChildren", Culture)!;
+
+        public static string DetailsChildrenFormat => ResourceManager.GetString("DetailsChildrenFormat", Culture)!;
+
+        public static string DetailsSiblingsFormat => ResourceManager.GetString("DetailsSiblingsFormat", Culture)!;
+
+        public static string DetailsMoreFormat => ResourceManager.GetString("DetailsMoreFormat", Culture)!;
+
+        public static string DetailsMeaningTitle => ResourceManager.GetString("DetailsMeaningTitle", Culture)!;
+
+        public static string DetailsUsedByTitle => ResourceManager.GetString("DetailsUsedByTitle", Culture)!;
+
+        public static string DetailsNearbyTitle => ResourceManager.GetString("DetailsNearbyTitle", Culture)!;
+
+        public static string DetailsField => ResourceManager.GetString("DetailsField", Culture)!;
+
+        public static string DetailsValue => ResourceManager.GetString("DetailsValue", Culture)!;
+
+        public static string DetailsMeaning => ResourceManager.GetString("DetailsMeaning", Culture)!;
+
+        public static string CopyCode => ResourceManager.GetString("CopyCode", Culture)!;
+
+        public static string CloseDetails => ResourceManager.GetString("CloseDetails", Culture)!;
+
+        public static string CopyFailedTitle => ResourceManager.GetString("CopyFailedTitle", Culture)!;
+
+
+
+
+        public static string DetailsNoCountry => ResourceManager.GetString("DetailsNoCountry", Culture)!;
+
+        public static string DetailsNoCountryFormat => ResourceManager.GetString("DetailsNoCountryFormat", Culture)!;
+
+        public static string DetailsGroupSiblingsFormat => ResourceManager.GetString("DetailsGroupSiblingsFormat", Culture)!;
+
+        public static string DetailsNoType => ResourceManager.GetString("DetailsNoType", Culture)!;
+
+        public static string MenuDetails => ResourceManager.GetString("MenuDetails", Culture)!;
+
+        public static string Copied => ResourceManager.GetString("Copied", Culture)!;
+
+        public static string Status => ResourceManager.GetString("Status", Culture)!;
+
+
+        public static string FilterCurrent => ResourceManager.GetString("FilterCurrent", Culture)!;
+
+        public static string FilterDeprecated => ResourceManager.GetString("FilterDeprecated", Culture)!;
+
+        public static string StatusDeprecated => ResourceManager.GetString("StatusDeprecated", Culture)!;
+
+
+
+
+        public static string StatusDeprecatedTip => ResourceManager.GetString("StatusDeprecatedTip", Culture)!;
+
+        public static string StatusKindDeprecatedTip => ResourceManager.GetString("StatusKindDeprecatedTip", Culture)!;
+
+        public static string StatusDomainDeprecatedTip => ResourceManager.GetString("StatusDomainDeprecatedTip", Culture)!;
+
+        public static string StatusCountryDeprecatedTip => ResourceManager.GetString("StatusCountryDeprecatedTip", Culture)!;
+
+        public static string StatusColumnTip => ResourceManager.GetString("StatusColumnTip", Culture)!;
+
+        public static string DetailsDeprecatedValueFormat => ResourceManager.GetString("DetailsDeprecatedValueFormat", Culture)!;
+
+        public static string FiltersButton => ResourceManager.GetString("FiltersButton", Culture)!;
+
+        public static string FiltersTip => ResourceManager.GetString("FiltersTip", Culture)!;
+
+        public static string FiltersShow => ResourceManager.GetString("FiltersShow", Culture)!;
+
+        public static string FiltersByCode => ResourceManager.GetString("FiltersByCode", Culture)!;
+
+        public static string FiltersByCodeHint => ResourceManager.GetString("FiltersByCodeHint", Culture)!;
+
+        public static string ClearAll => ResourceManager.GetString("ClearAll", Culture)!;
+
+        public static string ClearAllTip => ResourceManager.GetString("ClearAllTip", Culture)!;
+
+        public static string Done => ResourceManager.GetString("Done", Culture)!;
+
+        public static string AllKinds => ResourceManager.GetString("AllKinds", Culture)!;
+
+        public static string AllDomains => ResourceManager.GetString("AllDomains", Culture)!;
+
+        public static string AllCountries => ResourceManager.GetString("AllCountries", Culture)!;
+
+        public static string AllCategories => ResourceManager.GetString("AllCategories", Culture)!;
+
+        public static string FieldOptionFormat => ResourceManager.GetString("FieldOptionFormat", Culture)!;
+
+        public static string FieldOptionNumberFormat => ResourceManager.GetString("FieldOptionNumberFormat", Culture)!;
+
+        public static string FieldValueFormat => ResourceManager.GetString("FieldValueFormat", Culture)!;
+
+        public static string ChipFormat => ResourceManager.GetString("ChipFormat", Culture)!;
+
+        public static string RemoveFilterFormat => ResourceManager.GetString("RemoveFilterFormat", Culture)!;
+
+        public static string UsageUsed => ResourceManager.GetString("UsageUsed", Culture)!;
+
+
+        public static string Usage => ResourceManager.GetString("Usage", Culture)!;
+
+        public static string ChooseKindFirst => ResourceManager.GetString("ChooseKindFirst", Culture)!;
+
+        public static string ChooseCountryFirst => ResourceManager.GetString("ChooseCountryFirst", Culture)!;
+
+        public static string SystemSearchPlaceholder => ResourceManager.GetString("SystemSearchPlaceholder", Culture)!;
+
+        public static string SisoTagName => ResourceManager.GetString("SisoTagName", Culture)!;
+
+
+
+        public static string Tagged => ResourceManager.GetString("Tagged", Culture)!;
+
+        public static string NotTagged => ResourceManager.GetString("NotTagged", Culture)!;
+
+        public static string CloseCustomColumns => ResourceManager.GetString("CloseCustomColumns", Culture)!;
+
+        public static string SisoStatus => ResourceManager.GetString("SisoStatus", Culture)!;
+
+        public static string NotSavedTitle => ResourceManager.GetString("NotSavedTitle", Culture)!;
+
+        public static string NotSavedInvalidTitle => ResourceManager.GetString("NotSavedInvalidTitle", Culture)!;
+
+        public static string NotSavedListedTitle => ResourceManager.GetString("NotSavedListedTitle", Culture)!;
+
+        public static string AlreadyListedReason => ResourceManager.GetString("AlreadyListedReason", Culture)!;
+
+        public static string FreeCodeHint => ResourceManager.GetString("FreeCodeHint", Culture)!;
+
+        public static string ChangeFieldHint => ResourceManager.GetString("ChangeFieldHint", Culture)!;
+
+        public static string NewRowFixHint => ResourceManager.GetString("NewRowFixHint", Culture)!;
+
+        public static string EditFixHint => ResourceManager.GetString("EditFixHint", Culture)!;
+
         public static string SearchPlaceholder => ResourceManager.GetString("SearchPlaceholder", Culture)!;
         public static string ClearSearch => ResourceManager.GetString("ClearSearch", Culture)!;
         public static string SearchCount => ResourceManager.GetString("SearchCount", Culture)!;
         public static string AddCustomEntity => ResourceManager.GetString("AddCustomEntity", Culture)!;
-        public static string AddCustomEntityTitle => ResourceManager.GetString("AddCustomEntityTitle", Culture)!;
-        public static string AddEntity => ResourceManager.GetString("AddEntity", Culture)!;
-        public static string CustomEntityHint => ResourceManager.GetString("CustomEntityHint", Culture)!;
-        public static string CustomEntityPreview => ResourceManager.GetString("CustomEntityPreview", Culture)!;
-        public static string MadeFromFieldsTip => ResourceManager.GetString("MadeFromFieldsTip", Culture)!;
-        public static string AddRuleHint => ResourceManager.GetString("AddRuleHint", Culture)!;
-        public static string CellErrorHint => ResourceManager.GetString("CellErrorHint", Culture)!;
         public static string SisoListEmpty => ResourceManager.GetString("SisoListEmpty", Culture)!;
         public static string EditableTip => ResourceManager.GetString("EditableTip", Culture)!;
         public static string CalculatedTip => ResourceManager.GetString("CalculatedTip", Culture)!;
         public static string EditableOnUnusedCustomTip => ResourceManager.GetString("EditableOnUnusedCustomTip", Culture)!;
         public static string EditableOnCustomTip => ResourceManager.GetString("EditableOnCustomTip", Culture)!;
-        public static string EditableOnRulesTip => ResourceManager.GetString("EditableOnRulesTip", Culture)!;
-        public static string EditableOverrideTip => ResourceManager.GetString("EditableOverrideTip", Culture)!;
         public static string NotInSisoListHint => ResourceManager.GetString("NotInSisoListHint", Culture)!;
         public static string Kind => ResourceManager.GetString("Kind", Culture)!;
         public static string Domain => ResourceManager.GetString("Domain", Culture)!;
@@ -227,6 +379,69 @@ namespace SisoEntityMapper.App.Resources
         public static string PasteReadOnlySkipped => ResourceManager.GetString("PasteReadOnlySkipped", Culture)!;
         public static string PasteOutside => ResourceManager.GetString("PasteOutside", Culture)!;
         public static string PasteNameNeeded => ResourceManager.GetString("PasteNameNeeded", Culture)!;
-        public static string NoEntityNamed => ResourceManager.GetString("NoEntityNamed", Culture)!;
+        public static string CoverageHeader => ResourceManager.GetString("CoverageHeader", Culture)!;
+        public static string CoverageFormat => ResourceManager.GetString("CoverageFormat", Culture)!;
+        public static string InEverySystem => ResourceManager.GetString("InEverySystem", Culture)!;
+        public static string MissingInSome => ResourceManager.GetString("MissingInSome", Culture)!;
+        public static string FilterInEverySystem => ResourceManager.GetString("FilterInEverySystem", Culture)!;
+        public static string FilterMissingInSome => ResourceManager.GetString("FilterMissingInSome", Culture)!;
+        public static string MappingStatusFormat => ResourceManager.GetString("MappingStatusFormat", Culture)!;
+        public static string CoverageTip => ResourceManager.GetString("CoverageTip", Culture)!;
+        public static string MappingSystemTip => ResourceManager.GetString("MappingSystemTip", Culture)!;
+        public static string GoToEntityRow => ResourceManager.GetString("GoToEntityRow", Culture)!;
+        public static string TableFileFilter => ResourceManager.GetString("TableFileFilter", Culture)!;
+        public static string SaveTableFilter => ResourceManager.GetString("SaveTableFilter", Culture)!;
+        public static string CsvFileFilter => ResourceManager.GetString("CsvFileFilter", Culture)!;
+        public static string ExcelFileFilter => ResourceManager.GetString("ExcelFileFilter", Culture)!;
+        public static string ImportExportButton => ResourceManager.GetString("ImportExportButton", Culture)!;
+        public static string ImportExportTip => ResourceManager.GetString("ImportExportTip", Culture)!;
+        public static string MenuImport => ResourceManager.GetString("MenuImport", Culture)!;
+        public static string MenuExport => ResourceManager.GetString("MenuExport", Culture)!;
+        public static string MenuExportTemplate => ResourceManager.GetString("MenuExportTemplate", Culture)!;
+        public static string MenuExportMapping => ResourceManager.GetString("MenuExportMapping", Culture)!;
+        public static string ImportTitle => ResourceManager.GetString("ImportTitle", Culture)!;
+        public static string ExportTemplateTitle => ResourceManager.GetString("ExportTemplateTitle", Culture)!;
+        public static string ExportSystemTitle => ResourceManager.GetString("ExportSystemTitle", Culture)!;
+        public static string ExportIntro => ResourceManager.GetString("ExportIntro", Culture)!;
+        public static string ExportFormat => ResourceManager.GetString("ExportFormat", Culture)!;
+        public static string FormatCsv => ResourceManager.GetString("FormatCsv", Culture)!;
+        public static string FormatExcel => ResourceManager.GetString("FormatExcel", Culture)!;
+        public static string ExportRowsOf => ResourceManager.GetString("ExportRowsOf", Culture)!;
+        public static string ExportShownRows => ResourceManager.GetString("ExportShownRows", Culture)!;
+        public static string ExportColumnsTitle => ResourceManager.GetString("ExportColumnsTitle", Culture)!;
+        public static string ExportForReimport => ResourceManager.GetString("ExportForReimport", Culture)!;
+        public static string ExportEverything => ResourceManager.GetString("ExportEverything", Culture)!;
+        public static string ExportClear => ResourceManager.GetString("ExportClear", Culture)!;
+        public static string ExportGroupEntity => ResourceManager.GetString("ExportGroupEntity", Culture)!;
+        public static string ExportGroupCustom => ResourceManager.GetString("ExportGroupCustom", Culture)!;
+        public static string ExportGroupSiso => ResourceManager.GetString("ExportGroupSiso", Culture)!;
+        public static string ExportAlways => ResourceManager.GetString("ExportAlways", Culture)!;
+        public static string ExportPreviewRows => ResourceManager.GetString("ExportPreviewRows", Culture)!;
+        public static string ExportPreviewLines => ResourceManager.GetString("ExportPreviewLines", Culture)!;
+        public static string ExportCanImportBack => ResourceManager.GetString("ExportCanImportBack", Culture)!;
+        public static string ExportCannotImportBack => ResourceManager.GetString("ExportCannotImportBack", Culture)!;
+        public static string ExportRemember => ResourceManager.GetString("ExportRemember", Culture)!;
+        public static string ExportConfirm => ResourceManager.GetString("ExportConfirm", Culture)!;
+        public static string MappingExportTitle => ResourceManager.GetString("MappingExportTitle", Culture)!;
+        public static string MappingExportIntro => ResourceManager.GetString("MappingExportIntro", Culture)!;
+        public static string MappingExportSystem => ResourceManager.GetString("MappingExportSystem", Culture)!;
+        public static string MappingExportSystemHint => ResourceManager.GetString("MappingExportSystemHint", Culture)!;
+        public static string MappingExportInclude => ResourceManager.GetString("MappingExportInclude", Culture)!;
+        public static string MappingExportFixed => ResourceManager.GetString("MappingExportFixed", Culture)!;
+        public static string MappingExportSisoName => ResourceManager.GetString("MappingExportSisoName", Culture)!;
+        public static string MappingExportSisoNameHint => ResourceManager.GetString("MappingExportSisoNameHint", Culture)!;
+        public static string MappingExportUnmapped => ResourceManager.GetString("MappingExportUnmapped", Culture)!;
+        public static string MappingExportUnmappedHint => ResourceManager.GetString("MappingExportUnmappedHint", Culture)!;
+        public static string MappingExportOk => ResourceManager.GetString("MappingExportOk", Culture)!;
+        public static string MappingExportProblemOne => ResourceManager.GetString("MappingExportProblemOne", Culture)!;
+        public static string MappingExportProblemMany => ResourceManager.GetString("MappingExportProblemMany", Culture)!;
+        public static string MappingFileName => ResourceManager.GetString("MappingFileName", Culture)!;
+        public static string ExportPreview => ResourceManager.GetString("ExportPreview", Culture)!;
+        public static string ExportAllRowsOne => ResourceManager.GetString("ExportAllRowsOne", Culture)!;
+        public static string ExportAllRowsMany => ResourceManager.GetString("ExportAllRowsMany", Culture)!;
+        public static string ExportOkMark => ResourceManager.GetString("ExportOkMark", Culture)!;
+        public static string ExportWarningMark => ResourceManager.GetString("ExportWarningMark", Culture)!;
+        public static string MenuThemeLight => ResourceManager.GetString("MenuThemeLight", Culture)!;
+        public static string MenuThemeDark => ResourceManager.GetString("MenuThemeDark", Culture)!;
     }
 }

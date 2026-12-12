@@ -17,21 +17,21 @@ public class SisoListSheetViewTests(WpfApp app)
     private const string Decoy = "1:1:222:28:1:0:200";
 
     [Fact]
-    public void RefusedField_StaysInItsCellWithTheReason_AndAFixedOneChangesTheCode() => app.Run(() =>
+    public void RefusedCode_StaysInItsCellWithTheReason_AndAFixedOneChangesTheCode() => app.Run(() =>
     {
         (Window window, DataGrid grid, SampleWorkbook sample) = Show();
-        TextBox editor = Edit(grid, Decoy, SisoListSheetViewModel.FirstFieldColumn + 1);
+        TextBox editor = Edit(grid, Decoy, SisoListSheetViewModel.CodeColumn);
 
-        editor.Text = "300";
+        editor.Text = "1:300";
         Assert.False(grid.CommitEdit(DataGridEditingUnit.Cell, exitEditingMode: true));
         WpfApp.Pump();
 
         Assert.True(Validation.GetHasError(editor));
-        Assert.Equal("Domain must be 0–255.", Validation.GetErrors(editor)[0].ErrorContent);
-        Assert.Equal("300", editor.Text);
+        Assert.Equal("Domain must be 0–255.", ((CellProblem)Validation.GetErrors(editor)[0].ErrorContent).Reason);
+        Assert.Equal("1:300", editor.Text);
         Assert.NotNull(sample.Workbook.SisoList.FindCustom(SisoEntityType.Parse(Decoy)));
 
-        editor.Text = "9";
+        editor.Text = "1:9:222:28:1:0:200";
         Assert.True(grid.CommitEdit(DataGridEditingUnit.Row, exitEditingMode: true));
         WpfApp.Pump();
 
@@ -49,16 +49,46 @@ public class SisoListSheetViewTests(WpfApp app)
         Assert.False(grid.CommitEdit(DataGridEditingUnit.Row, exitEditingMode: true));
         WpfApp.Pump(); // with the editor refusing its value, the grid's deferred row commit must not retry it endlessly
 
-        Assert.Equal("A SISO Name Is Required.", Validation.GetErrors(editor)[0].ErrorContent);
+        Assert.Equal("A SISO Name Is Required.", ((CellProblem)Validation.GetErrors(editor)[0].ErrorContent).Reason);
         Assert.Equal("SAM Launcher (Decoy)", sample.Workbook.SisoList.FindCustom(SisoEntityType.Parse(Decoy))!.Name);
         window.Close();
     });
 
-    private static (Window Window, DataGrid Grid, SampleWorkbook Sample) Show()
+    [Fact]
+    public void RightClickAdd_OpensANewRowBelow_RefusesAListedCodeInItsCell_AndSavesANewOne() => app.Run(() =>
+    {
+        (Window window, DataGrid grid, SampleWorkbook sample) = Show(SourceFilter.All);
+        var sheet = (SisoListSheetViewModel)grid.DataContext;
+        SisoEntryRowViewModel near = sheet.Rows.Single(r => r.Code == "1:2:222:1:3:0:0");
+
+        near.AddCustomEntityCommand.Execute(null);
+        WpfApp.Pump();
+
+        SisoEntryRowViewModel added = sheet.Rows[sheet.Rows.IndexOf(near) + 1];
+        Assert.True(added.IsPending);
+        TextBox editor = Assert.IsType<TextBox>(grid.Columns[SisoListSheetViewModel.CodeColumn].GetCellContent(added));
+
+        editor.Text = "1.2.222.1.3";
+        Assert.False(grid.CommitEdit(DataGridEditingUnit.Row, exitEditingMode: true));
+        WpfApp.Pump();
+        var shown = (CellProblem)Validation.GetErrors(editor)[0].ErrorContent;
+        Assert.Equal(("Entity type already exists", "1:2:222:1:3:0:0 is already in the SISO entity list:"), (shown.Title, shown.Reason));
+        Assert.Equal("1.2.222.1.3", editor.Text);
+
+        editor.Text = "9:9";
+        Assert.True(grid.CommitEdit(DataGridEditingUnit.Row, exitEditingMode: true));
+        WpfApp.Pump();
+
+        Assert.Equal("New Custom Entity", sample.Workbook.SisoList.FindCustom(SisoEntityType.Parse("9:9:0:0:0:0:0"))!.Name);
+        Assert.DoesNotContain(sheet.Rows, r => r.IsPending);
+        window.Close();
+    });
+
+    private static (Window Window, DataGrid Grid, SampleWorkbook Sample) Show(SourceFilter source = SourceFilter.Custom)
     {
         var sample = new SampleWorkbook();
         var sheet = new SisoListSheetViewModel(new FakeSheetHost(sample.Workbook));
-        sheet.SetSourceCommand.Execute(SourceFilter.Custom);
+        sheet.SetSourceCommand.Execute(source);
         var view = new SisoListSheetView { DataContext = sheet };
         var window = new Window { Content = view, Width = 1400, Height = 400, Left = -10000, Top = -10000, ShowActivated = false, ShowInTaskbar = false };
         window.Show();

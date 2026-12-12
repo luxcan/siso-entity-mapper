@@ -37,6 +37,77 @@ public readonly struct NativeEntityType : IEquatable<NativeEntityType>
         return true;
     }
 
+    /// <summary>Why <paramref name="text"/> cannot be an entity type, with an example; null when it can (blank: not known yet).</summary>
+    public static string? Problem(string? text)
+    {
+        if (TryParse(text, out _))
+        {
+            return null;
+        }
+
+        int parts = CodeText.Split(text, allowDot: false)!.Length;
+        return parts == CodeText.FieldCount
+            ? "Every Part Of An Entity Type Must Be A Whole Number, E.G. 20:110:007:003:000:000:000."
+            : $"An Entity Type Needs 7 Numeric Parts Separated By ':', E.G. 20:110:007:003:000:000:000. This Has {parts}.";
+    }
+
+    /// <summary>
+    /// An entity type typed so far, its missing trailing parts taken as 0 ("20:110" is 20:110:0:0:0:0:0), as typed into a
+    /// system sheet. Blank is "not known yet". False, with the reason, when it cannot be one.
+    /// </summary>
+    public static bool TryComplete(string? text, out NativeEntityType value, out string? problem)
+    {
+        value = Empty;
+        problem = null;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return true;
+        }
+
+        string[] parts = CodeText.Split(text, allowDot: false)!;
+        problem = TypedPartsProblem(parts);
+        if (problem is not null)
+        {
+            return false;
+        }
+
+        value = new NativeEntityType(text.Trim() + CodeText.Completion(parts));
+        return true;
+    }
+
+    /// <summary>What <see cref="TryComplete"/> adds to <paramref name="text"/> to make 7 parts, e.g. ":0:0:0:0:0" for "20:110"; nothing for text that cannot become one.</summary>
+    public static string CompletionOf(string? text)
+    {
+        string[]? parts = CodeText.Split(text, allowDot: false);
+        return parts is null || TypedPartsProblem(parts) is not null ? string.Empty : CodeText.Completion(parts);
+    }
+
+    private static string? TypedPartsProblem(string[] parts)
+    {
+        if (parts.Length > CodeText.FieldCount)
+        {
+            return "An entity type has at most 7 parts, separated by ':', e.g. 20:110:007:003:000:000:000.";
+        }
+
+        for (int i = 0; i < parts.Length; i++)
+        {
+            // A part left empty between separators ("1::3") is a typo, not a 0; only the end may be open ("1:2:").
+            if (parts[i].Length == 0)
+            {
+                if (i < parts.Length - 1)
+                {
+                    return $"Part {i + 1} is empty. Type a number, or 0.";
+                }
+            }
+            else if (!CodeText.TryParseField(parts[i], out _))
+            {
+                return $"Part {i + 1} must be a number, e.g. 20:110:007:003:000:000:000.";
+            }
+        }
+
+        return null;
+    }
+
     /// <exception cref="FormatException">The text is not 7 colon-separated numeric parts.</exception>
     public static NativeEntityType Parse(string? text) =>
         TryParse(text, out NativeEntityType value)

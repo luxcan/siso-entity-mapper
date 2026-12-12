@@ -12,7 +12,7 @@ namespace SisoEntityMapper.Infrastructure.Import;
 /// </summary>
 public static class SisoRef010XmlImporter
 {
-    public const string NameSeparator = " › ";
+    public const string NameSeparator = SisoEntry.NameSeparator;
 
     private const string EntityTypesTableUid = "30";
     private static readonly string[] s_levels = ["category", "subcategory", "specific", "extra"];
@@ -44,7 +44,8 @@ public static class SisoRef010XmlImporter
             ReadEntity(entity, collector);
         }
 
-        return new SisoImportResult(version, collector.Entries, warnings);
+        SisoFieldNames fieldNames = SisoFieldNamesReader.FromTables(root.Elements().Where(e => e.Name.LocalName == "enum"));
+        return new SisoImportResult(version, collector.Entries, warnings, fieldNames);
     }
 
     private static XDocument Load(Stream xml, string sourceName)

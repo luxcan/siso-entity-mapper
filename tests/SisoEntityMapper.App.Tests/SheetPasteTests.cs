@@ -116,30 +116,5 @@ public sealed class SheetPasteTests
         Assert.Contains("1 Read-Only Cells Were Skipped.", Assert.Single(_host.FakeDialogs.Messages).Message, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void Mapping_PastedNameSetsTheOverride_AndPastingBackWhatIsShownChangesNothing()
-    {
-        var mapping = new SisoMappingSheetViewModel(_host);
-        MappingRowViewModel fighter = mapping.Rows.Single(r => r.CodeText == "1:2:222:1:3:0:0");
-        int overrides = _sample.Workbook.Overrides.Count();
-
-        mapping.PasteText("Fighter_RedA\tignored\tFighter_Gen4_A_Late  (Chosen Of 2)", [(fighter, SisoMappingSheetViewModel.EntityNameColumn(0))]);
-
-        Assert.Equal("Fighter_RedA", fighter.Cells[0].DisplayText);
-        Assert.Equal("Fighter_Gen4_A_Late  (Chosen Of 2)", fighter.Cells[1].DisplayText);
-        Assert.Equal(overrides, _sample.Workbook.Overrides.Count());
-    }
-
-    [Fact]
-    public void Mapping_UnknownEntityName_IsRefused()
-    {
-        var mapping = new SisoMappingSheetViewModel(_host);
-        MappingRowViewModel fighter = mapping.Rows.Single(r => r.CodeText == "1:2:222:1:3:0:0");
-
-        mapping.PasteText("Nobody", [(fighter, SisoMappingSheetViewModel.EntityNameColumn(1))]);
-
-        Assert.Contains("System B Has No Entity Named “Nobody”.", Assert.Single(_host.FakeDialogs.Messages).Message, StringComparison.Ordinal);
-    }
-
     private EntityRowViewModel Row(string name) => _systemB.Rows.Single(r => r.Name == name);
 }

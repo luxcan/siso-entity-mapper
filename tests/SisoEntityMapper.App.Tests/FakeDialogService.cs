@@ -1,4 +1,5 @@
 using SisoEntityMapper.App.Services;
+using SisoEntityMapper.App.ViewModels;
 
 namespace SisoEntityMapper.App.Tests;
 
@@ -24,14 +25,6 @@ internal sealed class FakeDialogService : IDialogService
     /// <summary>Names typed into the text prompt, in order; the prompt closes once one is accepted.</summary>
     public Queue<string> Texts { get; } = new();
 
-    /// <summary>(fields, name) typed into Add Custom Entity, in order; the dialog closes once one is accepted.</summary>
-    public Queue<(string[] Fields, string Name)> CustomEntities { get; } = new();
-
-    /// <summary>The fields each Add Custom Entity dialog started with.</summary>
-    public List<IReadOnlyList<string>> CustomEntityStarts { get; } = [];
-
-    public List<string> CustomEntityErrors { get; } = [];
-
     public Queue<bool> Confirmations { get; } = new();
 
     public List<string> PasswordPromptTitles { get; } = [];
@@ -43,6 +36,16 @@ internal sealed class FakeDialogService : IDialogService
     public List<(string Title, string Message)> Messages { get; } = [];
 
     public List<(string Title, string Message, bool IsDanger)> ConfirmRequests { get; } = [];
+
+    /// <summary>What the user does in the Export dialog: change the choices, then true for Export, false for Cancel.</summary>
+    public Func<ExportDialogViewModel, bool> Export { get; set; } = _ => false;
+
+    /// <summary>What the user does in the Export Mapping dialog.</summary>
+    public Func<MappingExportDialogViewModel, bool> MappingExport { get; set; } = _ => false;
+
+    public bool ShowExport(ExportDialogViewModel dialog) => Export(dialog);
+
+    public bool ShowMappingExport(MappingExportDialogViewModel dialog) => MappingExport(dialog);
 
     public string? ChooseNewWorkbookPath(string initialFolder, string fileName) => NewWorkbookPaths.Dequeue();
 
@@ -96,23 +99,6 @@ internal sealed class FakeDialogService : IDialogService
             }
 
             TextErrors.Add(error);
-        }
-
-        return false;
-    }
-
-    public bool PromptCustomEntity(IReadOnlyList<string> initialFields, string hint, Func<IReadOnlyList<string>, string, string?> apply)
-    {
-        CustomEntityStarts.Add(initialFields);
-        while (CustomEntities.TryDequeue(out (string[] Fields, string Name) typed))
-        {
-            string? error = apply(typed.Fields, typed.Name);
-            if (error is null)
-            {
-                return true;
-            }
-
-            CustomEntityErrors.Add(error);
         }
 
         return false;

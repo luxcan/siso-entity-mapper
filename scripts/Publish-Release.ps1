@@ -47,6 +47,7 @@ $expected = @(
     'SisoEntityMapper.exe',
     'Data\SISO-REF-010.xml',
     'Licenses\SQLite3MultipleCiphers\LICENSE',
+    'Licenses\DocumentFormat.OpenXml\LICENSE',
     'Licenses\dotnet-runtime\THIRD-PARTY-NOTICES.TXT',
     'THIRD-PARTY-NOTICES.md',
     'ReadMe.txt'

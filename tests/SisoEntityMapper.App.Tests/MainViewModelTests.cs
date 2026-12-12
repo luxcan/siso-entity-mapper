@@ -228,6 +228,22 @@ public sealed class MainViewModelTests : IDisposable
     }
 
     [Fact]
+    public void Theme_IsRememberedForNextTime()
+    {
+        Assert.Equal((false, true), (_shell.IsDarkTheme, _shell.IsLightTheme));
+
+        _shell.UseDarkThemeCommand.Execute(null);
+
+        Assert.Equal((true, false), (_shell.IsDarkTheme, _shell.IsLightTheme));
+        Assert.True(_settings.Load().IsDarkTheme);
+        using var next = new MainViewModel(_dialogs, _settings, Path.Combine(_folder, "missing.xml"), _folder);
+        Assert.True(next.IsDarkTheme);
+
+        _shell.UseLightThemeCommand.Execute(null);
+        Assert.False(_settings.Load().IsDarkTheme);
+    }
+
+    [Fact]
     public async Task Problems_ListNonOkChecksAndGoSelectsTheCell()
     {
         await NewPlainWorkbookAsync();
@@ -235,22 +251,23 @@ public sealed class MainViewModelTests : IDisposable
         var workbook = _shell.Session!.Workbook;
         long systemId = workbook.Systems[0].Id;
         workbook.AddEntity(systemId, "Fighter_A");
-        var untagged = workbook.AddEntity(systemId, "Truck_A");
+        var unknown = workbook.AddEntity(systemId, "Truck_A");
         workbook.SetEntitySiso(systemId, workbook.Systems[0].Entities[0].Id, "1:1:1:93:2:0:0");
-        Assert.Equal(string.Empty, untagged.SisoText);
+        workbook.SetEntitySiso(systemId, unknown.Id, "9:9:9:9:9:9:9");
+        workbook.AddEntity(systemId, "Unmapped_A"); // not mapped: a choice, not a problem
 
         await _shell.RefreshProblemsAsync();
 
         ProblemItemViewModel problem = Assert.Single(_shell.Problems);
         Assert.Equal("Problems (1)", _shell.ProblemsTitle);
-        Assert.Equal(("Row 3 · SISO Entity Type", "No SISO Type", "Truck_A"), (problem.Problem.Cell, problem.Problem.Text, problem.Problem.Subject));
+        Assert.Equal(("Row 3 · SISO Entity Type", "Not In SISO Entity List", "Truck_A"), (problem.Problem.Cell, problem.Problem.Text, problem.Problem.Subject));
         Assert.True(problem.IsError);
 
         _shell.ReferenceTabs[0].SelectCommand.Execute(null);
         problem.GoCommand.Execute(null);
 
         Assert.True(_shell.SystemTabs[0].IsActive);
-        Assert.Equal(("Row 3 · SISO Entity Type", string.Empty), (_shell.ActiveSheet!.NameBox, _shell.ActiveSheet.CellValue));
+        Assert.Equal(("Row 3 · SISO Entity Type", "9:9:9:9:9:9:9"), (_shell.ActiveSheet!.NameBox, _shell.ActiveSheet.CellValue));
     }
 
     [Fact]

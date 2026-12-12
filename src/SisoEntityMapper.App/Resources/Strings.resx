@@ -225,7 +225,7 @@
     <value>Delete “{0}”?</value>
   </data>
   <data name="DeleteSystemMessage" xml:space="preserve">
-    <value>This Deletes {0} With Its {1} Entities, And Removes Them From {2} Fallback Rules And {3} Overrides.</value>
+    <value>This Deletes {0} With Its {1} Entities.</value>
   </data>
   <data name="CannotBeUndone" xml:space="preserve">
     <value>This Cannot Be Undone.</value>
@@ -277,9 +277,6 @@
   <data name="BusyOpening" xml:space="preserve">
     <value>Opening Workbook…</value>
   </data>
-  <data name="BusyCreating" xml:space="preserve">
-    <value>Creating Workbook And Importing The SISO Entity List…</value>
-  </data>
   <data name="WorkbookFileFilter" xml:space="preserve">
     <value>SISO Entity Mapper Workbook (*.db)|*.db|All Files (*.*)|*.*</value>
   </data>
@@ -319,15 +316,6 @@
   <data name="NotUsed" xml:space="preserve">
     <value>Not Used</value>
   </data>
-  <data name="SystemEntityNameFormat" xml:space="preserve">
-    <value>{0} Entity Name</value>
-  </data>
-  <data name="SystemEntityTypeFormat" xml:space="preserve">
-    <value>{0} Entity Type</value>
-  </data>
-  <data name="FallbackRuleName" xml:space="preserve">
-    <value>Fallback Rule {0}</value>
-  </data>
   <data name="AddAsCustomFormat" xml:space="preserve">
     <value>Add "{0}" As Custom Entity…</value>
   </data>
@@ -352,29 +340,20 @@
   <data name="ColumnNameLabel" xml:space="preserve">
     <value>Column Name</value>
   </data>
-  <data name="CsvFileFilter" xml:space="preserve">
-    <value>CSV Files (*.csv)|*.csv</value>
-  </data>
   <data name="CsvImportFailedTitle" xml:space="preserve">
     <value>Nothing Was Imported</value>
   </data>
   <data name="CsvImportFailedMessage" xml:space="preserve">
-    <value>{0} Has Problems. Fix Them And Import Again; Nothing Was Changed.</value>
+    <value>{0} has problems. Fix them and import again; nothing was changed.</value>
   </data>
   <data name="CsvImportedMessage" xml:space="preserve">
-    <value>Imported {0} Entities.</value>
+    <value>Imported {0:N0} entities.</value>
   </data>
   <data name="CsvTemplateFileName" xml:space="preserve">
-    <value>Entity Import Template.csv</value>
+    <value>Entity Import Template</value>
   </data>
   <data name="CsvTemplateSavedMessage" xml:space="preserve">
-    <value>The Template Has The Column Headers Only. In Excel, Format The Entity Type And SISO Entity Type Columns As Text Before Typing Codes, So Leading Zeros Are Kept.</value>
-  </data>
-  <data name="DefaultChoice" xml:space="preserve">
-    <value>(Default)</value>
-  </data>
-  <data name="NoneChoice" xml:space="preserve">
-    <value>(None)</value>
+    <value>The template has the column headers only. In Excel, format the Entity Type and SISO Entity Type columns as text before typing codes, so leading zeros are kept.</value>
   </data>
   <data name="DeleteCustomEntry" xml:space="preserve">
     <value>Delete Custom Entity</value>
@@ -402,33 +381,6 @@
   </data>
   <data name="DeleteRowsMessage" xml:space="preserve">
     <value>This Deletes {0}.</value>
-  </data>
-  <data name="DeleteRowReferences" xml:space="preserve">
-    <value>{0} Is Chosen In {1} Overrides And Is The Target Of {2} Fallback Rules; Those Are Cleared.</value>
-  </data>
-  <data name="DeleteRule" xml:space="preserve">
-    <value>Delete Rule</value>
-  </data>
-  <data name="DeleteRuleTitle" xml:space="preserve">
-    <value>Delete Fallback Rule {0}?</value>
-  </data>
-  <data name="DeleteRuleMessage" xml:space="preserve">
-    <value>This Rule Is Used By {0} Cells, Which Will Show Their Next Fallback Or Not Mapped.</value>
-  </data>
-  <data name="ExportCsv" xml:space="preserve">
-    <value>Export CSV</value>
-  </data>
-  <data name="ExportCsvTemplate" xml:space="preserve">
-    <value>Export CSV Template</value>
-  </data>
-  <data name="ImportCsv" xml:space="preserve">
-    <value>Import CSV</value>
-  </data>
-  <data name="MappedTypesSection" xml:space="preserve">
-    <value>Mapped Entity Types (Used By At Least One System)</value>
-  </data>
-  <data name="FallbackRulesSection" xml:space="preserve">
-    <value>Fallback Rules (Wildcards, Most Specific Wins)</value>
   </data>
   <data name="FilterAll" xml:space="preserve">
     <value>All ({0:N0})</value>
@@ -479,9 +431,6 @@ Added: {1:N0} · Removed: {2:N0} · Unchanged: {3:N0}</value>
   <data name="ImportedCannotBeDeleted" xml:space="preserve">
     <value>Imported SISO Entities Cannot Be Deleted; Only Custom Entities Can.</value>
   </data>
-  <data name="InvalidPatternMessage" xml:space="preserve">
-    <value>A Fallback Pattern Is A SISO Entity Type With Trailing Wildcards Only, E.G. 1:2:* Or 1:2:222:1:*.</value>
-  </data>
   <data name="NewColumnName" xml:space="preserve">
     <value>New Column {0}</value>
   </data>
@@ -506,23 +455,11 @@ Added: {1:N0} · Removed: {2:N0} · Unchanged: {3:N0}</value>
   <data name="SuggestionHeader" xml:space="preserve">
     <value>From SISO Entity List (Imported + Custom) · {0}</value>
   </data>
-  <data name="SystemInfo" xml:space="preserve">
-    <value>{0} · Own Entity Type → SISO Entity Type (Type To Get Suggestions)</value>
-  </data>
   <data name="TypeNameFirst" xml:space="preserve">
     <value>Type The Entity Name First; It Creates The Row.</value>
   </data>
   <data name="XmlFileFilter" xml:space="preserve">
     <value>SISO-REF-010 XML (*.xml)|*.xml</value>
-  </data>
-  <data name="SisoTag" xml:space="preserve">
-    <value>SISO Tag:</value>
-  </data>
-  <data name="SourceLabel" xml:space="preserve">
-    <value>Source:</value>
-  </data>
-  <data name="UsageLabel" xml:space="preserve">
-    <value>Usage:</value>
   </data>
   <data name="ColumnsButton" xml:space="preserve">
     <value>Columns…</value>
@@ -531,7 +468,7 @@ Added: {1:N0} · Removed: {2:N0} · Unchanged: {3:N0}</value>
     <value>Custom Columns</value>
   </data>
   <data name="CustomColumnsHelp" xml:space="preserve">
-    <value>Shared By All Systems. The Unit Is A Label Only.</value>
+    <value>Add your own columns to track anything else about each entity. They appear on every system.</value>
   </data>
   <data name="AddColumn" xml:space="preserve">
     <value>Add Column</value>
@@ -541,15 +478,6 @@ Added: {1:N0} · Removed: {2:N0} · Unchanged: {3:N0}</value>
   </data>
   <data name="ColumnType" xml:space="preserve">
     <value>Type</value>
-  </data>
-  <data name="MarkAsFallbackTarget" xml:space="preserve">
-    <value>Mark As Fallback Target</value>
-  </data>
-  <data name="UnmarkFallbackTarget" xml:space="preserve">
-    <value>Unmark Fallback Target</value>
-  </data>
-  <data name="ResetCellToDefault" xml:space="preserve">
-    <value>Reset Cell To Default</value>
   </data>
   <data name="AddEntityHint" xml:space="preserve">
     <value>Type An Entity Name To Add A Row…</value>
@@ -566,27 +494,6 @@ Added: {1:N0} · Removed: {2:N0} · Unchanged: {3:N0}</value>
   <data name="AddCustomEntity" xml:space="preserve">
     <value>Add Custom Entity</value>
   </data>
-  <data name="AddCustomEntityTitle" xml:space="preserve">
-    <value>Add Custom Entity</value>
-  </data>
-  <data name="AddEntity" xml:space="preserve">
-    <value>Add Entity</value>
-  </data>
-  <data name="CustomEntityHint" xml:space="preserve">
-    <value>A Blank Field Is 0. Type ':' Or '.' To Move To The Next Field. Custom Codes Use Extra {0}–255.</value>
-  </data>
-  <data name="CustomEntityPreview" xml:space="preserve">
-    <value>SISO Entity Type: {0}</value>
-  </data>
-  <data name="MadeFromFieldsTip" xml:space="preserve">
-    <value>(Made From Kind … Extra; Change Those On Unused Custom Rows)</value>
-  </data>
-  <data name="AddRuleHint" xml:space="preserve">
-    <value>Type A Wildcard Pattern (E.G. 1:2:*) To Add A Fallback Rule…</value>
-  </data>
-  <data name="CellErrorHint" xml:space="preserve">
-    <value>Fix It, Or Press Esc To Cancel.</value>
-  </data>
   <data name="SisoListEmpty" xml:space="preserve">
     <value>No SISO Entities Yet. Use File › Import From SISO-REF-010 XML To Begin.</value>
   </data>
@@ -601,12 +508,6 @@ Added: {1:N0} · Removed: {2:N0} · Unchanged: {3:N0}</value>
   </data>
   <data name="EditableOnCustomTip" xml:space="preserve">
     <value>(Editable On Custom Rows Only)</value>
-  </data>
-  <data name="EditableOnRulesTip" xml:space="preserve">
-    <value>(Editable On Fallback Rule Rows Only)</value>
-  </data>
-  <data name="EditableOverrideTip" xml:space="preserve">
-    <value>(Editable: Choose An Entity To Override)</value>
   </data>
   <data name="NotInSisoListHint" xml:space="preserve">
     <value>Not In The SISO Entity List</value>
@@ -653,16 +554,463 @@ Added: {1:N0} · Removed: {2:N0} · Unchanged: {3:N0}</value>
   <data name="PasteNameNeeded" xml:space="preserve">
     <value>New Rows Need The Entity Name: Start The Paste In The Entity Name Column, With A Name On Every New Row.</value>
   </data>
-  <data name="NoEntityNamed" xml:space="preserve">
-    <value>{0} Has No Entity Named “{1}”.</value>
-  </data>
-<data name="MappingSearchPlaceholder" xml:space="preserve">
-    <value>Search Code, Name Or System Entity</value>
-  </data>
   <data name="MappingEmptyTitle" xml:space="preserve">
     <value>Nothing Is Mapped Yet</value>
   </data>
   <data name="MappingEmptyHint" xml:space="preserve">
-    <value>Add A System With + Next To The Sheet Tabs, Then Give Its Entities A SISO Entity Type. Each Type Used Shows Here, With What Every System Calls It.</value>
+    <value>Give entities a SISO Entity Type on a system sheet. Each type in use shows here, with the entities that map to it in every system.</value>
+  </data>
+  <data name="Parent" xml:space="preserve">
+    <value>Parent</value>
+  </data>
+  <data name="ParentTip" xml:space="preserve">
+    <value>(The Levels Above The SISO Name, Read-Only)</value>
+  </data>
+  <data name="NotSavedTitle" xml:space="preserve">
+    <value>Change not saved</value>
+  </data>
+  <data name="NotSavedInvalidTitle" xml:space="preserve">
+    <value>Not a valid SISO entity type</value>
+  </data>
+  <data name="NotSavedListedTitle" xml:space="preserve">
+    <value>Entity type already exists</value>
+  </data>
+  <data name="AlreadyListedReason" xml:space="preserve">
+    <value>{0} is already in the SISO entity list:</value>
+  </data>
+  <data name="FreeCodeHint" xml:space="preserve">
+    <value>Change a field to make it new ({0} is free), or press Esc to remove the row.</value>
+  </data>
+  <data name="ChangeFieldHint" xml:space="preserve">
+    <value>Change a field to make it new, or press Esc to remove the row.</value>
+  </data>
+  <data name="NewRowFixHint" xml:space="preserve">
+    <value>Fix the code, or press Esc to remove the row.</value>
+  </data>
+  <data name="EditFixHint" xml:space="preserve">
+    <value>Fix the value, or press Esc to undo.</value>
+  </data>
+  <data name="ExistingEntryDetail" xml:space="preserve">
+    <value>{0} – {1}</value>
+  </data>
+  <data name="NameComesNext" xml:space="preserve">
+    <value>Name comes next</value>
+  </data>
+  <data name="NoSearchMatches" xml:space="preserve">
+    <value>No match for “{0}”. Check the code’s fields, or try part of the name.</value>
+  </data>
+  <data name="FreeCodeEditHint" xml:space="preserve">
+    <value>Change a field to make it new ({0} is free), or press Esc to undo.</value>
+  </data>
+  <data name="FromCodeTip" xml:space="preserve">
+    <value>A field of the SISO entity type. Change a custom code in the SISO Entity Type column.</value>
+  </data>
+  <data name="MenuView" xml:space="preserve">
+    <value>_View</value>
+  </data>
+  <data name="DetailsButton" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="DetailsButtonTip" xml:space="preserve">
+    <value>Details of the selected SISO entity type (F4)</value>
+  </data>
+  <data name="DetailsEmpty" xml:space="preserve">
+    <value>Select a row with a SISO entity type to see what it is, where it sits and who uses it.</value>
+  </data>
+  <data name="DetailsNotInList" xml:space="preserve">
+    <value>Unknown SISO Entity Type</value>
+  </data>
+  <data name="DetailsNotInListSource" xml:space="preserve">
+    <value>Not In SISO Entity List</value>
+  </data>
+  <data name="DetailsImportedFormat" xml:space="preserve">
+    <value>Imported · {0}</value>
+  </data>
+  <data name="DetailsCurrent" xml:space="preserve">
+    <value>Current</value>
+  </data>
+  <data name="DetailsNotSpecified" xml:space="preserve">
+    <value>Not specified</value>
+  </data>
+  <data name="DetailsNoName" xml:space="preserve">
+    <value>No name in SISO-REF-010</value>
+  </data>
+  <data name="DetailsNotListed" xml:space="preserve">
+    <value>Not in the list</value>
+  </data>
+  <data name="DetailsUserFormat" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="DetailsNotUsed" xml:space="preserve">
+    <value>Not used by any system.</value>
+  </data>
+  <data name="DetailsUsedByOne" xml:space="preserve">
+    <value>1 entity maps to it.</value>
+  </data>
+  <data name="DetailsUsedByMany" xml:space="preserve">
+    <value>{0:N0} entities map to it.</value>
+  </data>
+  <data name="DetailsNoChildren" xml:space="preserve">
+    <value>No more specific types under it.</value>
+  </data>
+  <data name="DetailsChildrenFormat" xml:space="preserve">
+    <value>{0:N0} under it:</value>
+  </data>
+  <data name="DetailsSiblingsFormat" xml:space="preserve">
+    <value>{0:N0} others under {1}:</value>
+  </data>
+  <data name="DetailsMoreFormat" xml:space="preserve">
+    <value>and {0:N0} more</value>
+  </data>
+  <data name="DetailsMeaningTitle" xml:space="preserve">
+    <value>What The Code Means</value>
+  </data>
+  <data name="DetailsUsedByTitle" xml:space="preserve">
+    <value>Used By</value>
+  </data>
+  <data name="DetailsNearbyTitle" xml:space="preserve">
+    <value>Nearby</value>
+  </data>
+  <data name="DetailsField" xml:space="preserve">
+    <value>Field</value>
+  </data>
+  <data name="DetailsValue" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="DetailsMeaning" xml:space="preserve">
+    <value>Meaning</value>
+  </data>
+  <data name="CopyCode" xml:space="preserve">
+    <value>Copy Code</value>
+  </data>
+  <data name="CloseDetails" xml:space="preserve">
+    <value>Close Details</value>
+  </data>
+  <data name="CopyFailedTitle" xml:space="preserve">
+    <value>Could Not Copy</value>
+  </data>
+  <data name="DetailsNoCountry" xml:space="preserve">
+    <value>No country</value>
+  </data>
+  <data name="DetailsNoCountryFormat" xml:space="preserve">
+    <value>{0} (no country)</value>
+  </data>
+  <data name="DetailsGroupSiblingsFormat" xml:space="preserve">
+    <value>{0:N0} others in {1}:</value>
+  </data>
+  <data name="DetailsNoType" xml:space="preserve">
+    <value>This row has no valid SISO entity type.</value>
+  </data>
+  <data name="MenuDetails" xml:space="preserve">
+    <value>_Details</value>
+  </data>
+  <data name="Copied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
+  <data name="Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="FilterCurrent" xml:space="preserve">
+    <value>Current ({0:N0})</value>
+  </data>
+  <data name="FilterDeprecated" xml:space="preserve">
+    <value>Deprecated ({0:N0})</value>
+  </data>
+  <data name="StatusDeprecated" xml:space="preserve">
+    <value>Deprecated</value>
+  </data>
+  <data name="StatusDeprecatedTip" xml:space="preserve">
+    <value>SISO-REF-010 marks this entity type as deprecated.</value>
+  </data>
+  <data name="StatusKindDeprecatedTip" xml:space="preserve">
+    <value>Kind {0} ({1}) is deprecated in SISO-REF-010.</value>
+  </data>
+  <data name="StatusDomainDeprecatedTip" xml:space="preserve">
+    <value>Domain {0} ({1}) is deprecated in SISO-REF-010.</value>
+  </data>
+  <data name="StatusCountryDeprecatedTip" xml:space="preserve">
+    <value>Country {0} ({1}) is deprecated in SISO-REF-010.</value>
+  </data>
+  <data name="StatusColumnTip" xml:space="preserve">
+    <value>Current, or what SISO-REF-010 has deprecated: the type, or its Kind, Domain or Country. (Calculated, Read-Only)</value>
+  </data>
+  <data name="DetailsDeprecatedValueFormat" xml:space="preserve">
+    <value>{0} · deprecated</value>
+  </data>
+  <data name="FiltersButton" xml:space="preserve">
+    <value>Filters</value>
+  </data>
+  <data name="FiltersTip" xml:space="preserve">
+    <value>Show only some rows: by this sheet’s filters, or by code (Kind, Domain, Country, Category)</value>
+  </data>
+  <data name="FiltersShow" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="FiltersByCode" xml:space="preserve">
+    <value>By code · each narrows the next</value>
+  </data>
+  <data name="FiltersByCodeHint" xml:space="preserve">
+    <value>Matches the code’s numbers, the same as typing them in search. Names come from SISO-REF-010.</value>
+  </data>
+  <data name="ClearAll" xml:space="preserve">
+    <value>Clear All</value>
+  </data>
+  <data name="ClearAllTip" xml:space="preserve">
+    <value>Show every row: clears the search and every filter</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="AllKinds" xml:space="preserve">
+    <value>All Kinds</value>
+  </data>
+  <data name="AllDomains" xml:space="preserve">
+    <value>All Domains</value>
+  </data>
+  <data name="AllCountries" xml:space="preserve">
+    <value>All Countries</value>
+  </data>
+  <data name="AllCategories" xml:space="preserve">
+    <value>All Categories</value>
+  </data>
+  <data name="FieldOptionFormat" xml:space="preserve">
+    <value>{0} {1} ({2:N0})</value>
+  </data>
+  <data name="FieldOptionNumberFormat" xml:space="preserve">
+    <value>{0} ({1:N0})</value>
+  </data>
+  <data name="FieldValueFormat" xml:space="preserve">
+    <value>{0} {1}</value>
+  </data>
+  <data name="ChipFormat" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="RemoveFilterFormat" xml:space="preserve">
+    <value>Remove {0}</value>
+  </data>
+  <data name="UsageUsed" xml:space="preserve">
+    <value>Used</value>
+  </data>
+  <data name="Usage" xml:space="preserve">
+    <value>Usage</value>
+  </data>
+  <data name="ChooseKindFirst" xml:space="preserve">
+    <value>Choose a Kind first</value>
+  </data>
+  <data name="ChooseCountryFirst" xml:space="preserve">
+    <value>Choose Kind, Domain and Country first</value>
+  </data>
+  <data name="SystemSearchPlaceholder" xml:space="preserve">
+    <value>Search Name, Entity Type Or SISO Type</value>
+  </data>
+  <data name="SisoTagName" xml:space="preserve">
+    <value>SISO Tag</value>
+  </data>
+  <data name="Tagged" xml:space="preserve">
+    <value>Tagged</value>
+  </data>
+  <data name="NotTagged" xml:space="preserve">
+    <value>Not Tagged</value>
+  </data>
+  <data name="CloseCustomColumns" xml:space="preserve">
+    <value>Close Custom Columns</value>
+  </data>
+  <data name="SisoStatus" xml:space="preserve">
+    <value>SISO Status</value>
+  </data>
+  <data name="CoverageHeader" xml:space="preserve">
+    <value>Coverage</value>
+  </data>
+  <data name="CoverageFormat" xml:space="preserve">
+    <value>{0:N0} of {1:N0}</value>
+  </data>
+  <data name="InEverySystem" xml:space="preserve">
+    <value>In Every System</value>
+  </data>
+  <data name="MissingInSome" xml:space="preserve">
+    <value>Missing In Some</value>
+  </data>
+  <data name="FilterInEverySystem" xml:space="preserve">
+    <value>In Every System ({0:N0})</value>
+  </data>
+  <data name="FilterMissingInSome" xml:space="preserve">
+    <value>Missing In Some ({0:N0})</value>
+  </data>
+  <data name="MappingStatusFormat" xml:space="preserve">
+    <value>{0:N0} SISO Types In Use · {1:N0} In Every System · {2:N0} Missing In Some</value>
+  </data>
+  <data name="CoverageTip" xml:space="preserve">
+    <value>In how many systems some entity maps to this type.</value>
+  </data>
+  <data name="MappingSystemTip" xml:space="preserve">
+    <value>The entities of this system that map to the type. Click one to go to its row.</value>
+  </data>
+  <data name="GoToEntityRow" xml:space="preserve">
+    <value>Go to this entity's row</value>
+  </data>
+  <data name="MappingSearchPlaceholder" xml:space="preserve">
+    <value>Search Code, Name Or Entity</value>
+  </data>
+  <data name="TableFileFilter" xml:space="preserve">
+    <value>CSV Or Excel (*.csv;*.xlsx)|*.csv;*.xlsx|CSV (*.csv)|*.csv|Excel (*.xlsx)|*.xlsx</value>
+  </data>
+  <data name="SaveTableFilter" xml:space="preserve">
+    <value>CSV (*.csv)|*.csv|Excel (*.xlsx)|*.xlsx</value>
+  </data>
+  <data name="CsvFileFilter" xml:space="preserve">
+    <value>CSV (*.csv)|*.csv</value>
+  </data>
+  <data name="ExcelFileFilter" xml:space="preserve">
+    <value>Excel (*.xlsx)|*.xlsx</value>
+  </data>
+  <data name="ImportExportButton" xml:space="preserve">
+    <value>Import / Export</value>
+  </data>
+  <data name="ImportExportTip" xml:space="preserve">
+    <value>Import entities from CSV or Excel, or export this system</value>
+  </data>
+  <data name="MenuImport" xml:space="preserve">
+    <value>Import…</value>
+  </data>
+  <data name="MenuExport" xml:space="preserve">
+    <value>Export…</value>
+  </data>
+  <data name="MenuExportTemplate" xml:space="preserve">
+    <value>Export Template</value>
+  </data>
+  <data name="MenuExportMapping" xml:space="preserve">
+    <value>Export Mapping…</value>
+  </data>
+  <data name="ImportTitle" xml:space="preserve">
+    <value>Import Entities</value>
+  </data>
+  <data name="ExportTemplateTitle" xml:space="preserve">
+    <value>Export Template</value>
+  </data>
+  <data name="ExportSystemTitle" xml:space="preserve">
+    <value>Export {0}</value>
+  </data>
+  <data name="ExportIntro" xml:space="preserve">
+    <value>Choose the format and what goes in the file. Columns keep the sheet’s order.</value>
+  </data>
+  <data name="ExportFormat" xml:space="preserve">
+    <value>Format</value>
+  </data>
+  <data name="FormatCsv" xml:space="preserve">
+    <value>CSV (.csv)</value>
+  </data>
+  <data name="FormatExcel" xml:space="preserve">
+    <value>Excel (.xlsx)</value>
+  </data>
+  <data name="ExportRowsOf" xml:space="preserve">
+    <value>Rows of {0}</value>
+  </data>
+  <data name="ExportShownRows" xml:space="preserve">
+    <value>Only the rows the filters show</value>
+  </data>
+  <data name="ExportColumnsTitle" xml:space="preserve">
+    <value>Columns</value>
+  </data>
+  <data name="ExportForReimport" xml:space="preserve">
+    <value>For re-import</value>
+  </data>
+  <data name="ExportEverything" xml:space="preserve">
+    <value>Everything</value>
+  </data>
+  <data name="ExportClear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="ExportGroupEntity" xml:space="preserve">
+    <value>Entity</value>
+  </data>
+  <data name="ExportGroupCustom" xml:space="preserve">
+    <value>Custom columns</value>
+  </data>
+  <data name="ExportGroupSiso" xml:space="preserve">
+    <value>SISO</value>
+  </data>
+  <data name="ExportAlways" xml:space="preserve">
+    <value>always</value>
+  </data>
+  <data name="ExportPreviewRows" xml:space="preserve">
+    <value>Preview · first rows of the sheet</value>
+  </data>
+  <data name="ExportPreviewLines" xml:space="preserve">
+    <value>Preview · first lines of the file</value>
+  </data>
+  <data name="ExportCanImportBack" xml:space="preserve">
+    <value>This file can be imported back into a system: it has Entity Name, Entity Type and SISO Entity Type. SISO Name, SISO Status and Check are skipped on import.</value>
+  </data>
+  <data name="ExportCannotImportBack" xml:space="preserve">
+    <value>This file can’t be imported back. Tick Entity Type and SISO Entity Type to keep that.</value>
+  </data>
+  <data name="ExportRemember" xml:space="preserve">
+    <value>Remember these columns</value>
+  </data>
+  <data name="ExportConfirm" xml:space="preserve">
+    <value>Export…</value>
+  </data>
+  <data name="MappingExportTitle" xml:space="preserve">
+    <value>Export Mapping</value>
+  </data>
+  <data name="MappingExportIntro" xml:space="preserve">
+    <value>The file a simulation loads: each of the system’s entities and the one SISO entity type it maps to, or none.</value>
+  </data>
+  <data name="MappingExportSystem" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="MappingExportSystemHint" xml:space="preserve">
+    <value>One file per system: each simulation loads its own.</value>
+  </data>
+  <data name="MappingExportInclude" xml:space="preserve">
+    <value>Include</value>
+  </data>
+  <data name="MappingExportFixed" xml:space="preserve">
+    <value>Entity Name, Entity Type, SISO Entity Type</value>
+  </data>
+  <data name="MappingExportSisoName" xml:space="preserve">
+    <value>SISO Name</value>
+  </data>
+  <data name="MappingExportSisoNameHint" xml:space="preserve">
+    <value>for reading only</value>
+  </data>
+  <data name="MappingExportUnmapped" xml:space="preserve">
+    <value>Entities that aren’t mapped</value>
+  </data>
+  <data name="MappingExportUnmappedHint" xml:space="preserve">
+    <value>SISO Entity Type left empty</value>
+  </data>
+  <data name="MappingExportOk" xml:space="preserve">
+    <value>Each entity maps to one SISO entity type or none. Several entities may share a type.</value>
+  </data>
+  <data name="MappingExportProblemOne" xml:space="preserve">
+    <value>1 entity has a SISO type that isn’t in the list (see Check). Fix it, or leave it unmapped, before exporting.</value>
+  </data>
+  <data name="MappingExportProblemMany" xml:space="preserve">
+    <value>{0:N0} entities have a SISO type that isn’t in the list (see Check). Fix them, or leave them unmapped, before exporting.</value>
+  </data>
+  <data name="MappingFileName" xml:space="preserve">
+    <value>{0} Mapping</value>
+  </data>
+  <data name="ExportPreview" xml:space="preserve">
+    <value>Preview</value>
+  </data>
+  <data name="ExportAllRowsOne" xml:space="preserve">
+    <value>All rows · 1 entity</value>
+  </data>
+  <data name="ExportAllRowsMany" xml:space="preserve">
+    <value>All rows · {0:N0} entities</value>
+  </data>
+  <data name="ExportOkMark" xml:space="preserve">
+    <value>✓</value>
+  </data>
+  <data name="ExportWarningMark" xml:space="preserve">
+    <value>!</value>
+  </data>
+  <data name="MenuThemeLight" xml:space="preserve">
+    <value>Light Theme</value>
+  </data>
+  <data name="MenuThemeDark" xml:space="preserve">
+    <value>Dark Theme</value>
   </data>
 </root>

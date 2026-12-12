@@ -6,7 +6,7 @@ namespace SisoEntityMapper.Infrastructure.Storage;
 
 /// <summary>
 /// Maps a <see cref="Workbook"/> to and from the workbook file.
-/// Saving is split by size: the user's content (systems, entities, columns, rules, overrides, custom SISO entries,
+/// Saving is split by size: the user's content (systems, entities, columns, custom SISO entries,
 /// settings) is small and rewritten in one transaction per user action; the ~27k imported SISO entries are
 /// written only when a SISO-REF-010 import replaces them.
 /// </summary>
@@ -15,6 +15,7 @@ internal static class SqliteWorkbookRepository
     private const string SisoVersionKey = "siso_version";
     private const string CustomExtraMinKey = "custom_extra_min";
     private const string CreatedUtcKey = "created_utc";
+    private const string SisoFieldNamesKey = "siso_field_names";
 
     public static void WriteNewFileSettings(SqliteConnection connection, DateTime createdUtc)
     {
@@ -34,6 +35,11 @@ internal static class SqliteWorkbookRepository
             var workbook = new Workbook();
             Dictionary<string, string> settings = ReadSettings(connection, transaction);
             LoadSisoEntries(connection, transaction, workbook, settings.GetValueOrDefault(SisoVersionKey, string.Empty));
+            if (settings.TryGetValue(SisoFieldNamesKey, out string? fieldNames))
+            {
+                workbook.SetSisoFieldNames(SisoFieldNamesJson.ReadOrEmpty(fieldNames));
+            }
+
             if (settings.TryGetValue(CustomExtraMinKey, out string? extraMin))
             {
                 workbook.SetCustomExtraMin(byte.Parse(extraMin, NumberStyles.None, CultureInfo.InvariantCulture));
@@ -41,7 +47,6 @@ internal static class SqliteWorkbookRepository
 
             LoadSystemsAndColumns(connection, transaction, workbook);
             LoadEntities(connection, transaction, workbook);
-            LoadRulesAndOverrides(connection, transaction, workbook);
             transaction.Commit();
             return workbook;
         }
@@ -55,6 +60,8 @@ internal static class SqliteWorkbookRepository
     public static void SaveContent(SqliteConnection connection, Workbook workbook)
     {
         using SqliteTransaction transaction = connection.BeginTransaction();
+        // fallback_rule, fallback_rule_target and mapping_override held fallback rules and SISO Mapping overrides, which
+        // the app no longer has (each entity maps to one SISO type or none): they are emptied on save, never read.
         foreach (string table in new[] { "mapping_override", "fallback_rule_target", "fallback_rule", "entity_custom_value", "entity", "custom_column", "system" })
         {
             // Table names are constants from the list above, not user input.
@@ -66,17 +73,17 @@ internal static class SqliteWorkbookRepository
         PutSetting(connection, transaction, CustomExtraMinKey, workbook.CustomExtraMin.ToString(CultureInfo.InvariantCulture));
         PutSetting(connection, transaction, SisoVersionKey, workbook.SisoVersion);
         SaveSystemsAndColumns(connection, transaction, workbook);
-        SaveRulesAndOverrides(connection, transaction, workbook);
         transaction.Commit();
     }
 
-    /// <summary>Replaces the imported SISO entries and the SISO version, in one transaction. Custom entries and mappings are untouched.</summary>
+    /// <summary>Replaces the imported SISO entries, the SISO version and its field names, in one transaction. Custom entries and mappings are untouched.</summary>
     public static void SaveImported(SqliteConnection connection, Workbook workbook, Action? beforeCommit = null)
     {
         using SqliteTransaction transaction = connection.BeginTransaction();
         SqliteCommands.Execute(connection, "DELETE FROM siso_entry WHERE source = 'Imported'", transaction);
         InsertSisoEntries(connection, transaction, workbook.SisoList.Entries.Where(e => !e.IsCustom));
         PutSetting(connection, transaction, SisoVersionKey, workbook.SisoVersion);
+        PutSetting(connection, transaction, SisoFieldNamesKey, SisoFieldNamesJson.Write(workbook.SisoFieldNames));
         beforeCommit?.Invoke();
         transaction.Commit();
     }
@@ -149,7 +156,7 @@ internal static class SqliteWorkbookRepository
         using (SqliteCommand command = Command(
             connection,
             transaction,
-            "SELECT system_id, id, name, entity_type, siso_text, is_fallback_target FROM entity ORDER BY system_id, row_order"))
+            "SELECT system_id, id, name, entity_type, siso_text FROM entity ORDER BY system_id, row_order"))
         using (SqliteDataReader reader = command.ExecuteReader())
         {
             while (reader.Read())
@@ -158,7 +165,6 @@ internal static class SqliteWorkbookRepository
                 NativeEntity entity = workbook.RestoreEntity(systemId, reader.GetInt64(1), reader.GetString(2));
                 workbook.SetEntityType(systemId, entity.Id, reader.GetString(3));
                 workbook.SetEntitySiso(systemId, entity.Id, reader.GetString(4));
-                workbook.SetFallbackTarget(systemId, entity.Id, reader.GetBoolean(5));
             }
         }
 
@@ -171,40 +177,6 @@ internal static class SqliteWorkbookRepository
             while (reader.Read())
             {
                 workbook.RestoreCustomValue(reader.GetInt64(0), reader.GetInt64(1), reader.GetInt64(2), reader.GetString(3));
-            }
-        }
-    }
-
-    private static void LoadRulesAndOverrides(SqliteConnection connection, SqliteTransaction transaction, Workbook workbook)
-    {
-        using (SqliteCommand command = Command(connection, transaction, "SELECT id, pattern, description FROM fallback_rule ORDER BY sort_order"))
-        using (SqliteDataReader reader = command.ExecuteReader())
-        {
-            while (reader.Read())
-            {
-                string text = reader.GetString(1);
-                SisoPattern pattern = SisoPattern.TryParse(text, out SisoPattern? parsed)
-                    ? parsed!
-                    : throw new FormatException($"Fallback Pattern \"{text}\" Is Not Valid.");
-                workbook.RestoreFallbackRule(reader.GetInt64(0), pattern, reader.GetString(2));
-            }
-        }
-
-        using (SqliteCommand command = Command(connection, transaction, "SELECT rule_id, system_id, entity_id FROM fallback_rule_target"))
-        using (SqliteDataReader reader = command.ExecuteReader())
-        {
-            while (reader.Read())
-            {
-                workbook.SetFallbackTarget(reader.GetInt64(0), reader.GetInt64(1), reader.GetInt64(2));
-            }
-        }
-
-        using (SqliteCommand command = Command(connection, transaction, "SELECT siso_code, system_id, entity_id FROM mapping_override"))
-        using (SqliteDataReader reader = command.ExecuteReader())
-        {
-            while (reader.Read())
-            {
-                workbook.SetOverride(SisoEntityType.Parse(reader.GetString(0)), reader.GetInt64(1), reader.GetInt64(2));
             }
         }
     }
@@ -238,10 +210,10 @@ internal static class SqliteWorkbookRepository
             connection,
             transaction,
             """
-            INSERT INTO entity (id, system_id, row_order, name, entity_type, siso_text, is_fallback_target)
-            VALUES ($id, $system, $order, $name, $type, $siso, $fallback)
+            INSERT INTO entity (id, system_id, row_order, name, entity_type, siso_text)
+            VALUES ($id, $system, $order, $name, $type, $siso)
             """);
-        SqliteParameter[] ep = AddParameters(entity, "$id", "$system", "$order", "$name", "$type", "$siso", "$fallback");
+        SqliteParameter[] ep = AddParameters(entity, "$id", "$system", "$order", "$name", "$type", "$siso");
         using SqliteCommand value = Command(connection, transaction, "INSERT INTO entity_custom_value (entity_id, column_id, value) VALUES ($entity, $column, $value)");
         SqliteParameter[] vp = AddParameters(value, "$entity", "$column", "$value");
 
@@ -258,37 +230,12 @@ internal static class SqliteWorkbookRepository
             for (int row = 0; row < s.Entities.Count; row++)
             {
                 NativeEntity e = s.Entities[row];
-                Run(entity, ep, e.Id, s.Id, row, e.Name, e.EntityType.Value, e.SisoText, e.IsFallbackTarget);
+                Run(entity, ep, e.Id, s.Id, row, e.Name, e.EntityType.Value, e.SisoText);
                 foreach (KeyValuePair<long, string> pair in e.CustomValues)
                 {
                     Run(value, vp, e.Id, pair.Key, pair.Value);
                 }
             }
-        }
-    }
-
-    private static void SaveRulesAndOverrides(SqliteConnection connection, SqliteTransaction transaction, Workbook workbook)
-    {
-        using SqliteCommand rule = Command(connection, transaction, "INSERT INTO fallback_rule (id, pattern, description, sort_order) VALUES ($id, $pattern, $description, $order)");
-        SqliteParameter[] rp = AddParameters(rule, "$id", "$pattern", "$description", "$order");
-        using SqliteCommand target = Command(connection, transaction, "INSERT INTO fallback_rule_target (rule_id, system_id, entity_id) VALUES ($rule, $system, $entity)");
-        SqliteParameter[] tp = AddParameters(target, "$rule", "$system", "$entity");
-        using SqliteCommand mappingOverride = Command(connection, transaction, "INSERT INTO mapping_override (siso_code, system_id, entity_id) VALUES ($code, $system, $entity)");
-        SqliteParameter[] op = AddParameters(mappingOverride, "$code", "$system", "$entity");
-
-        for (int i = 0; i < workbook.FallbackRules.Count; i++)
-        {
-            FallbackRule r = workbook.FallbackRules[i];
-            Run(rule, rp, r.Id, r.Pattern.ToString(), r.Description, i);
-            foreach (KeyValuePair<long, long> pair in r.EntityBySystem)
-            {
-                Run(target, tp, r.Id, pair.Key, pair.Value);
-            }
-        }
-
-        foreach (MappingOverride o in workbook.Overrides)
-        {
-            Run(mappingOverride, op, o.Code.ToString(), o.SystemId, o.EntityId);
         }
     }
 

@@ -4,14 +4,17 @@
         xmlns:res="clr-namespace:SisoEntityMapper.App.Resources"
         xmlns:vm="clr-namespace:SisoEntityMapper.App.ViewModels"
         xmlns:views="clr-namespace:SisoEntityMapper.App.Views"
+        xmlns:local="clr-namespace:SisoEntityMapper.App"
         Title="{x:Static res:Strings.AppName}" Icon="Assets/AppIcon.ico" Height="760" Width="1280" MinHeight="480" MinWidth="800"
-        FontFamily="{StaticResource UiFont}" FontSize="13" Foreground="{StaticResource TextBrush}" Background="{StaticResource SurfaceBrush}">
+        FontFamily="{StaticResource UiFont}" FontSize="13" Foreground="{DynamicResource TextBrush}" Background="{DynamicResource SurfaceBrush}"
+        PreviewKeyDown="OnPreviewKeyDown">
   <Window.CommandBindings>
     <CommandBinding Command="ApplicationCommands.Find" Executed="OnFind" />
   </Window.CommandBindings>
   <Window.InputBindings>
     <KeyBinding Gesture="Ctrl+N" Command="{Binding NewWorkbookCommand}" />
     <KeyBinding Gesture="Ctrl+O" Command="{Binding OpenWorkbookCommand}" />
+    <KeyBinding Key="F4" Command="{Binding ToggleDetailsCommand}" />
   </Window.InputBindings>
   <Window.Resources>
     <DataTemplate DataType="{x:Type vm:SystemSheetViewModel}">
@@ -24,75 +27,175 @@
       <views:SisoMappingSheetView />
     </DataTemplate>
 
-    <!-- Toolbars: each sheet's commands; Validate follows, then the info text. -->
+    <!-- Toolbars: search (Ctrl+F), one Filters button (the sheet's own filters, then by code) and the sheet's commands; while
+         anything is filtered, a strip of chips under them, with Clear All. Validate and Details follow on the right. -->
     <views:SheetToolbarSelector x:Key="ToolbarSelector">
       <views:SheetToolbarSelector.SystemTemplate>
         <DataTemplate>
-          <StackPanel Orientation="Horizontal">
-            <TextBlock Text="{x:Static res:Strings.SisoTag}" Style="{StaticResource ToolbarLabel}" />
-            <ToggleButton Style="{StaticResource FilterChip}" Content="{Binding AllLabel}" Command="{Binding SetFilterCommand}" CommandParameter="{x:Static vm:TagFilter.All}"
-                          IsChecked="{Binding Filter, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:TagFilter.All}}" />
-            <ToggleButton Style="{StaticResource FilterChip}" Content="{Binding TaggedLabel}" Command="{Binding SetFilterCommand}" CommandParameter="{x:Static vm:TagFilter.Tagged}"
-                          IsChecked="{Binding Filter, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:TagFilter.Tagged}}" />
-            <ToggleButton Style="{StaticResource FilterChip}" Content="{Binding NotTaggedLabel}" Command="{Binding SetFilterCommand}" CommandParameter="{x:Static vm:TagFilter.NotTagged}"
-                          IsChecked="{Binding Filter, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:TagFilter.NotTagged}}" />
-            <Border Style="{StaticResource ToolbarSeparator}" />
-            <ToggleButton Content="{x:Static res:Strings.ColumnsButton}" IsChecked="{Binding IsColumnsPanelOpen}" Style="{StaticResource FilterChip}" />
-            <Button Content="{x:Static res:Strings.ImportCsv}" Command="{Binding ImportCsvCommand}" Margin="4,0,0,0" />
-            <Button Content="{x:Static res:Strings.ExportCsv}" Command="{Binding ExportCsvCommand}" Margin="4,0,0,0" />
-            <Button Content="{x:Static res:Strings.ExportCsvTemplate}" Command="{Binding ExportCsvTemplateCommand}" Margin="4,0,0,0" />
+          <!-- A system: filter by SISO Tag and by the SISO entity type its entities map to. -->
+          <StackPanel>
+            <WrapPanel>
+              <views:SearchBox Placeholder="{x:Static res:Strings.SystemSearchPlaceholder}" Width="260" Margin="0,0,8,4" />
+              <views:FiltersButton Margin="0,0,8,4">
+                <views:FiltersButton.ShowContent>
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="80" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                      <RowDefinition />
+                      <RowDefinition />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Text="{x:Static res:Strings.SisoTagName}" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" />
+                    <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,6">
+                      <ToggleButton Style="{StaticResource FilterChip}" Content="{Binding AllLabel}" Command="{Binding SetFilterCommand}" CommandParameter="{x:Static vm:TagFilter.All}"
+                                    IsChecked="{Binding Filter, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:TagFilter.All}}" />
+                      <ToggleButton Style="{StaticResource FilterChip}" Content="{Binding TaggedLabel}" Command="{Binding SetFilterCommand}" CommandParameter="{x:Static vm:TagFilter.Tagged}"
+                                    IsChecked="{Binding Filter, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:TagFilter.Tagged}}" />
+                      <ToggleButton Style="{StaticResource FilterChip}" Content="{Binding NotTaggedLabel}" Command="{Binding SetFilterCommand}" CommandParameter="{x:Static vm:TagFilter.NotTagged}"
+                                    IsChecked="{Binding Filter, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:TagFilter.NotTagged}}" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="1" Text="{x:Static res:Strings.SisoStatus}" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" />
+                    <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,6">
+                    <ToggleButton Style="{StaticResource FilterChip}" Content="{Binding AllLabel}" Command="{Binding SetStatusCommand}" CommandParameter="{x:Static vm:StatusFilter.All}"
+                                  IsChecked="{Binding StatusFilter, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:StatusFilter.All}}" />
+                    <ToggleButton Style="{StaticResource FilterChip}" Content="{Binding CurrentLabel}" Command="{Binding SetStatusCommand}" CommandParameter="{x:Static vm:StatusFilter.Current}"
+                                  IsChecked="{Binding StatusFilter, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:StatusFilter.Current}}" />
+                    <ToggleButton Style="{StaticResource FilterChip}" Content="{Binding DeprecatedLabel}" Command="{Binding SetStatusCommand}" CommandParameter="{x:Static vm:StatusFilter.Deprecated}"
+                                  IsChecked="{Binding StatusFilter, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:StatusFilter.Deprecated}}" />
+                    </StackPanel>
+                  </Grid>
+                </views:FiltersButton.ShowContent>
+              </views:FiltersButton>
+              <Border Style="{StaticResource ToolbarSeparator}" Margin="2,4,10,8" />
+              <ToggleButton Content="{x:Static res:Strings.ColumnsButton}" IsChecked="{Binding IsColumnsPanelOpen}" Style="{StaticResource FilterChip}" MinHeight="32" Margin="0,0,6,4" />
+              <!-- One Import / Export button: its menu has Import, Export, Export Template and Export Mapping (CSV or Excel). -->
+              <Button Click="OnMenuButtonClick" Margin="0,0,0,4" MinHeight="32" ToolTip="{x:Static res:Strings.ImportExportTip}"
+                      AutomationProperties.Name="{x:Static res:Strings.ImportExportButton}">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="{x:Static res:Strings.ImportExportButton}" VerticalAlignment="Center" />
+                  <TextBlock Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="10" VerticalAlignment="Center" Margin="6,1,0,0" />
+                </StackPanel>
+                <Button.ContextMenu>
+                  <ContextMenu>
+                    <MenuItem Header="{x:Static res:Strings.MenuImport}" Command="{Binding ImportCommand}" />
+                    <MenuItem Header="{x:Static res:Strings.MenuExport}" Command="{Binding ExportCommand}" />
+                    <MenuItem Header="{x:Static res:Strings.MenuExportTemplate}" Command="{Binding ExportTemplateCommand}" />
+                    <Separator />
+                    <MenuItem Header="{x:Static res:Strings.MenuExportMapping}" Command="{Binding ExportMappingCommand}" />
+                  </ContextMenu>
+                </Button.ContextMenu>
+              </Button>
+            </WrapPanel>
+            <views:FilterStrip />
           </StackPanel>
         </DataTemplate>
       </views:SheetToolbarSelector.SystemTemplate>
       <views:SheetToolbarSelector.SisoListTemplate>
         <DataTemplate>
-          <!-- Search (Ctrl+F), the filters, then Add Custom Entity beside Validate. Wraps to a second row in a narrow window,
-               a group at a time (a label stays with its chips). Import From SISO-REF-010 XML is in the File menu. -->
-          <WrapPanel Orientation="Horizontal">
-            <StackPanel Orientation="Horizontal" Margin="0,2,10,2">
-              <views:SearchBox Placeholder="{x:Static res:Strings.SearchPlaceholder}" Width="260" Margin="0,0,6,0" />
-              <TextBlock Text="{Binding SearchCountText}" Style="{StaticResource ToolbarLabel}" Margin="0" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Margin="0,2,6,2">
-              <TextBlock Text="{x:Static res:Strings.SourceLabel}" Style="{StaticResource ToolbarLabel}" />
-              <ToggleButton Style="{StaticResource FilterChip}" Content="{Binding SourceAllLabel}" Command="{Binding SetSourceCommand}" CommandParameter="{x:Static vm:SourceFilter.All}"
-                            IsChecked="{Binding Source, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:SourceFilter.All}}" />
-              <ToggleButton Style="{StaticResource FilterChip}" Content="{Binding ImportedLabel}" Command="{Binding SetSourceCommand}" CommandParameter="{x:Static vm:SourceFilter.Imported}"
-                            IsChecked="{Binding Source, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:SourceFilter.Imported}}" />
-              <ToggleButton Style="{StaticResource FilterChip}" Content="{Binding CustomLabel}" Command="{Binding SetSourceCommand}" CommandParameter="{x:Static vm:SourceFilter.Custom}"
-                            IsChecked="{Binding Source, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:SourceFilter.Custom}}" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Margin="0,2,10,2">
-              <TextBlock Text="{x:Static res:Strings.UsageLabel}" Style="{StaticResource ToolbarLabel}" />
-              <ToggleButton Style="{StaticResource FilterChip}" Content="{Binding UsageAllLabel}" Command="{Binding SetUsageCommand}" CommandParameter="{x:Static vm:UsageFilter.All}"
-                            IsChecked="{Binding Usage, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:UsageFilter.All}}" />
-              <ToggleButton Style="{StaticResource FilterChip}" Content="{Binding UsedLabel}" Command="{Binding SetUsageCommand}" CommandParameter="{x:Static vm:UsageFilter.Used}"
-                            IsChecked="{Binding Usage, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:UsageFilter.Used}}" />
-              <ToggleButton Style="{StaticResource FilterChip}" Content="{Binding NotUsedLabel}" Command="{Binding SetUsageCommand}" CommandParameter="{x:Static vm:UsageFilter.NotUsed}"
-                            IsChecked="{Binding Usage, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:UsageFilter.NotUsed}}" />
-            </StackPanel>
-            <Button Content="{x:Static res:Strings.AddCustomEntity}" Command="{Binding AddCustomEntityCommand}" Margin="0,2" />
-          </WrapPanel>
+          <!-- Import From SISO-REF-010 XML is in the File menu; right-click a row to add a custom entity. -->
+          <StackPanel>
+            <WrapPanel>
+              <views:SearchBox Placeholder="{x:Static res:Strings.SearchPlaceholder}" Width="260" Margin="0,0,8,4" />
+              <views:FiltersButton Margin="0,0,8,4">
+                <views:FiltersButton.ShowContent>
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="80" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                      <RowDefinition />
+                      <RowDefinition />
+                      <RowDefinition />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Text="{x:Static res:Strings.Source}" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" />
+                    <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,6">
+                      <ToggleButton Style="{StaticResource FilterChip}" Content="{Binding SourceAllLabel}" Command="{Binding SetSourceCommand}" CommandParameter="{x:Static vm:SourceFilter.All}"
+                                    IsChecked="{Binding Source, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:SourceFilter.All}}" />
+                      <ToggleButton Style="{StaticResource FilterChip}" Content="{Binding ImportedLabel}" Command="{Binding SetSourceCommand}" CommandParameter="{x:Static vm:SourceFilter.Imported}"
+                                    IsChecked="{Binding Source, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:SourceFilter.Imported}}" />
+                      <ToggleButton Style="{StaticResource FilterChip}" Content="{Binding CustomLabel}" Command="{Binding SetSourceCommand}" CommandParameter="{x:Static vm:SourceFilter.Custom}"
+                                    IsChecked="{Binding Source, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:SourceFilter.Custom}}" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="1" Text="{x:Static res:Strings.Usage}" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" />
+                    <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,6">
+                      <ToggleButton Style="{StaticResource FilterChip}" Content="{Binding UsageAllLabel}" Command="{Binding SetUsageCommand}" CommandParameter="{x:Static vm:UsageFilter.All}"
+                                    IsChecked="{Binding Usage, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:UsageFilter.All}}" />
+                      <ToggleButton Style="{StaticResource FilterChip}" Content="{Binding UsedLabel}" Command="{Binding SetUsageCommand}" CommandParameter="{x:Static vm:UsageFilter.Used}"
+                                    IsChecked="{Binding Usage, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:UsageFilter.Used}}" />
+                      <ToggleButton Style="{StaticResource FilterChip}" Content="{Binding NotUsedLabel}" Command="{Binding SetUsageCommand}" CommandParameter="{x:Static vm:UsageFilter.NotUsed}"
+                                    IsChecked="{Binding Usage, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:UsageFilter.NotUsed}}" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="2" Text="{x:Static res:Strings.Status}" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" />
+                    <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,6">
+                      <ToggleButton Style="{StaticResource FilterChip}" Content="{Binding SourceAllLabel}" Command="{Binding SetStatusCommand}" CommandParameter="{x:Static vm:StatusFilter.All}"
+                                    IsChecked="{Binding StatusFilter, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:StatusFilter.All}}" />
+                      <ToggleButton Style="{StaticResource FilterChip}" Content="{Binding CurrentLabel}" Command="{Binding SetStatusCommand}" CommandParameter="{x:Static vm:StatusFilter.Current}"
+                                    IsChecked="{Binding StatusFilter, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:StatusFilter.Current}}" />
+                      <ToggleButton Style="{StaticResource FilterChip}" Content="{Binding DeprecatedLabel}" Command="{Binding SetStatusCommand}" CommandParameter="{x:Static vm:StatusFilter.Deprecated}"
+                                    IsChecked="{Binding StatusFilter, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:StatusFilter.Deprecated}}" />
+                    </StackPanel>
+                  </Grid>
+                </views:FiltersButton.ShowContent>
+              </views:FiltersButton>
+            </WrapPanel>
+            <views:FilterStrip />
+          </StackPanel>
         </DataTemplate>
       </views:SheetToolbarSelector.SisoListTemplate>
       <views:SheetToolbarSelector.SisoMappingTemplate>
         <DataTemplate>
-          <WrapPanel Orientation="Horizontal">
-            <StackPanel Orientation="Horizontal" Margin="0,2,10,2">
-              <views:SearchBox Placeholder="{x:Static res:Strings.MappingSearchPlaceholder}" Width="320" Margin="0,0,6,0" />
-              <TextBlock Text="{Binding SearchCountText}" Style="{StaticResource ToolbarLabel}" Margin="0" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Margin="0,2,10,2">
-              <TextBlock Text="{x:Static res:Strings.SourceLabel}" Style="{StaticResource ToolbarLabel}" />
-              <ToggleButton Style="{StaticResource FilterChip}" Content="{Binding SourceAllLabel}" Command="{Binding SetSourceCommand}" CommandParameter="{x:Static vm:SourceFilter.All}"
-                            IsChecked="{Binding Source, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:SourceFilter.All}}" />
-              <ToggleButton Style="{StaticResource FilterChip}" Content="{Binding ImportedLabel}" Command="{Binding SetSourceCommand}" CommandParameter="{x:Static vm:SourceFilter.Imported}"
-                            IsChecked="{Binding Source, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:SourceFilter.Imported}}" />
-              <ToggleButton Style="{StaticResource FilterChip}" Content="{Binding CustomLabel}" Command="{Binding SetSourceCommand}" CommandParameter="{x:Static vm:SourceFilter.Custom}"
-                            IsChecked="{Binding Source, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:SourceFilter.Custom}}" />
-            </StackPanel>
-            <Button Content="{x:Static res:Strings.ResetCellToDefault}" Command="{Binding ResetCellCommand}" Margin="0,2" />
-          </WrapPanel>
+          <!-- SISO Mapping (read-only): filter by Source, SISO Status, Coverage and by code. -->
+          <StackPanel>
+            <WrapPanel>
+              <views:SearchBox Placeholder="{x:Static res:Strings.MappingSearchPlaceholder}" Width="260" Margin="0,0,8,4" />
+              <views:FiltersButton Margin="0,0,8,4">
+                <views:FiltersButton.ShowContent>
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="90" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                      <RowDefinition />
+                      <RowDefinition />
+                      <RowDefinition />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Text="{x:Static res:Strings.Source}" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" />
+                    <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,6">
+                      <ToggleButton Style="{StaticResource FilterChip}" Content="{Binding SourceAllLabel}" Command="{Binding SetSourceCommand}" CommandParameter="{x:Static vm:SourceFilter.All}"
+                                    IsChecked="{Binding Source, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:SourceFilter.All}}" />
+                      <ToggleButton Style="{StaticResource FilterChip}" Content="{Binding ImportedLabel}" Command="{Binding SetSourceCommand}" CommandParameter="{x:Static vm:SourceFilter.Imported}"
+                                    IsChecked="{Binding Source, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:SourceFilter.Imported}}" />
+                      <ToggleButton Style="{StaticResource FilterChip}" Content="{Binding CustomLabel}" Command="{Binding SetSourceCommand}" CommandParameter="{x:Static vm:SourceFilter.Custom}"
+                                    IsChecked="{Binding Source, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:SourceFilter.Custom}}" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="1" Text="{x:Static res:Strings.SisoStatus}" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" />
+                    <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,6">
+                      <ToggleButton Style="{StaticResource FilterChip}" Content="{Binding SourceAllLabel}" Command="{Binding SetStatusCommand}" CommandParameter="{x:Static vm:StatusFilter.All}"
+                                    IsChecked="{Binding StatusFilter, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:StatusFilter.All}}" />
+                      <ToggleButton Style="{StaticResource FilterChip}" Content="{Binding CurrentLabel}" Command="{Binding SetStatusCommand}" CommandParameter="{x:Static vm:StatusFilter.Current}"
+                                    IsChecked="{Binding StatusFilter, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:StatusFilter.Current}}" />
+                      <ToggleButton Style="{StaticResource FilterChip}" Content="{Binding DeprecatedLabel}" Command="{Binding SetStatusCommand}" CommandParameter="{x:Static vm:StatusFilter.Deprecated}"
+                                    IsChecked="{Binding StatusFilter, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:StatusFilter.Deprecated}}" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="2" Text="{x:Static res:Strings.CoverageHeader}" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" />
+                    <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,6">
+                      <ToggleButton Style="{StaticResource FilterChip}" Content="{Binding SourceAllLabel}" Command="{Binding SetCoverageCommand}" CommandParameter="{x:Static vm:CoverageFilter.All}"
+                                    IsChecked="{Binding Coverage, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:CoverageFilter.All}}" />
+                      <ToggleButton Style="{StaticResource FilterChip}" Content="{Binding InEverySystemLabel}" Command="{Binding SetCoverageCommand}" CommandParameter="{x:Static vm:CoverageFilter.InEverySystem}"
+                                    IsChecked="{Binding Coverage, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:CoverageFilter.InEverySystem}}" />
+                      <ToggleButton Style="{StaticResource FilterChip}" Content="{Binding MissingInSomeLabel}" Command="{Binding SetCoverageCommand}" CommandParameter="{x:Static vm:CoverageFilter.MissingInSome}"
+                                    IsChecked="{Binding Coverage, Mode=OneWay, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static vm:CoverageFilter.MissingInSome}}" />
+                    </StackPanel>
+                  </Grid>
+                </views:FiltersButton.ShowContent>
+              </views:FiltersButton>
+            </WrapPanel>
+            <views:FilterStrip />
+          </StackPanel>
         </DataTemplate>
       </views:SheetToolbarSelector.SisoMappingTemplate>
     </views:SheetToolbarSelector>
@@ -100,7 +203,7 @@
 
   <Grid>
     <DockPanel>
-      <Menu DockPanel.Dock="Top" Background="{StaticResource SurfaceBrush}" BorderBrush="#E0E0E0" BorderThickness="0,0,0,1" Padding="4,2">
+      <Menu DockPanel.Dock="Top" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="4,2">
         <MenuItem Header="{x:Static res:Strings.MenuFile}">
           <MenuItem Header="{x:Static res:Strings.MenuNewWorkbook}" Command="{Binding NewWorkbookCommand}" InputGestureText="Ctrl+N" />
           <MenuItem Header="{x:Static res:Strings.MenuOpenWorkbook}" Command="{Binding OpenWorkbookCommand}" InputGestureText="Ctrl+O" />
@@ -114,22 +217,33 @@
           <MenuItem Header="{x:Static res:Strings.MenuCloseWorkbook}" Command="{Binding CloseWorkbookCommand}" />
           <MenuItem Header="{x:Static res:Strings.MenuExit}" Command="{Binding ExitCommand}" InputGestureText="Alt+F4" />
         </MenuItem>
+        <!-- View is always there for Theme; Details needs a workbook (its command says so). -->
+        <MenuItem Header="{x:Static res:Strings.MenuView}">
+          <MenuItem Header="{x:Static res:Strings.MenuDetails}" Command="{Binding ToggleDetailsCommand}" IsCheckable="False"
+                    IsChecked="{Binding IsDetailsOpen, Mode=OneWay}" InputGestureText="F4"
+                    Visibility="{Binding HasWorkbook, Converter={StaticResource BoolToVisibility}}" />
+          <Separator Visibility="{Binding HasWorkbook, Converter={StaticResource BoolToVisibility}}" />
+          <MenuItem Header="{x:Static res:Strings.MenuThemeLight}" Command="{Binding UseLightThemeCommand}" IsCheckable="False"
+                    IsChecked="{Binding IsLightTheme, Mode=OneWay}" />
+          <MenuItem Header="{x:Static res:Strings.MenuThemeDark}" Command="{Binding UseDarkThemeCommand}" IsCheckable="False"
+                    IsChecked="{Binding IsDarkTheme, Mode=OneWay}" />
+        </MenuItem>
       </Menu>
 
       <!-- Status bar: Ready and the sheet's status; on the right the SISO-REF-010 version and the workbook (full path on hover). -->
-      <Border DockPanel.Dock="Bottom" BorderBrush="#E0E0E0" BorderThickness="0,1,0,0" Padding="12,3">
+      <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0" Padding="12,3">
         <DockPanel>
-          <TextBlock DockPanel.Dock="Right" Text="{Binding WorkbookFileName}" ToolTip="{Binding WorkbookPath}" FontSize="12" Foreground="{StaticResource SecondaryTextBrush}" />
-          <TextBlock DockPanel.Dock="Right" Text="{Binding SisoVersionText}" FontSize="12" Foreground="{StaticResource SecondaryTextBrush}" Margin="0,0,16,0" />
+          <TextBlock DockPanel.Dock="Right" Text="{Binding WorkbookFileName}" ToolTip="{Binding WorkbookPath}" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}" />
+          <TextBlock DockPanel.Dock="Right" Text="{Binding SisoVersionText}" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,16,0" />
           <StackPanel Orientation="Horizontal">
-            <TextBlock Text="{x:Static res:Strings.Ready}" FontSize="12" Foreground="{StaticResource SecondaryTextBrush}" Margin="0,0,16,0" />
-            <TextBlock Text="{Binding ActiveSheet.StatusText}" FontSize="12" Foreground="{StaticResource SecondaryTextBrush}" />
+            <TextBlock Text="{x:Static res:Strings.Ready}" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,16,0" />
+            <TextBlock Text="{Binding ActiveSheet.StatusText}" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}" />
           </StackPanel>
         </DockPanel>
       </Border>
 
       <!-- Sheet tabs: systems, +, spacer, SISO Mapping, SISO Entity List. -->
-      <Border DockPanel.Dock="Bottom" Background="{StaticResource GroundBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0"
+      <Border DockPanel.Dock="Bottom" Background="{DynamicResource GroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
               Visibility="{Binding HasWorkbook, Converter={StaticResource BoolToVisibility}}">
         <DockPanel>
           <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding ReferenceTabs}" Focusable="False">
@@ -138,7 +252,7 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="1,0,0,0">
+                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,0,0,0">
                   <Button Style="{StaticResource SheetTab}" Content="{Binding Title}" Command="{Binding SelectCommand}" />
                 </Border>
               </DataTemplate>
@@ -155,7 +269,7 @@
                     <Button.ContextMenu>
                       <ContextMenu>
                         <MenuItem Header="{x:Static res:Strings.TabRename}" Command="{Binding RenameCommand}" />
-                        <MenuItem Header="{x:Static res:Strings.TabDelete}" Command="{Binding DeleteCommand}" Foreground="{StaticResource DangerBrush}" />
+                        <MenuItem Header="{x:Static res:Strings.TabDelete}" Command="{Binding DeleteCommand}" Foreground="{DynamicResource DangerBrush}" />
                         <Separator />
                         <MenuItem Header="{x:Static res:Strings.TabMoveLeft}" Command="{Binding MoveLeftCommand}" />
                         <MenuItem Header="{x:Static res:Strings.TabMoveRight}" Command="{Binding MoveRightCommand}" />
@@ -171,24 +285,21 @@
         </DockPanel>
       </Border>
 
-      <!-- Toolbar: the sheet's commands, then Validate, then the sheet's info text. -->
+      <!-- Toolbar: the sheet's commands, then Validate and Details. -->
       <!-- Its own focus scope, like a ToolBar: clicking a command keeps the sheet's selected cell. -->
-      <Border DockPanel.Dock="Top" BorderBrush="#E0E0E0" BorderThickness="0,0,0,1" Padding="12,8" FocusManager.IsFocusScope="True"
+      <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="12,8" FocusManager.IsFocusScope="True"
               Visibility="{Binding HasWorkbook, Converter={StaticResource BoolToVisibility}}">
-        <!-- Validate and the info line keep their place on the right; the sheet's own commands take the rest (and may wrap). -->
+        <!-- Validate and Details keep their place on the right; the sheet's own commands take the rest (and may wrap). -->
         <DockPanel>
-          <TextBlock DockPanel.Dock="Right" Text="{Binding ActiveSheet.InfoText}" Foreground="{StaticResource SecondaryTextBrush}" FontSize="12" MaxWidth="320"
-                     VerticalAlignment="Center" Margin="14,0,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding ActiveSheet.InfoText}">
-            <TextBlock.Style>
-              <Style TargetType="TextBlock">
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding ActiveSheet.InfoText}" Value="">
-                    <Setter Property="Visibility" Value="Collapsed" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </TextBlock.Style>
-          </TextBlock>
+          <!-- Validate, then Details (the pane for the selected row's SISO entity type). -->
+          <ToggleButton DockPanel.Dock="Right" Style="{StaticResource FilterChip}" VerticalAlignment="Center" Margin="6,0,0,0" MinHeight="32"
+                        IsChecked="{Binding IsDetailsOpen, Mode=OneWay}" Command="{Binding ToggleDetailsCommand}"
+                        ToolTip="{x:Static res:Strings.DetailsButtonTip}" AutomationProperties.Name="{x:Static res:Strings.DetailsButton}">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="&#xE90D;" FontFamily="{StaticResource IconFont}" FontSize="14" VerticalAlignment="Center" Margin="0,0,6,0" />
+              <TextBlock Text="{x:Static res:Strings.DetailsButton}" VerticalAlignment="Center" />
+            </StackPanel>
+          </ToggleButton>
           <ToggleButton DockPanel.Dock="Right" Style="{StaticResource PrimaryToggle}" Content="{x:Static res:Strings.Validate}" VerticalAlignment="Center"
                         IsChecked="{Binding IsProblemsOpen, Mode=OneWay}" Command="{Binding ToggleProblemsCommand}" />
           <Border DockPanel.Dock="Right" Style="{StaticResource ToolbarSeparator}" />
@@ -197,13 +308,13 @@
       </Border>
 
       <!-- Formula bar: name box, fx, read-only value. -->
-      <Border DockPanel.Dock="Top" BorderBrush="#E0E0E0" BorderThickness="0,0,0,1"
+      <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1"
               Visibility="{Binding HasWorkbook, Converter={StaticResource BoolToVisibility}}">
         <DockPanel Height="28">
-          <TextBox DockPanel.Dock="Left" Width="300" IsReadOnly="True" Height="28" BorderThickness="0,0,1,0" BorderBrush="#E0E0E0"
+          <TextBox DockPanel.Dock="Left" Width="300" IsReadOnly="True" Height="28" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource DividerBrush}"
                    Text="{Binding ActiveSheet.NameBox, Mode=OneWay}" AutomationProperties.Name="Selected Cell" />
-          <TextBlock DockPanel.Dock="Left" Text="fx" FontStyle="Italic" Foreground="{StaticResource SecondaryTextBrush}" VerticalAlignment="Center" Padding="10,0" />
-          <TextBox IsReadOnly="True" Height="28" BorderThickness="1,0,0,0" BorderBrush="#E0E0E0" Typography.NumeralAlignment="Tabular"
+          <TextBlock DockPanel.Dock="Left" Text="fx" FontStyle="Italic" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" Padding="10,0" />
+          <TextBox IsReadOnly="True" Height="28" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource DividerBrush}" Typography.NumeralAlignment="Tabular"
                    Text="{Binding ActiveSheet.CellValue, Mode=OneWay}" AutomationProperties.Name="Cell Value" />
         </DockPanel>
       </Border>
@@ -212,11 +323,17 @@
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
-        <ContentControl Content="{Binding ActiveSheet}" Focusable="False" />
+        <ContentControl x:Name="SheetHost" Content="{Binding ActiveSheet}" Focusable="False" />
+
+        <!-- Details pane: slides in from the right and back out (MainWindow.xaml.cs); the sheet narrows and widens with it. -->
+        <Border x:Name="DetailsHost" Grid.Column="1" Width="0" ClipToBounds="True" Visibility="Collapsed">
+          <views:SisoTypeDetailsPane x:Name="DetailsPane" Width="{x:Static local:MainWindow.DetailsWidth}" HorizontalAlignment="Left" DataContext="{Binding Details}" />
+        </Border>
 
         <!-- Problems panel -->
-        <Border Grid.Column="1" Width="340" Background="#FAFAFA" BorderBrush="#E0E0E0" BorderThickness="1,0,0,0" Padding="14"
+        <Border Grid.Column="2" Width="340" Background="{DynamicResource SubtleBrush}" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1,0,0,0" Padding="14"
                 Visibility="{Binding IsProblemsOpen, Converter={StaticResource BoolToVisibility}}">
           <DockPanel>
             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
@@ -224,30 +341,30 @@
               <TextBlock Text="{Binding ProblemsTitle}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
             </DockPanel>
             <TextBlock DockPanel.Dock="Top" Text="{x:Static res:Strings.ProblemsHelp}" Style="{StaticResource Hint}" Margin="0,0,0,10" />
-            <Border DockPanel.Dock="Top" Background="{StaticResource OkBackgroundBrush}" BorderBrush="#9FD89F" BorderThickness="1" CornerRadius="6" Padding="10"
+            <Border DockPanel.Dock="Top" Background="{DynamicResource OkBackgroundBrush}" BorderBrush="{DynamicResource OkBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="10"
                     Visibility="{Binding HasNoProblems, Converter={StaticResource BoolToVisibility}}">
-              <TextBlock Text="{x:Static res:Strings.ProblemsNone}" Foreground="{StaticResource OkTextBrush}" />
+              <TextBlock Text="{x:Static res:Strings.ProblemsNone}" Foreground="{DynamicResource OkTextBrush}" />
             </Border>
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <ItemsControl ItemsSource="{Binding Problems}" Focusable="False">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
-                    <Button Command="{Binding GoCommand}" HorizontalContentAlignment="Stretch" Padding="0" Margin="0,0,0,4" Background="White">
+                    <Button Command="{Binding GoCommand}" HorizontalContentAlignment="Stretch" Padding="0" Margin="0,0,0,4" Background="{DynamicResource SurfaceBrush}">
                       <DockPanel>
-                        <Border x:Name="Bar" DockPanel.Dock="Left" Width="3" Background="{StaticResource AmberBarBrush}" />
+                        <Border x:Name="Bar" DockPanel.Dock="Left" Width="3" Background="{DynamicResource AmberBarBrush}" />
                         <StackPanel Margin="10,6">
                           <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{Binding Problem.SheetName}" FontSize="12" Foreground="{StaticResource SecondaryTextBrush}" Margin="0,0,8,0" />
-                            <TextBlock Text="{Binding Problem.Cell}" FontSize="12" Foreground="{StaticResource SecondaryTextBrush}" />
+                            <TextBlock Text="{Binding Problem.SheetName}" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,8,0" />
+                            <TextBlock Text="{Binding Problem.Cell}" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}" />
                           </StackPanel>
                           <TextBlock Text="{Binding Problem.Text}" FontWeight="SemiBold" />
-                          <TextBlock Text="{Binding Problem.Subject}" FontSize="12" Foreground="{StaticResource SecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Text="{Binding Problem.Subject}" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                       </DockPanel>
                     </Button>
                     <DataTemplate.Triggers>
                       <DataTrigger Binding="{Binding IsError}" Value="True">
-                        <Setter TargetName="Bar" Property="Background" Value="{StaticResource ErrorTextBrush}" />
+                        <Setter TargetName="Bar" Property="Background" Value="{DynamicResource ErrorTextBrush}" />
                       </DataTrigger>
                     </DataTemplate.Triggers>
                   </DataTemplate>
@@ -261,7 +378,7 @@
 
     <views:StartView Visibility="{Binding IsStartVisible, Converter={StaticResource BoolToVisibility}}" Margin="0,24,0,0" />
 
-    <Border Background="#99FFFFFF" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
+    <Border Background="{DynamicResource OverlayBrush}" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
       <TextBlock Text="{Binding BusyText}" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center" />
     </Border>
   </Grid>

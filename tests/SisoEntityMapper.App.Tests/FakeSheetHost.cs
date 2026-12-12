@@ -29,5 +29,13 @@ internal sealed class FakeSheetHost(Workbook workbook) : ISheetHost
         return true;
     }
 
+    public IReadOnlyList<string>? RememberedExportColumns { get; set; }
+
+    public void RememberExportColumns(IReadOnlyList<string>? headers) => RememberedExportColumns = headers;
+
+    public (long SystemId, long EntityId)? RevealedEntity { get; private set; }
+
+    public void RevealEntity(long systemId, long entityId) => RevealedEntity = (systemId, entityId);
+
     public Task<T> RunBusyAsync<T>(string text, Func<T> work) => Task.FromResult(work());
 }

@@ -4,8 +4,9 @@ public enum CheckKind
 {
     Ok,
     OkCustom,
-    FallbackTarget,
-    NoSisoType,
+
+    /// <summary>No SISO type: the entity is not mapped (allowed: an entity is mapped or not).</summary>
+    NotMapped,
+
     NotInList,
-    Collision,
 }

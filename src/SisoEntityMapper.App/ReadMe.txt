@@ -21,7 +21,8 @@ Your data
 ---------
 - Each workbook is one file (.db) where you saved it. Copy that file to back it up or share it.
 - A password, if you set one, is never stored. A lost password cannot be recovered.
-- The program remembers only the last workbook you opened, in
+- The program remembers the last workbook you opened, whether the Details pane was open, and
+  the export columns when you tick "Remember These Columns", in
   %LOCALAPPDATA%\SisoEntityMapper\settings.json.
 
 Removing it

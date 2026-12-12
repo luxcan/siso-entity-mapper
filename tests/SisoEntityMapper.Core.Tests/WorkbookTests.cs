@@ -28,14 +28,17 @@ public class WorkbookTests
     }
 
     [Fact]
-    public void SetEntityType_RejectsTextThatIsNotSevenNumericParts()
+    public void SetEntityType_FillsMissingPartsWithZero_AndRejectsTextThatCannotBeOne()
     {
         var sample = new SampleWorkbook();
+        long systemId = sample.System("System B").Id;
         NativeEntity entity = sample.Entity("System B", "Helo_Attack_B");
 
-        Assert.Throws<DomainRuleException>(() =>
-            sample.Workbook.SetEntityType(sample.System("System B").Id, entity.Id, "20:120:007"));
+        Assert.Throws<DomainRuleException>(() => sample.Workbook.SetEntityType(systemId, entity.Id, "20::007"));
         Assert.Equal("20:120:007:001:000:000:000", entity.EntityType.Value);
+
+        sample.Workbook.SetEntityType(systemId, entity.Id, "20:120:007");
+        Assert.Equal("20:120:007:0:0:0:0", entity.EntityType.Value);
     }
 
     [Fact]
@@ -171,22 +174,20 @@ public class WorkbookTests
     }
 
     [Fact]
-    public void RemoveEntity_ClearsRuleTargetsAndOverridesThatPointAtIt()
+    public void RemoveEntity_TakesItOutOfWhoMapsToTheType()
     {
         var sample = new SampleWorkbook();
         long systemB = sample.System("System B").Id;
-        NativeEntity chosen = sample.Entity("System B", "Fighter_Gen4_A");
-        NativeEntity generic = sample.Entity("System B", "Generic_Fighter");
 
-        sample.Workbook.RemoveEntity(systemB, chosen.Id);
-        sample.Workbook.RemoveEntity(systemB, generic.Id);
+        sample.Workbook.RemoveEntity(systemB, sample.Entity("System B", "Fighter_Gen4_A").Id);
 
-        Assert.False(sample.Workbook.TryGetOverride(Code("1:2:222:1:3:0:0"), systemB, out _));
-        Assert.False(sample.Workbook.FallbackRules[0].EntityBySystem.ContainsKey(systemB));
+        Assert.Equal(
+            ["Fighter_RedA", "Fighter_Gen4_A_Late", "AIR_FTR_01", "mdl_fighter_a"],
+            sample.Workbook.EntitiesMappedTo(Code("1:2:222:1:3:0:0")).Select(u => u.Entity.Name));
     }
 
     [Fact]
-    public void RemoveSystem_CascadesRuleTargetsAndOverrides()
+    public void RemoveSystem_TakesItsEntitiesWithIt()
     {
         var sample = new SampleWorkbook();
         long systemB = sample.System("System B").Id;
@@ -194,26 +195,7 @@ public class WorkbookTests
         sample.Workbook.RemoveSystem(systemB);
 
         Assert.DoesNotContain(sample.Workbook.Systems, s => s.Id == systemB);
-        Assert.DoesNotContain(sample.Workbook.Overrides, o => o.SystemId == systemB);
-        Assert.All(sample.Workbook.FallbackRules, r => Assert.False(r.EntityBySystem.ContainsKey(systemB)));
-    }
-
-    [Fact]
-    public void SetOverride_RejectsAnEntityOfAnotherSystem()
-    {
-        var sample = new SampleWorkbook();
-
-        Assert.Throws<DomainRuleException>(() => sample.Workbook.SetOverride(
-            Code("1:2:222:1:3:0:0"), sample.System("System B").Id, sample.Entity("System A", "Fighter_RedA").Id));
-    }
-
-    [Fact]
-    public void AddFallbackRule_RejectsDuplicatePattern()
-    {
-        var sample = new SampleWorkbook();
-        Assert.True(SisoPattern.TryParse("1:1:*:*:*:*:*", out SisoPattern? samePattern));
-
-        Assert.Throws<DomainRuleException>(() => sample.Workbook.AddFallbackRule(samePattern!));
+        Assert.DoesNotContain(sample.Workbook.EntitiesMappedTo(Code("1:2:222:1:3:0:0")), u => u.System.Id == systemB);
     }
 
     [Fact]

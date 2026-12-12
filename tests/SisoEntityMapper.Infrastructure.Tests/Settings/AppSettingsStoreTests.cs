@@ -43,6 +43,31 @@ public sealed class AppSettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public void DetailsPane_IsRemembered_AlongsideTheLastWorkbook()
+    {
+        string workbook = Workbook("a.db");
+        _store.RecordOpened(workbook);
+
+        _store.RecordDetailsOpen(true);
+        _store.RecordOpened(workbook);
+
+        Assert.Equal(new AppSettings(workbook, IsDetailsOpen: true), _store.Load());
+    }
+
+    [Fact]
+    public void ExportColumns_AreRememberedAndForgotten_WithoutTouchingTheRest()
+    {
+        _store.RecordDetailsOpen(true);
+
+        _store.RecordExportColumns(["Entity Name", "SISO Entity Type"]);
+        Assert.Equal(["Entity Name", "SISO Entity Type"], _store.Load().ExportColumns);
+        Assert.True(_store.Load().IsDetailsOpen);
+
+        _store.RecordExportColumns(null);
+        Assert.Null(_store.Load().ExportColumns);
+    }
+
+    [Fact]
     public void LastPath_IsTheMostRecentlyOpened()
     {
         _store.RecordOpened(Workbook("a.db"));

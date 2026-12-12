@@ -17,6 +17,14 @@ public partial class App : Application
             Path.Combine(AppContext.BaseDirectory, "Data", "SISO-REF-010.xml"),
             AppContext.BaseDirectory);
         Exit += (_, _) => shell.Dispose();
+        ThemeResources.Apply(shell.IsDarkTheme);
+        shell.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(MainViewModel.IsDarkTheme))
+            {
+                ThemeResources.Apply(shell.IsDarkTheme);
+            }
+        };
         var window = new MainWindow { DataContext = shell };
         MainWindow = window;
         window.Show();

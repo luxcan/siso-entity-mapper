@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.IO;
 using System.Windows;
-using System.Windows.Media;
+using System.Windows.Controls;
 using SisoEntityMapper.App.Resources;
 using SisoEntityMapper.App.Services;
 using SisoEntityMapper.Infrastructure.Storage;
@@ -55,9 +55,9 @@ public partial class NewPasswordDialog : Window
         bool longEnough = PasswordPolicy.IsAcceptable(NewInput.Password);
         bool matches = NewInput.Password == ConfirmInput.Password;
         LengthHint.Text = string.Format(CultureInfo.CurrentCulture, Strings.AtLeastCharacters, PasswordPolicy.MinimumLength);
-        LengthHint.Foreground = longEnough ? (Brush)FindResource("OkTextBrush") : (Brush)FindResource("SecondaryTextBrush");
+        LengthHint.SetResourceReference(TextBlock.ForegroundProperty, longEnough ? "OkTextBrush" : "SecondaryTextBrush");
         MatchHint.Text = ConfirmInput.Password.Length == 0 ? string.Empty : matches ? Strings.PasswordsMatch : Strings.PasswordsDoNotMatch;
-        MatchHint.Foreground = matches ? (Brush)FindResource("OkTextBrush") : (Brush)FindResource("ErrorTextBrush");
+        MatchHint.SetResourceReference(TextBlock.ForegroundProperty, matches ? "OkTextBrush" : "ErrorTextBrush");
         ConfirmButton.IsEnabled = !Protect || (longEnough && matches && (!_prompt.AskCurrentPassword || CurrentInput.Password.Length > 0));
     }
 

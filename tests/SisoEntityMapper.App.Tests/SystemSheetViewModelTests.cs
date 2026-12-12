@@ -22,16 +22,16 @@ public sealed class SystemSheetViewModelTests : IDisposable
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 
     [Fact]
-    public void TagCounts_AreForTheWholeSystem_AndFallbackTargetsAreNeverNotTagged()
+    public void TagCounts_AreForTheWholeSystem_AndNotMappedIsNotTagged()
     {
-        Assert.Equal(("All (9)", "Tagged (5)", "Not Tagged (2)"), (_sheet.AllLabel, _sheet.TaggedLabel, _sheet.NotTaggedLabel));
+        Assert.Equal(("All (9)", "Tagged (5)", "Not Tagged (4)"), (_sheet.AllLabel, _sheet.TaggedLabel, _sheet.NotTaggedLabel));
         Assert.Equal("9 Of 9 Entities Shown · 3 Custom Columns", _sheet.StatusText);
 
         _sheet.SetFilterCommand.Execute(TagFilter.NotTagged);
 
-        Assert.Equal(["UAV_Recon_B", "Truck_Cargo_B"], Shown().Select(r => r.Name));
-        Assert.Equal("2 Of 9 Entities Shown · 3 Custom Columns", _sheet.StatusText);
-        Assert.Equal("Not Tagged (2)", _sheet.NotTaggedLabel);
+        Assert.Equal(["UAV_Recon_B", "Truck_Cargo_B", "Generic_Fighter", "Generic_Land"], Shown().Select(r => r.Name));
+        Assert.Equal("4 Of 9 Entities Shown · 3 Custom Columns", _sheet.StatusText);
+        Assert.Equal("Not Mapped", Row("Generic_Land").CheckText);
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public sealed class SystemSheetViewModelTests : IDisposable
         uav.SisoText = "1:2:222:50:1:0:0";
 
         Assert.Contains(uav, Shown());
-        Assert.Equal("Not Tagged (1)", _sheet.NotTaggedLabel);
+        Assert.Equal("Not Tagged (3)", _sheet.NotTaggedLabel);
 
         _sheet.OnCurrentCellChanged(Row("Truck_Cargo_B"), 0);
 
@@ -65,10 +65,10 @@ public sealed class SystemSheetViewModelTests : IDisposable
     }
 
     [Fact]
-    public void SystemAndMappingSheets_OfferTheAddRow()
+    public void TheSystemSheetOffersTheAddRow_TheReadOnlyMappingSheetDoesNot()
     {
         Assert.True(_sheet.RowsView.CanAddNew);
-        Assert.True(new SisoMappingSheetViewModel(_host).RowsView.CanAddNew);
+        Assert.False(new SisoMappingSheetViewModel(_host).RowsView.CanAddNew);
     }
 
     [Fact]
@@ -81,8 +81,8 @@ public sealed class SystemSheetViewModelTests : IDisposable
         Assert.Equal(("UAV, Reconnaissance", "OK", CheckKind.Ok), (uav.SisoName, uav.CheckText, uav.CheckKind));
         Assert.Equal(1, _host.Commits);
 
-        uav.SisoText = "1:2:222:21:1:0:0";
-        Assert.Equal("Collision (Row 6)", uav.CheckText);
+        uav.SisoText = "1:2:222:21:1:0:0"; // shared with Helo_Utility_B: fine
+        Assert.Equal("OK", uav.CheckText);
 
         uav.SisoText = "9:9:9:9:9:9:9";
         Assert.Equal(("Not In SISO Entity List", string.Empty), (uav.CheckText, uav.SisoName));
@@ -106,6 +106,23 @@ public sealed class SystemSheetViewModelTests : IDisposable
         popup.MoveHighlight(1);
         popup.MoveHighlight(-5);
         Assert.Equal(0, popup.HighlightIndex);
+    }
+
+    [Fact]
+    public void ASisoNameWithLevels_ShowsTheOwnNameFirst_InTheCellAndTheSuggestions()
+    {
+        _sample.Workbook.AddCustomEntry(SisoEntityType.Parse("1:2:222:1:3:0:202"), "Fighter › Type 1 › Trainer");
+        EntityRowViewModel uav = Row("UAV_Recon_B");
+
+        uav.SisoText = "1:2:222:1:3:0:202";
+
+        Assert.Equal(("Trainer", "Fighter, Type 1 › Trainer"), (uav.SisoName, uav.SisoFullName));
+        Assert.Equal("Fighter, Type 1 › Trainer", _sheet.CellText(uav, _sheet.SisoNameColumn)); // copy keeps the whole name
+
+        SisoAutocompleteViewModel popup = _sheet.CreateAutocomplete();
+        popup.Update("trainer");
+        SuggestionItemViewModel item = Assert.Single(popup.Items, i => i.Code == "1:2:222:1:3:0:202");
+        Assert.Equal(("Trainer", "Fighter, Type 1"), (item.OwnName, item.ParentName));
     }
 
     [Fact]
@@ -209,7 +226,7 @@ public sealed class SystemSheetViewModelTests : IDisposable
         _sheet.OnRowEditEnded();
 
         Assert.Equal(11, pending.SheetRow);
-        Assert.Equal("No SISO Type", pending.CheckText);
+        Assert.Equal("Not Mapped", pending.CheckText);
         Assert.Equal("20:150:007:002:000:000:000", _sample.Entity("System B", "UAV_Strike_B").EntityType.Value);
     }
 
@@ -224,7 +241,7 @@ public sealed class SystemSheetViewModelTests : IDisposable
     }
 
     [Fact]
-    public void DeleteRows_NamesTheOverrideAndRules_AndCancelKeepsTheRow()
+    public void DeleteRows_AsksInRed_AndCancelKeepsTheRow()
     {
         _host.FakeDialogs.Confirmations.Enqueue(false);
 
@@ -232,7 +249,7 @@ public sealed class SystemSheetViewModelTests : IDisposable
 
         (string title, string message, bool isDanger) = Assert.Single(_host.FakeDialogs.ConfirmRequests);
         Assert.Equal("Delete “Generic_Fighter”?", title);
-        Assert.Contains("Generic_Fighter Is Chosen In 0 Overrides And Is The Target Of 1 Fallback Rules", message, StringComparison.Ordinal);
+        Assert.Contains("Generic_Fighter", message, StringComparison.Ordinal);
         Assert.True(isDanger);
         Assert.Equal(9, _sheet.Rows.Count);
     }
@@ -256,36 +273,83 @@ public sealed class SystemSheetViewModelTests : IDisposable
 
         _sheet.ClearCells([(fighter, 0), (fighter, 1), (fighter, _sheet.SisoTypeColumn)]);
 
-        Assert.Equal(("Fighter_Gen4_A", string.Empty, "No SISO Type"), (fighter.Name, fighter.EntityType, fighter.CheckText));
+        Assert.Equal(("Fighter_Gen4_A", string.Empty, "Not Mapped"), (fighter.Name, fighter.EntityType, fighter.CheckText));
     }
 
-    [Fact]
-    public void ToggleFallbackTarget_MarksAndUnmarks()
+    [Theory]
+    [InlineData("System B.csv", false)]
+    [InlineData("System B.xlsx", true)]
+    public void Export_ThenImportIntoAnotherSystem_CopiesTheEntities(string fileName, bool excel)
     {
-        EntityRowViewModel truck = Row("Truck_Cargo_B");
-        Assert.Equal("Mark As Fallback Target", truck.FallbackTargetMenuText);
-
-        truck.ToggleFallbackTargetCommand.Execute(null);
-
-        Assert.Equal(("Fallback Target", "Unmark Fallback Target"), (truck.CheckText, truck.FallbackTargetMenuText));
-        Assert.Equal("Not Tagged (1)", _sheet.NotTaggedLabel);
-    }
-
-    [Fact]
-    public void ExportCsv_ThenImportIntoAnotherSystem_CopiesTheEntities()
-    {
-        string file = Path.Combine(_folder, "System B.csv");
+        string file = Path.Combine(_folder, fileName);
+        _host.FakeDialogs.Export = export =>
+        {
+            export.IsExcel = excel;
+            return true;
+        };
         _host.FakeDialogs.FilesToSave.Enqueue(file);
-        _sheet.ExportCsvCommand.Execute(null);
+        _sheet.ExportCommand.Execute(null);
 
         SimulationSystem copy = _sample.Workbook.AddSystem("System E");
         var target = new SystemSheetViewModel(_host, copy);
         _host.FakeDialogs.FilesToOpen.Enqueue(file);
-        target.ImportCsvCommand.Execute(null);
+        target.ImportCommand.Execute(null);
 
         Assert.Equal(9, target.Rows.Count);
-        Assert.Equal("Imported 9 Entities.", _host.FakeDialogs.Messages.Last().Message);
+        Assert.Equal("Imported 9 entities.", _host.FakeDialogs.Messages.Last().Message);
         Assert.Equal("5", target.Rows[0][_sample.Rcs.Id]);
+    }
+
+    [Fact]
+    public void Export_OnlyTheRowsTheFiltersShow_AndRemembersTheColumns()
+    {
+        string file = Path.Combine(_folder, "shown.csv");
+        _sheet.SetFilterCommand.Execute(TagFilter.NotTagged);
+        _host.FakeDialogs.Export = export =>
+        {
+            Assert.True(export.IsFiltered);
+            export.ChooseForReimportCommand.Execute(null);
+            export.OnlyShownRows = true;
+            export.RememberColumns = true;
+            return true;
+        };
+        _host.FakeDialogs.FilesToSave.Enqueue(file);
+
+        _sheet.ExportCommand.Execute(null);
+
+        string[] lines = File.ReadAllText(file).TrimStart('\uFEFF').Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal("Entity Name,Entity Type,RCS (dBsm),IR (W/sr),ABC,SISO Entity Type", lines[0]);
+        Assert.Equal(5, lines.Length);
+        Assert.Equal(["Entity Name", "Entity Type", "RCS (dBsm)", "IR (W/sr)", "ABC", "SISO Entity Type"], _host.RememberedExportColumns);
+    }
+
+    [Fact]
+    public void Export_Cancelled_WritesNothing()
+    {
+        _sheet.ExportCommand.Execute(null);
+
+        Assert.Empty(_host.FakeDialogs.FilesToSave);
+        Assert.Null(_host.RememberedExportColumns);
+    }
+
+    [Fact]
+    public void ExportMapping_WritesTheChosenSystemsFile()
+    {
+        string file = Path.Combine(_folder, "mapping.csv");
+        _host.FakeDialogs.MappingExport = export =>
+        {
+            Assert.Equal("System B", export.SelectedSystem.Name);
+            export.SelectedSystem = export.Systems.Single(s => s.Name == "System D");
+            export.IncludeUnmapped = false;
+            return export.CanExport;
+        };
+        _host.FakeDialogs.FilesToSave.Enqueue(file);
+
+        _sheet.ExportMappingCommand.Execute(null);
+
+        string[] lines = File.ReadAllText(file).TrimStart('\uFEFF').Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(["Entity Name,Entity Type,SISO Entity Type", "mdl_fighter_a,99:001:000:001:000:000:000,1:2:222:1:3:0:0"], lines.Take(2));
+        Assert.Equal(7, lines.Length);
     }
 
     [Fact]
@@ -295,7 +359,7 @@ public sealed class SystemSheetViewModelTests : IDisposable
         File.WriteAllText(file, "Entity Name,Entity Type,SISO Entity Type\r\nFighter_Gen4_A,1:2,1:2:222:1:3:0:0\r\n");
         _host.FakeDialogs.FilesToOpen.Enqueue(file);
 
-        _sheet.ImportCsvCommand.Execute(null);
+        _sheet.ImportCommand.Execute(null);
 
         (string title, string message) = Assert.Single(_host.FakeDialogs.Messages);
         Assert.Equal("Nothing Was Imported", title);
@@ -304,15 +368,15 @@ public sealed class SystemSheetViewModelTests : IDisposable
     }
 
     [Fact]
-    public void ExportCsvTemplate_SavesHeadersAndExplainsTextColumns()
+    public void ExportTemplate_SavesHeadersAndExplainsTextColumns()
     {
         string file = Path.Combine(_folder, "template.csv");
         _host.FakeDialogs.FilesToSave.Enqueue(file);
 
-        _sheet.ExportCsvTemplateCommand.Execute(null);
+        _sheet.ExportTemplateCommand.Execute(null);
 
-        Assert.StartsWith("Entity Name,Entity Type,RCS (dBsm)", File.ReadAllText(file).TrimStart('﻿'), StringComparison.Ordinal);
-        Assert.Contains("Format The Entity Type And SISO Entity Type Columns As Text", Assert.Single(_host.FakeDialogs.Messages).Message, StringComparison.Ordinal);
+        Assert.Equal("Entity Name,Entity Type,RCS (dBsm),IR (W/sr),ABC,SISO Entity Type\r\n", File.ReadAllText(file).TrimStart('\uFEFF'));
+        Assert.Contains("format the Entity Type and SISO Entity Type columns as text", Assert.Single(_host.FakeDialogs.Messages).Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -322,6 +386,90 @@ public sealed class SystemSheetViewModelTests : IDisposable
 
         Assert.Equal(("Row 5 · SISO Name", "Attack Helicopter"), (_sheet.NameBox, _sheet.CellValue));
     }
+
+    [Theory]
+    [InlineData(1, "1:", null)] // completed with 0: 1:0:0:0:0:0:0
+    [InlineData(1, "1::3", "Part 2 is empty. Type a number, or 0.")]
+    [InlineData(1, "1:2:3:4:5:6:7:8", "An entity type has at most 7 parts, separated by ':', e.g. 20:110:007:003:000:000:000.")]
+    [InlineData(1, "20:110:007:003:000:000:x", "Part 7 must be a number, e.g. 20:110:007:003:000:000:000.")]
+    [InlineData(1, "20:110:007:003:000:000:001", null)]
+    [InlineData(1, "", null)]
+    [InlineData(0, " ", "Entity Name Is Required.")]
+    [InlineData(0, "fighter_gen4_a_late", "System B Already Has An Entity Named \"fighter_gen4_a_late\".")]
+    [InlineData(0, "Fighter_Gen4_A", null)]
+    [InlineData(2, "big", "RCS Needs A Number.")]
+    [InlineData(2, "12", null)]
+    public void TypedCellText_IsCheckedOnTheCellBeforeItCommits(int column, string text, string? problem)
+    {
+        Assert.Equal(problem, Row("Fighter_Gen4_A").CheckCellText(column, text)?.Reason);
+    }
+
+    [Fact]
+    public void OnTheAddRow_TheNameComesFirst_AndABlankNameIsFine()
+    {
+        EntityRowViewModel pending = _sheet.CreatePendingRow();
+
+        Assert.Null(pending.CheckCellText(0, string.Empty));
+        Assert.Equal(Resources.Strings.TypeNameFirst, pending.CheckCellText(1, "1:2")?.Reason);
+        Assert.Null(pending.CheckCellText(1, string.Empty));
+    }
+
+    [Fact]
+    public void Search_FindsNamesOwnTypesAndSisoTypes()
+    {
+        _sheet.SearchText = "helo";
+        Assert.Equal(["Helo_Attack_B", "Helo_Utility_B"], ShownNames());
+
+        _sheet.SearchText = "1:2:225";
+        Assert.Equal(["Fighter_Gen4_C"], ShownNames());
+
+        _sheet.SearchText = "20:150";
+        Assert.Equal(["UAV_Recon_B"], ShownNames());
+        Assert.True(_sheet.IsFiltered);
+    }
+
+    [Fact]
+    public void TheCodeFilter_UsesEachEntitysSisoType_AndChipsAndClearAllWork()
+    {
+        _sheet.CodeFilter.KindFilter = 1;
+        _sheet.CodeFilter.DomainFilter = 2;
+        _sheet.CodeFilter.CountryFilter = 225;
+
+        Assert.Equal(["Fighter_Gen4_C"], ShownNames());
+        Assert.Equal(["Kind: 1", "Domain: 2", "Country: 225"], _sheet.ActiveFilters.Select(c => c.Text));
+        Assert.Equal("1 Of 9", _sheet.ShownCountText);
+
+        _sheet.SetFilterCommand.Execute(TagFilter.Tagged);
+        Assert.Contains("SISO Tag: Tagged", _sheet.ActiveFilters.Select(c => c.Text));
+
+        _sheet.ClearAllFiltersCommand.Execute(null);
+
+        Assert.Equal((TagFilter.All, SisoCodeFilterViewModel.AnyValue, false), (_sheet.Filter, _sheet.CodeFilter.KindFilter, _sheet.IsFiltered));
+        Assert.Equal(9, ShownNames().Count);
+    }
+
+    [Fact]
+    public void SisoStatus_ShowsWhatSisoHasDeprecated_AndFilters()
+    {
+        _sample.Workbook.SetSisoFieldNames(new SisoFieldNames(
+            new Dictionary<int, string>(), [], new Dictionary<int, string> { [225] = "United States of America (USA)" }, deprecatedCountries: new HashSet<int> { 225 }));
+        _sheet.RefreshStatuses();
+
+        Assert.Equal(("Country Deprecated", true), (Row("Fighter_Gen4_C").StatusText, Row("Fighter_Gen4_C").IsNotCurrent));
+        Assert.Equal("Country 225 (United States of America (USA)) is deprecated in SISO-REF-010.", Row("Fighter_Gen4_C").StatusTip);
+        Assert.Equal("Current", Row("Fighter_Gen4_A").StatusText);
+        Assert.Equal(string.Empty, Row("UAV_Recon_B").StatusText); // no SISO type
+        Assert.Equal("Country Deprecated", _sheet.CellText(Row("Fighter_Gen4_C"), _sheet.SisoStatusColumn));
+        Assert.Equal(("SISO Status", "Check"), (_sheet.ColumnName(_sheet.SisoStatusColumn), _sheet.ColumnName(_sheet.CheckColumn)));
+        Assert.Equal(("Current (4)", "Deprecated (1)"), (_sheet.CurrentLabel, _sheet.DeprecatedLabel));
+
+        _sheet.SetStatusCommand.Execute(StatusFilter.Deprecated);
+
+        Assert.Equal(["Fighter_Gen4_C"], ShownNames());
+        Assert.Contains("SISO Status: Deprecated", _sheet.ActiveFilters.Select(c => c.Text));
+    }
+
+    private List<string> ShownNames() => Shown().Where(r => !r.IsPending).Select(r => r.Name).ToList();
 
     private EntityRowViewModel Row(string name) => _sheet.Rows.Single(r => r.Name == name);
 

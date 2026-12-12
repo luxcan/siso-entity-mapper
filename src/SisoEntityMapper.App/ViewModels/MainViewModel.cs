@@ -18,15 +18,19 @@ namespace SisoEntityMapper.App.ViewModels;
 /// The shell: start screen, opening and creating workbooks, passwords, sheet tabs, formula bar source,
 /// status bar and the Problems panel. Passwords only pass through dialog callbacks; none is stored here.
 /// </summary>
-public sealed partial class MainViewModel : ObservableObject, IDisposable, ISheetHost
+public sealed partial class MainViewModel : ObservableObject, IDisposable, ISheetHost, ISisoTypeNavigator
 {
     private static readonly TimeSpan s_problemsDelay = TimeSpan.FromMilliseconds(300);
+
+    /// <summary>The details pane waits this long after the selection moves, so holding an arrow key stays smooth.</summary>
+    private static readonly TimeSpan s_detailsDelay = TimeSpan.FromMilliseconds(80);
 
     private readonly IDialogService _dialogs;
     private readonly AppSettingsStore _settings;
     private readonly string _bundledSisoPath;
     private readonly string _defaultFolder;
     private CancellationTokenSource? _problemsRefresh;
+    private CancellationTokenSource? _detailsRefresh;
 
     /// <param name="dialogs">Every dialog the shell shows.</param>
     /// <param name="settings">Where the last opened workbook is remembered.</param>
@@ -40,7 +44,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
         _settings = settings;
         _bundledSisoPath = bundledSisoPath;
         _defaultFolder = defaultFolder;
+        Details = new SisoTypeDetailsViewModel(this);
+        AppSettings saved = settings.Load();
+        IsDetailsOpen = saved.IsDetailsOpen;
+        IsDarkTheme = saved.IsDarkTheme;
     }
+
+    /// <summary>The details pane: the SISO entity type of the selected row.</summary>
+    public SisoTypeDetailsViewModel Details { get; }
 
     public ObservableCollection<SheetTabViewModel> SystemTabs { get; } = [];
 
@@ -50,7 +61,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasWorkbook), nameof(IsStartVisible), nameof(WorkbookPath), nameof(WorkbookFileName), nameof(SisoVersionText), nameof(IsPasswordProtected), nameof(IsUnprotected))]
-    [NotifyCanExecuteChangedFor(nameof(CloseWorkbookCommand), nameof(ImportSisoXmlCommand), nameof(AddSystemCommand), nameof(ToggleProblemsCommand), nameof(ChangePasswordCommand), nameof(AddPasswordCommand), nameof(RemovePasswordCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CloseWorkbookCommand), nameof(ImportSisoXmlCommand), nameof(AddSystemCommand), nameof(ToggleProblemsCommand), nameof(ToggleDetailsCommand), nameof(ChangePasswordCommand), nameof(AddPasswordCommand), nameof(RemovePasswordCommand))]
     public partial WorkbookSession? Session { get; private set; }
 
     [ObservableProperty]
@@ -65,6 +76,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
 
     [ObservableProperty]
     public partial bool IsProblemsOpen { get; set; }
+
+    /// <summary>The details pane is open (Details button, View › Details, F4).</summary>
+    [ObservableProperty]
+    public partial bool IsDetailsOpen { get; set; }
 
     [ObservableProperty]
     public partial string ProblemsTitle { get; private set; } = string.Format(CultureInfo.CurrentCulture, Strings.ProblemsTitle, 0);
@@ -101,7 +116,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
         if (!File.Exists(last))
         {
             _dialogs.ShowMessage(Strings.LastNotFoundTitle, string.Format(CultureInfo.CurrentCulture, Strings.LastNotFoundMessage, last));
-            _settings.Save(AppSettings.Empty);
+            _settings.Save(_settings.Load() with { LastWorkbookPath = null });
             return;
         }
 
@@ -159,6 +174,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
     {
         _problemsRefresh?.Cancel();
         _problemsRefresh?.Dispose();
+        _detailsRefresh?.Cancel();
+        _detailsRefresh?.Dispose();
         Session?.Dispose();
     }
 
@@ -344,9 +361,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
         }
 
         Workbook workbook = session.Workbook;
-        int rules = workbook.FallbackRules.Count(r => r.EntityBySystem.ContainsKey(systemId));
-        int overrides = workbook.Overrides.Count(o => o.SystemId == systemId);
-        string message = string.Format(CultureInfo.CurrentCulture, Strings.DeleteSystemMessage, system.Name, system.Entities.Count, rules, overrides)
+        string message = string.Format(CultureInfo.CurrentCulture, Strings.DeleteSystemMessage, system.Name, system.Entities.Count)
             + Environment.NewLine + Environment.NewLine + Strings.CannotBeUndone;
         string title = string.Format(CultureInfo.CurrentCulture, Strings.DeleteSystemTitle, system.Name);
         if (!_dialogs.Confirm(title, message, Strings.DeleteSystem, isDanger: true))
@@ -397,6 +412,210 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
         };
     }
 
+    // ---- Details pane ----
+
+    [RelayCommand(CanExecute = nameof(HasWorkbook))]
+    private void ToggleDetails() => IsDetailsOpen = !IsDetailsOpen;
+
+    /// <summary>The dark colour theme (View › Theme); the app applies it at once and it is remembered.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsLightTheme))]
+    public partial bool IsDarkTheme { get; set; }
+
+    public bool IsLightTheme => !IsDarkTheme;
+
+    [RelayCommand]
+    private void UseLightTheme() => IsDarkTheme = false;
+
+    [RelayCommand]
+    private void UseDarkTheme() => IsDarkTheme = true;
+
+    partial void OnIsDarkThemeChanged(bool value)
+    {
+        try
+        {
+            _settings.RecordDarkTheme(value);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Only a preference: the theme still changes now; it just won't be remembered next time.
+        }
+    }
+
+    partial void OnIsDetailsOpenChanged(bool value)
+    {
+        ShowDetails();
+        try
+        {
+            _settings.RecordDetailsOpen(value);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Only a preference: the pane still opens and closes; it just won't be remembered next time.
+        }
+    }
+
+    partial void OnSessionChanged(WorkbookSession? value)
+    {
+        if (value is null)
+        {
+            Details.Show(null, null); // let go of the closed workbook
+        }
+    }
+
+    partial void OnActiveSheetChanged(SheetViewModel? oldValue, SheetViewModel? newValue)
+    {
+        if (oldValue is not null)
+        {
+            oldValue.PropertyChanged -= OnActiveSheetPropertyChanged;
+        }
+
+        if (newValue is not null)
+        {
+            newValue.PropertyChanged += OnActiveSheetPropertyChanged;
+        }
+
+        ShowDetails();
+    }
+
+    private void OnActiveSheetPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SheetViewModel.CurrentSisoType))
+        {
+            ScheduleDetails();
+        }
+    }
+
+    /// <summary>The pane follows the selected row; while it is closed nothing is worked out.</summary>
+    private void ShowDetails()
+    {
+        _detailsRefresh?.Cancel();
+        if (IsDetailsOpen)
+        {
+            Details.Show(Session?.Workbook, ActiveSheet?.CurrentSisoType, ActiveSheet?.CurrentSisoEntry, ActiveSheet?.HasCurrentRow == true);
+        }
+    }
+
+    /// <summary>Shows the selected row's type once the selection has rested for a moment (and after edits are applied).</summary>
+    private void ScheduleDetails()
+    {
+        if (!IsDetailsOpen)
+        {
+            return;
+        }
+
+        _detailsRefresh?.Cancel();
+        _detailsRefresh?.Dispose();
+        _detailsRefresh = new CancellationTokenSource();
+        _ = ShowDetailsAfterDelayAsync(_detailsRefresh.Token);
+    }
+
+    private async Task ShowDetailsAfterDelayAsync(CancellationToken cancellation)
+    {
+        try
+        {
+            await Task.Delay(s_detailsDelay, cancellation);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        ShowDetails();
+    }
+
+    /// <summary>Goes to the entry's row in the SISO Entity List (staying on it, with its search, when it is already open).</summary>
+    public void RevealSisoEntry(SisoEntry entry)
+    {
+        ActiveSheet?.RequestEndEdit();
+        if (ActiveSheet is not SisoListSheetViewModel)
+        {
+            ActivateTab(ReferenceTabs.Single(t => t.Kind == SheetKind.SisoEntityList));
+        }
+
+        ((SisoListSheetViewModel)ActiveSheet!).SelectEntry(entry);
+    }
+
+    /// <summary>Goes to the entity's row on its system's sheet (staying on it when it is already open).</summary>
+    public IReadOnlyList<string>? RememberedExportColumns => _settings.Load().ExportColumns;
+
+    public void RememberExportColumns(IReadOnlyList<string>? headers)
+    {
+        try
+        {
+            _settings.RecordExportColumns(headers);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _dialogs.ShowMessage(Strings.SaveFailedTitle, ex.Message);
+        }
+    }
+
+    public void RevealEntity(long systemId, long entityId)
+    {
+        ActiveSheet?.RequestEndEdit();
+        if (ActiveSheet is not SystemSheetViewModel { SystemId: var current } || current != systemId)
+        {
+            if (SystemTabs.FirstOrDefault(t => t.SystemId == systemId) is not { } tab)
+            {
+                return;
+            }
+
+            ActivateTab(tab);
+        }
+
+        ((SystemSheetViewModel)ActiveSheet!).SelectEntity(entityId);
+    }
+
+    public bool CopyText(string text)
+    {
+        try
+        {
+            System.Windows.Clipboard.SetText(text);
+            return true;
+        }
+        catch (System.Runtime.InteropServices.ExternalException ex)
+        {
+            // Another program holds the clipboard; say so rather than pretend it was copied.
+            _dialogs.ShowMessage(Strings.CopyFailedTitle, ex.Message);
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// A workbook imported before field names were kept has none: they are read from the bundled SISO-REF-010 file
+    /// (Kind, Domain and Country names change rarely) for this session, in the background.
+    /// </summary>
+    private async Task LoadBundledFieldNamesAsync(WorkbookSession session)
+    {
+        if (!session.Workbook.SisoFieldNames.IsEmpty || !File.Exists(_bundledSisoPath))
+        {
+            return;
+        }
+
+        SisoFieldNames names;
+        try
+        {
+            names = await Task.Run(() =>
+            {
+                using FileStream xml = File.OpenRead(_bundledSisoPath);
+                return SisoFieldNamesReader.Read(xml, Path.GetFileName(_bundledSisoPath));
+            });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SisoImportException)
+        {
+            // Not worth an interruption: the pane then shows the numbers without names, as it does for a file without tables.
+            return;
+        }
+
+        if (ReferenceEquals(Session, session) && session.Workbook.SisoFieldNames.IsEmpty)
+        {
+            session.Workbook.SetSisoFieldNames(names);
+            ActiveSheet?.RefreshStatuses();
+            ShowDetails();
+        }
+    }
+
     // ---- Problems panel ----
 
     [RelayCommand(CanExecute = nameof(HasWorkbook))]
@@ -426,6 +645,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
     {
         bool saved = TrySave(() => Session!.SaveChanges());
         ScheduleProblemsRefresh();
+        ScheduleDetails(); // after the sheet has applied the edit to its rows
         return saved;
     }
 
@@ -434,6 +654,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
         bool saved = TrySave(() => Session!.SaveSisoImport());
         OnPropertyChanged(nameof(SisoVersionText));
         ScheduleProblemsRefresh();
+        ScheduleDetails();
         return saved;
     }
 
@@ -490,6 +711,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
             using FileStream xml = File.OpenRead(_bundledSisoPath);
             SisoImportResult import = SisoRef010XmlImporter.Import(xml, Path.GetFileName(_bundledSisoPath));
             session.Workbook.ReplaceImported(import.Entries, import.Version);
+            session.Workbook.SetSisoFieldNames(import.FieldNames);
             session.SaveSisoImport();
             return (result, null);
         }
@@ -514,6 +736,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
 
         RebuildTabs(activateSystemId: FirstSystemId(session.Workbook));
         _ = RefreshProblemsAsync();
+        _ = LoadBundledFieldNamesAsync(session);
     }
 
     private void SaveAndRefresh(long? activateSystemId)

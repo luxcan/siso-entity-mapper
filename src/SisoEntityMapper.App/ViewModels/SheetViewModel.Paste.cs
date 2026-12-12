@@ -2,7 +2,7 @@ using System.Globalization;
 using SisoEntityMapper.App.Resources;
 using SisoEntityMapper.Core;
 using SisoEntityMapper.Core.Sheets;
-using SisoEntityMapper.Infrastructure.Csv;
+using SisoEntityMapper.Infrastructure.Tables;
 
 namespace SisoEntityMapper.App.ViewModels;
 
