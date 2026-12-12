@@ -65,10 +65,9 @@ public sealed class SystemSheetViewModelTests : IDisposable
     }
 
     [Fact]
-    public void EverySheet_OffersTheAddRow()
+    public void SystemAndMappingSheets_OfferTheAddRow()
     {
         Assert.True(_sheet.RowsView.CanAddNew);
-        Assert.True(new SisoListSheetViewModel(_host).RowsView.CanAddNew);
         Assert.True(new SisoMappingSheetViewModel(_host).RowsView.CanAddNew);
     }
 

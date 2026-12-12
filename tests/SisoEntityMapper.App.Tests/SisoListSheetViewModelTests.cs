@@ -24,8 +24,8 @@ public sealed class SisoListSheetViewModelTests
         Assert.Equal(21, _sheet.Rows.Count);
         Assert.Equal("1:2:222:1:3:0:200", _sheet.Rows[fighter + 1].Code);
         Assert.Equal(("Custom", "System A"), (_sheet.Rows[fighter + 1].SourceText, _sheet.Rows[fighter + 1].UsedByText));
-        Assert.Equal("18 Imported · 3 Custom · 10 Used By A System", _sheet.StatusText);
-        Assert.Equal("All Of SISO-REF-010 v30 Plus Your Custom Entities · Custom Codes Use Extra 200–255", _sheet.InfoText);
+        Assert.Equal("18 Imported · 3 Custom · 10 Used By Any System", _sheet.StatusText);
+        Assert.Equal(string.Empty, _sheet.InfoText); // the SISO-REF-010 version is in the status bar
     }
 
     [Fact]
@@ -44,32 +44,47 @@ public sealed class SisoListSheetViewModelTests
     }
 
     [Fact]
-    public void AddRowHint_ShowsOnlyWhenFiltersAllowUnusedCustomRows()
+    public void FilterChip_AsksTheGridToEndItsEditFirst_SoTheFilterAppliesAtOnce()
     {
-        Assert.True(_sheet.CanAddRows);
-
-        _sheet.SetSourceCommand.Execute(SourceFilter.Imported);
-        Assert.False(_sheet.CanAddRows);
-
         _sheet.SetSourceCommand.Execute(SourceFilter.Custom);
-        _sheet.SetUsageCommand.Execute(UsageFilter.Used);
-        Assert.False(_sheet.CanAddRows);
+        _sheet.RowsView.EditItem(Row("1:1:222:28:1:0:200"));
+        _sheet.EndEditRequested += (_, _) => _sheet.RowsView.CommitEdit();
 
-        _sheet.SetUsageCommand.Execute(UsageFilter.NotUsed);
-        Assert.True(_sheet.CanAddRows);
+        _sheet.SetSourceCommand.Execute(SourceFilter.All);
+
+        Assert.Equal(21, Shown().Count);
     }
 
     [Fact]
-    public void UsedCustomCode_IsLocked_ButItsNameStaysEditable_AndImportedRowsAreReadOnly()
+    public void FilterChosenWhileEditingARow_IsAppliedOnceTheEditEnds()
+    {
+        _sheet.SetSourceCommand.Execute(SourceFilter.Custom);
+        _sheet.RowsView.EditItem(Row("1:1:222:28:1:0:200"));
+
+        _sheet.SetUsageCommand.Execute(UsageFilter.Used);
+        Assert.Equal(3, Shown().Count);
+
+        _sheet.RowsView.CommitEdit();
+        _sheet.OnRowEditEnded();
+        List<SisoEntryRowViewModel> shown = _sheet.RowsView.Cast<SisoEntryRowViewModel>().ToList();
+        Assert.Equal(2, shown.Count);
+        Assert.All(shown, r => Assert.True(r.IsCustom && r.IsUsed));
+    }
+
+    [Fact]
+    public void TheCodeIsMadeFromItsFields_EditableOnUnusedCustomRows_AndNamesOnCustomRows()
     {
         SisoEntryRowViewModel used = Row("1:2:222:1:3:0:200");
         SisoEntryRowViewModel unused = Row("1:1:222:28:1:0:200");
         SisoEntryRowViewModel imported = Row("1:2:222:1:3:0:0");
 
         Assert.True(used.IsCodeLocked);
-        Assert.False(SisoListSheetViewModel.CanEdit(used, SisoListSheetViewModel.CodeColumn));
+        Assert.False(SisoListSheetViewModel.CanEdit(unused, SisoListSheetViewModel.CodeColumn));
+        Assert.True(SisoListSheetViewModel.CanEdit(unused, SisoListSheetViewModel.FirstFieldColumn));
+        Assert.True(SisoListSheetViewModel.CanEdit(unused, SisoListSheetViewModel.LastFieldColumn));
+        Assert.False(SisoListSheetViewModel.CanEdit(used, SisoListSheetViewModel.FirstFieldColumn));
         Assert.True(SisoListSheetViewModel.CanEdit(used, SisoListSheetViewModel.NameColumn));
-        Assert.True(SisoListSheetViewModel.CanEdit(unused, SisoListSheetViewModel.CodeColumn));
+        Assert.False(SisoListSheetViewModel.CanEdit(imported, SisoListSheetViewModel.FirstFieldColumn));
         Assert.False(SisoListSheetViewModel.CanEdit(imported, SisoListSheetViewModel.NameColumn));
         Assert.False(SisoListSheetViewModel.CanEdit(unused, SisoListSheetViewModel.UsedByColumn));
     }
@@ -86,36 +101,145 @@ public sealed class SisoListSheetViewModelTests
     }
 
     [Fact]
-    public void TypingACodeInTheAddRow_AddsACustomEntry_ThenSelectsItsNameForEditing()
+    public void AddCustomEntity_FromARow_StartsFromItsCodeWithTheFirstFreeCustomExtra_ThenSelectsTheNewEntry()
     {
         SelectCellRequestedEventArgs? request = null;
         _sheet.SelectCellRequested += (_, e) => request = e;
-        SisoEntryRowViewModel pending = _sheet.CreatePendingRow();
-        _sheet.Rows.Add(pending);
+        _host.FakeDialogs.CustomEntities.Enqueue((["1", "2", "222", "1", "3", "0", "201"], "Fighter (Decoy)"));
 
-        pending.Code = "1:2:222:3:1:0:200";
-        _sheet.OnRowEditEnded();
+        Row("1:2:222:1:3:0:0").AddCustomEntityCommand.Execute(null);
 
-        SisoEntryRowViewModel added = Row("1:2:222:3:1:0:200");
-        Assert.Equal(Index("1:2:222:3:1:0:0") + 1, _sheet.Rows.IndexOf(added));
-        Assert.Equal("New Custom Entity", added.Name);
+        Assert.Equal(["1", "2", "222", "1", "3", "0", "201"], _host.FakeDialogs.CustomEntityStarts.Single()); // 200 is taken
+        SisoEntryRowViewModel added = Row("1:2:222:1:3:0:201");
+        Assert.Equal(("Fighter (Decoy)", "Custom"), (added.Name, added.SourceText));
+        Assert.Equal(Index("1:2:222:1:3:0:200") + 1, _sheet.Rows.IndexOf(added));
         Assert.Same(added, request!.Item);
-        Assert.Equal((SisoListSheetViewModel.NameColumn, true), (request.Column, request.BeginEdit));
-
-        added.Name = "Bomber (Decoy)";
-        Assert.Equal("Bomber (Decoy)", _sample.Workbook.SisoList.FindCustom(SisoEntityType.Parse("1:2:222:3:1:0:200"))!.Name);
+        Assert.Equal(SisoListSheetViewModel.NameColumn, request.Column);
     }
 
     [Fact]
-    public void InvalidCode_IsRejectedWithTheReason()
+    public void AddCustomEntity_WithoutARow_StartsBlank_AndABlankFieldIsZero()
     {
-        SisoEntryRowViewModel pending = _sheet.CreatePendingRow();
-        _sheet.Rows.Add(pending);
+        _host.FakeDialogs.CustomEntities.Enqueue((["2", "9", "", "", "", "", "200"], "Test Entity"));
 
-        pending.Code = "1:2:999:1";
+        _sheet.AddCustomEntityCommand.Execute(null);
 
-        Assert.Single(_host.FakeDialogs.Messages);
+        Assert.All(_host.FakeDialogs.CustomEntityStarts.Single(), field => Assert.Equal(string.Empty, field));
+        Assert.Equal("Test Entity", Row("2:9:0:0:0:0:200").Name);
+    }
+
+    [Fact]
+    public void AddCustomEntity_SaysWhyACodeOrNameIsRefused_InTheDialog()
+    {
+        _host.FakeDialogs.CustomEntities.Enqueue((["1", "2", "222", "1", "3", "0", "200"], "Duplicate"));
+        _host.FakeDialogs.CustomEntities.Enqueue((["1", "300", "", "", "", "", ""], "Out Of Range"));
+        _host.FakeDialogs.CustomEntities.Enqueue((["1", "2", "222", "3", "1", "0", "200"], " "));
+
+        _sheet.AddCustomEntityCommand.Execute(null);
+
+        Assert.Equal(
+            ["1:2:222:1:3:0:200 Is Already In The SISO Entity List.", "Domain must be 0–255.", "A SISO Name Is Required."],
+            _host.FakeDialogs.CustomEntityErrors);
         Assert.Equal(21, _sample.Workbook.SisoList.Count);
+        Assert.Empty(_host.FakeDialogs.Messages);
+    }
+
+    [Fact]
+    public void AddCustomEntity_ClearsFiltersThatWouldHideTheNewEntry()
+    {
+        _sheet.SetSourceCommand.Execute(SourceFilter.Imported);
+        _host.FakeDialogs.CustomEntities.Enqueue((["1", "2", "222", "3", "1", "0", "200"], "Bomber (Decoy)"));
+
+        _sheet.AddCustomEntityCommand.Execute(null);
+
+        Assert.Equal(SourceFilter.All, _sheet.Source);
+        Assert.Contains("1:2:222:3:1:0:200", Shown());
+    }
+
+    [Fact]
+    public void EditingAField_ChangesTheCode_MovesTheRow_AndKeepsThatFieldSelected()
+    {
+        SelectCellRequestedEventArgs? request = null;
+        _sheet.SelectCellRequested += (_, e) => request = e;
+
+        Row("1:1:222:28:1:0:200").Extra = 201;
+        _sheet.OnRowEditEnded();
+
+        Assert.Null(_sample.Workbook.SisoList.FindCustom(SisoEntityType.Parse("1:1:222:28:1:0:200")));
+        SisoEntryRowViewModel moved = Row("1:1:222:28:1:0:201");
+        Assert.Equal("SAM Launcher (Decoy)", moved.Name);
+        Assert.Same(moved, request!.Item);
+        Assert.Equal(SisoListSheetViewModel.LastFieldColumn, request.Column);
+    }
+
+    [Theory]
+    [InlineData(SisoListSheetViewModel.FirstFieldColumn + 1, "300", "Domain must be 0–255.")]
+    [InlineData(SisoListSheetViewModel.FirstFieldColumn, "x", "Kind must be a whole number.")]
+    [InlineData(SisoListSheetViewModel.LastFieldColumn, "0", "1:1:222:28:1:0:0 Is Already In The SISO Entity List.")]
+    [InlineData(SisoListSheetViewModel.LastFieldColumn, "", "1:1:222:28:1:0:0 Is Already In The SISO Entity List.")] // blank is 0
+    [InlineData(SisoListSheetViewModel.NameColumn, "  ", "A SISO Name Is Required.")]
+    [InlineData(SisoListSheetViewModel.LastFieldColumn, "201", null)]
+    [InlineData(SisoListSheetViewModel.LastFieldColumn, "200", null)]
+    public void TypedCellText_IsCheckedBeforeTheGridCommitsIt(int column, string text, string? problem)
+    {
+        Assert.Equal(problem, Row("1:1:222:28:1:0:200").CheckCellText(column, text));
+    }
+
+    [Fact]
+    public void Search_FindsNamesAnywhere_CaseIgnored_AndCountsWhatItShows()
+    {
+        _sheet.SearchText = "FIGHTER";
+
+        List<SisoEntryRowViewModel> shown = _sheet.RowsView.Cast<SisoEntryRowViewModel>().ToList();
+        Assert.Contains(shown, r => r.Code == "1:2:222:1:3:0:200");
+        Assert.All(shown, r => Assert.Contains("fighter", r.Name, StringComparison.OrdinalIgnoreCase));
+        Assert.Equal($"{shown.Count} Of 21", _sheet.SearchCountText);
+    }
+
+    [Fact]
+    public void Search_FindsCodesByTheirLeadingFields_WithDotsAndLeadingZeros()
+    {
+        _sheet.SearchText = " 01.02.0222.1 ";
+
+        Assert.NotEmpty(Shown());
+        Assert.All(Shown(), code => Assert.StartsWith("1:2:222:1", code, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Search_CombinesWithTheFilters_AndClearingShowsEverythingAgain()
+    {
+        _sheet.SearchText = "fighter";
+        _sheet.SetSourceCommand.Execute(SourceFilter.Custom);
+
+        Assert.All(_sheet.RowsView.Cast<SisoEntryRowViewModel>(), r => Assert.True(r.IsCustom));
+        Assert.Contains("1:2:222:1:3:0:200", Shown());
+
+        _sheet.SetSourceCommand.Execute(SourceFilter.All);
+        _sheet.ClearSearchCommand.Execute(null);
+
+        Assert.Equal(21, Shown().Count);
+        Assert.Equal(string.Empty, _sheet.SearchCountText);
+    }
+
+    [Fact]
+    public void AddCustomEntity_ClearsASearchThatWouldHideTheNewEntry()
+    {
+        _sheet.SearchText = "fighter";
+        _host.FakeDialogs.CustomEntities.Enqueue((["1", "2", "222", "3", "1", "0", "200"], "Bomber (Decoy)"));
+
+        _sheet.AddCustomEntityCommand.Execute(null);
+
+        Assert.Equal(string.Empty, _sheet.SearchText);
+        Assert.Contains("1:2:222:3:1:0:200", Shown());
+    }
+
+    [Fact]
+    public void PastingIntoFields_ChangesTheCode()
+    {
+        _sheet.PasteText("2\t9", [(Row("1:1:222:28:1:0:200"), SisoListSheetViewModel.FirstFieldColumn)]);
+
+        Assert.Equal("SAM Launcher (Decoy)", _sample.Workbook.SisoList.FindCustom(SisoEntityType.Parse("2:9:222:28:1:0:200"))!.Name);
+        Assert.Empty(_host.FakeDialogs.Messages);
     }
 
     [Fact]

@@ -40,6 +40,38 @@ public readonly record struct SisoEntityType(
         return value;
     }
 
+    /// <summary>Why <paramref name="text"/> cannot be the field at <paramref name="index"/>, e.g. "Kind must be 0–255."; null when it can.</summary>
+    public static string? FieldProblem(int index, string? text)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, CodeText.FieldCount);
+        if (text is null || !CodeText.TryParseField(text, out int value))
+        {
+            return $"{FieldNameOf(index)} must be a whole number.";
+        }
+
+        return value > MaxValueOf(index) ? $"{FieldNameOf(index)} must be 0–{MaxValueOf(index)}." : null;
+    }
+
+    /// <summary>This code with the field at <paramref name="index"/> set to <paramref name="value"/>.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">The index or the value is out of range.</exception>
+    public SisoEntityType WithField(int index, int value)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(value);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(value, MaxValueOf(index));
+        return index switch
+        {
+            0 => this with { Kind = (byte)value },
+            1 => this with { Domain = (byte)value },
+            2 => this with { Country = (ushort)value },
+            3 => this with { Category = (byte)value },
+            4 => this with { Subcategory = (byte)value },
+            5 => this with { Specific = (byte)value },
+            6 => this with { Extra = (byte)value },
+            _ => throw new ArgumentOutOfRangeException(nameof(index), index, "Index must be 0–6."),
+        };
+    }
+
     /// <summary>Field value by position (0 = Kind … 6 = Extra).</summary>
     public int FieldAt(int index) => index switch
     {
@@ -92,17 +124,13 @@ public readonly record struct SisoEntityType(
         int[] fields = new int[CodeText.FieldCount];
         for (int i = 0; i < CodeText.FieldCount; i++)
         {
-            if (!CodeText.TryParseField(parts[i], out fields[i]))
+            error = FieldProblem(i, parts[i]);
+            if (error is not null)
             {
-                error = $"{FieldNameOf(i)} must be a whole number.";
                 return false;
             }
 
-            if (fields[i] > MaxValueOf(i))
-            {
-                error = $"{FieldNameOf(i)} must be 0–{MaxValueOf(i)}.";
-                return false;
-            }
+            _ = CodeText.TryParseField(parts[i], out fields[i]); // checked by FieldProblem
         }
 
         value = new SisoEntityType(

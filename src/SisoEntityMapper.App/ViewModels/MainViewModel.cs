@@ -49,8 +49,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
     public ObservableCollection<ProblemItemViewModel> Problems { get; } = [];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasWorkbook), nameof(IsStartVisible), nameof(WindowTitle), nameof(WorkbookPath), nameof(IsPasswordProtected), nameof(IsUnprotected))]
-    [NotifyCanExecuteChangedFor(nameof(CloseWorkbookCommand), nameof(AddSystemCommand), nameof(ToggleProblemsCommand), nameof(ChangePasswordCommand), nameof(AddPasswordCommand), nameof(RemovePasswordCommand))]
+    [NotifyPropertyChangedFor(nameof(HasWorkbook), nameof(IsStartVisible), nameof(WorkbookPath), nameof(WorkbookFileName), nameof(SisoVersionText), nameof(IsPasswordProtected), nameof(IsUnprotected))]
+    [NotifyCanExecuteChangedFor(nameof(CloseWorkbookCommand), nameof(ImportSisoXmlCommand), nameof(AddSystemCommand), nameof(ToggleProblemsCommand), nameof(ChangePasswordCommand), nameof(AddPasswordCommand), nameof(RemovePasswordCommand))]
     public partial WorkbookSession? Session { get; private set; }
 
     [ObservableProperty]
@@ -77,9 +77,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
 
     public string WorkbookPath => Session?.Path ?? string.Empty;
 
-    public string WindowTitle => Session is null
-        ? Strings.AppName
-        : string.Format(CultureInfo.CurrentCulture, Strings.TitleFormat, Path.GetFileName(Session.Path));
+    /// <summary>The workbook's file name for the status bar (its full path is the tooltip).</summary>
+    public string WorkbookFileName => Path.GetFileName(WorkbookPath);
+
+    /// <summary>The SISO-REF-010 version the workbook's list comes from, for the status bar.</summary>
+    public string SisoVersionText => Session is null
+        ? string.Empty
+        : Session.Workbook.SisoVersion.Length == 0 ? Strings.SisoRef010 : Session.Workbook.SisoVersion;
 
     public bool IsPasswordProtected => Session?.IsPasswordProtected == true;
 
@@ -259,6 +263,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
         OnPasswordProtectionChanged();
     }
 
+    /// <summary>File › Import From SISO-REF-010 XML: shows the SISO Entity List and runs its import there.</summary>
+    [RelayCommand(CanExecute = nameof(HasWorkbook))]
+    private async Task ImportSisoXmlAsync()
+    {
+        ActivateTab(ReferenceTabs.Single(t => t.Kind == SheetKind.SisoEntityList));
+        await ((SisoListSheetViewModel)ActiveSheet!).ImportXmlCommand.ExecuteAsync(null);
+    }
+
     [RelayCommand(CanExecute = nameof(HasWorkbook))]
     private void CloseWorkbook()
     {
@@ -420,6 +432,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
     bool ISheetHost.CommitSisoImport()
     {
         bool saved = TrySave(() => Session!.SaveSisoImport());
+        OnPropertyChanged(nameof(SisoVersionText));
         ScheduleProblemsRefresh();
         return saved;
     }

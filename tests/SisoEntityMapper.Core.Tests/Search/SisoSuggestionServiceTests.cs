@@ -10,6 +10,18 @@ public class SisoSuggestionServiceTests
         new SisoSuggestionService(sample.Workbook.SisoList)
             .Search(query, sample.System(systemName), UsageIndex.Build(sample.Workbook));
 
+    [Theory]
+    [InlineData("", true)]
+    [InlineData("1:2:22", true)]
+    [InlineData("1:2:222:1:3:0:0", true)]
+    [InlineData("2:2", false)]
+    [InlineData("type 1", true)]
+    [InlineData("bomber", false)]
+    public void Matches_ByCodePrefixOrPartOfTheName(string normalizedQuery, bool expected)
+    {
+        Assert.Equal(expected, SisoSuggestionService.Matches(normalizedQuery, "1:2:222:1:3:0:0", "fighter, type 1"));
+    }
+
     [Fact]
     public void Search_CodePrefixRanksUsedElsewhereThenUsedHereThenUnused()
     {

@@ -61,6 +61,9 @@ public sealed class DialogService : IDialogService
     public bool PromptText(string title, string label, string hint, string initialText, string confirmText, Func<string, string?> apply) =>
         new TextPromptDialog(title, label, hint, initialText, confirmText, apply) { Owner = Owner }.ShowDialog() == true;
 
+    public bool PromptCustomEntity(IReadOnlyList<string> initialFields, string hint, Func<IReadOnlyList<string>, string, string?> apply) =>
+        new CustomEntityDialog(initialFields, hint, apply) { Owner = Owner }.ShowDialog() == true;
+
     public bool Confirm(string title, string message, string confirmText, bool isDanger) =>
         new MessageDialog(title, message, confirmText, isDanger) { Owner = Owner }.ShowDialog() == true;
 

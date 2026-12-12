@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Threading;
 using SisoEntityMapper.App.ViewModels;
 
@@ -28,11 +29,21 @@ internal sealed class SheetGridGlue
         grid.PreviewKeyDown += OnPreviewKeyDown;
 
         // Like Excel, a cell's value is applied as soon as the cell is committed (the grid would hold it until the row ends).
+        // Not while a message box is open: that is the cell's own commit showing why it was rejected, and committing
+        // again from inside the box would apply the value (and show the message) a second time. Not when the cell refused
+        // its value either: it stays open with the reason, and committing again would refuse it again, endlessly.
         grid.CellEditEnding += (_, e) =>
         {
             if (e.EditAction == DataGridEditAction.Commit)
             {
-                grid.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => grid.CommitEdit(DataGridEditingUnit.Row, exitEditingMode: true));
+                FrameworkElement editor = e.EditingElement;
+                grid.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+                {
+                    if (!ComponentDispatcher.IsThreadModal && !Validation.GetHasError(editor))
+                    {
+                        grid.CommitEdit(DataGridEditingUnit.Row, exitEditingMode: true);
+                    }
+                });
             }
         };
     }
@@ -116,14 +127,19 @@ internal sealed class SheetGridGlue
         if (_sheet is not null)
         {
             _sheet.SelectCellRequested -= OnSelectCellRequested;
+            _sheet.EndEditRequested -= OnEndEditRequested;
         }
 
         _sheet = e.NewValue as SheetViewModel;
         if (_sheet is not null)
         {
             _sheet.SelectCellRequested += OnSelectCellRequested;
+            _sheet.EndEditRequested += OnEndEditRequested;
         }
     }
+
+    // Commits the cell and its row, like clicking another cell; the row edit's end is reported as usual (RowEditEnded).
+    private void OnEndEditRequested(object? sender, EventArgs e) => _grid.CommitEdit(DataGridEditingUnit.Row, exitEditingMode: true);
 
     // Deferred: the sheet may just have replaced its rows, which the grid picks up first.
     private void OnSelectCellRequested(object? sender, SelectCellRequestedEventArgs e) =>

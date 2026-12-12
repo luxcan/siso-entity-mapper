@@ -45,6 +45,31 @@ public class SisoEntityTypeTests
         Assert.Contains("Country", error.Message, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(0, "255", null)]
+    [InlineData(0, "256", "Kind must be 0–255.")]
+    [InlineData(2, "65535", null)]
+    [InlineData(2, "65536", "Country must be 0–65535.")]
+    [InlineData(6, "007", null)]
+    [InlineData(6, "-1", "Extra must be a whole number.")]
+    [InlineData(6, "", "Extra must be a whole number.")]
+    [InlineData(3, null, "Category must be a whole number.")]
+    public void FieldProblem_SaysWhyAFieldIsInvalid(int index, string? text, string? problem)
+    {
+        Assert.Equal(problem, SisoEntityType.FieldProblem(index, text));
+    }
+
+    [Fact]
+    public void WithField_ReplacesOneField()
+    {
+        SisoEntityType code = SisoEntityType.Parse("1:2:222:1:3:0:0");
+
+        Assert.Equal("1:2:225:1:3:0:0", code.WithField(2, 225).ToString());
+        Assert.Equal("1:2:222:1:3:0:200", code.WithField(6, 200).ToString());
+        Assert.Throws<ArgumentOutOfRangeException>(() => code.WithField(0, 256));
+        Assert.Throws<ArgumentOutOfRangeException>(() => code.WithField(7, 0));
+    }
+
     [Fact]
     public void CompareTo_OrdersNumericallyFieldByField()
     {

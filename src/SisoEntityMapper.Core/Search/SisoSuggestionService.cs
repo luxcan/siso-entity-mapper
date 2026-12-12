@@ -38,12 +38,12 @@ public sealed class SisoSuggestionService
         var scored = new List<(IndexedEntry Item, int Score)>();
         foreach (IndexedEntry item in _index)
         {
-            bool codeHit = item.Code.StartsWith(normalized, StringComparison.Ordinal);
-            bool nameHit = normalized.Length > 0 && item.Name.Contains(normalized, StringComparison.Ordinal);
-            if (!codeHit && !nameHit)
+            if (!Matches(normalized, item.Code, item.Name))
             {
                 continue;
             }
+
+            bool codeHit = item.Code.StartsWith(normalized, StringComparison.Ordinal);
 
             IReadOnlyList<SimulationSystem> users = usage.SystemsUsing(item.Entry.Code);
             bool usedHere = users.Any(s => s.Id == currentSystem.Id);
@@ -71,6 +71,19 @@ public sealed class SisoSuggestionService
     /// <summary>True when the query is a valid SISO code that is not in the list yet ("Add … As Custom Entity").</summary>
     public bool CanAddAsCustom(string? query) =>
         SisoEntityType.TryParse(query, out SisoEntityType code) && !_list.Contains(code);
+
+    /// <summary>
+    /// Whether an entry matches a <see cref="Normalize"/>d query: its code starts with it ("1:2:22" finds 1:2:222:…), or its
+    /// lower-case name contains it. An empty query matches everything.
+    /// </summary>
+    public static bool Matches(string normalizedQuery, string code, string lowerCaseName)
+    {
+        ArgumentNullException.ThrowIfNull(normalizedQuery);
+        ArgumentNullException.ThrowIfNull(code);
+        ArgumentNullException.ThrowIfNull(lowerCaseName);
+        return code.StartsWith(normalizedQuery, StringComparison.Ordinal)
+            || (normalizedQuery.Length > 0 && lowerCaseName.Contains(normalizedQuery, StringComparison.Ordinal));
+    }
 
     /// <summary>Lower case, '.' to ':', trimmed, leading zeros removed from every field ("01:002:" → "1:2:").</summary>
     public static string Normalize(string? query)

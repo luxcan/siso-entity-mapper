@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using SisoEntityMapper.App.Resources;
 using SisoEntityMapper.Core;
 using SisoEntityMapper.Core.Mapping;
+using SisoEntityMapper.Core.Search;
 
 namespace SisoEntityMapper.App.ViewModels;
 
@@ -76,6 +77,15 @@ public sealed partial class MappingRowViewModel : ObservableObject
 
         set => _sheet.SetDescription(this, value);
     }
+
+    /// <summary>
+    /// Whether a SISO type row matches a normalized search (<see cref="SisoSuggestionService.Normalize"/>): its code or
+    /// SISO name, as in the SISO Entity List, or what any system shows it as.
+    /// </summary>
+    internal bool MatchesSearch(string normalizedQuery) =>
+        normalizedQuery.Length == 0
+        || SisoSuggestionService.Matches(normalizedQuery, CodeText, NameText.ToLowerInvariant())
+        || Cells.Any(c => c.DisplayText.Contains(normalizedQuery, StringComparison.OrdinalIgnoreCase));
 
     [RelayCommand]
     private void Delete() => _sheet.DeleteRule(this);

@@ -1,0 +1,43 @@
+<UserControl x:Class="SisoEntityMapper.App.Views.SearchBox"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="clr-namespace:SisoEntityMapper.App.Resources"
+             x:Name="Root">
+  <!-- A sheet's search (DataContext: the sheet): the box, a hint while it is empty, a clear button while it is not; Esc clears. -->
+  <Grid>
+    <TextBox x:Name="Input" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=250}" Padding="24,0,26,0"
+             AutomationProperties.Name="{Binding Placeholder, ElementName=Root}">
+      <TextBox.InputBindings>
+        <KeyBinding Key="Escape" Command="{Binding ClearSearchCommand}" />
+      </TextBox.InputBindings>
+    </TextBox>
+    <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="12" Foreground="{StaticResource SecondaryTextBrush}"
+               HorizontalAlignment="Left" VerticalAlignment="Center" Margin="10,0,0,0" IsHitTestVisible="False" />
+    <TextBlock Text="{Binding Placeholder, ElementName=Root}" Foreground="{StaticResource SecondaryTextBrush}" VerticalAlignment="Center"
+               Margin="32,0,0,0" IsHitTestVisible="False" TextTrimming="CharacterEllipsis">
+      <TextBlock.Style>
+        <Style TargetType="TextBlock">
+          <Setter Property="Visibility" Value="Collapsed" />
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding Text, ElementName=Input}" Value="">
+              <Setter Property="Visibility" Value="Visible" />
+            </DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </TextBlock.Style>
+    </TextBlock>
+    <Button Command="{Binding ClearSearchCommand}" ToolTip="{x:Static res:Strings.ClearSearch}" AutomationProperties.Name="{x:Static res:Strings.ClearSearch}"
+            HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0" Padding="6,0" MinHeight="24" BorderThickness="0" Background="Transparent">
+      <TextBlock Text="&#xE711;" FontFamily="{StaticResource IconFont}" FontSize="10" />
+      <Button.Style>
+        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding Text, ElementName=Input}" Value="">
+              <Setter Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </Button.Style>
+    </Button>
+  </Grid>
+</UserControl>

@@ -1,5 +1,8 @@
+using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using SisoEntityMapper.Core;
+using SisoEntityMapper.Core.Search;
 using SisoEntityMapper.Core.Sheets;
 
 namespace SisoEntityMapper.App.ViewModels;
@@ -21,6 +24,9 @@ public abstract partial class SheetViewModel : ObservableObject
 
     public event EventHandler<SelectCellRequestedEventArgs>? SelectCellRequested;
 
+    /// <summary>Asks the view to commit the cell or row being edited, as clicking another cell would.</summary>
+    public event EventHandler? EndEditRequested;
+
     public SheetKind Kind { get; }
 
     public long? SystemId { get; }
@@ -33,6 +39,17 @@ public abstract partial class SheetViewModel : ObservableObject
     /// <summary>The grey text at the end of the toolbar.</summary>
     [ObservableProperty]
     public partial string InfoText { get; protected set; } = string.Empty;
+
+    /// <summary>
+    /// Search text, on the sheets whose toolbar has a search box: a code by its leading fields ("1.2.222" or "1:2:222")
+    /// or part of a name. It combines with the sheet's filters.
+    /// </summary>
+    [ObservableProperty]
+    public partial string SearchText { get; set; } = string.Empty;
+
+    /// <summary>"N Of M" while searching, else empty.</summary>
+    [ObservableProperty]
+    public partial string SearchCountText { get; protected set; } = string.Empty;
 
     /// <summary>The selected cell, e.g. "Row 7 · SISO Entity Type"; empty when nothing is selected.</summary>
     [ObservableProperty]
@@ -49,6 +66,9 @@ public abstract partial class SheetViewModel : ObservableObject
     public int CurrentColumn { get; private set; } = -1;
 
     protected ISheetHost Host { get; }
+
+    /// <summary>The search, normalized for matching (<see cref="SisoSuggestionService.Normalize"/>); empty when not searching.</summary>
+    protected string SearchQuery { get; private set; } = string.Empty;
 
     protected Workbook Workbook => Host.Workbook;
 
@@ -102,6 +122,38 @@ public abstract partial class SheetViewModel : ObservableObject
     /// <summary>After the current cell changed (e.g. to update commands that act on it).</summary>
     protected virtual void OnCurrentCellChanged()
     {
+    }
+
+    /// <summary>After the search changed: a sheet with a search box re-applies its filters here.</summary>
+    protected virtual void OnSearchChanged()
+    {
+    }
+
+    /// <summary>The search box's clear button and Esc.</summary>
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value)
+    {
+        SearchQuery = SisoSuggestionService.Normalize(value);
+        OnSearchChanged();
+    }
+
+    /// <summary>"N Of M" for <paramref name="shown"/> of <paramref name="total"/> rows while searching, else empty.</summary>
+    protected string SearchCount(int shown, int total) =>
+        SearchQuery.Length == 0 ? string.Empty : string.Format(System.Globalization.CultureInfo.CurrentCulture, Resources.Strings.SearchCount, shown, total);
+
+    /// <summary>
+    /// Commits the edit in progress before a filter chip applies: the chips keep the grid's focus, so without this
+    /// the grid would stay in its edit and the filter would wait for it.
+    /// </summary>
+    protected void RequestEndEdit() => EndEditRequested?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>Whether the grid is adding or editing a row of <paramref name="view"/>; until that ends, refreshing the view throws.</summary>
+    protected static bool IsEditingRow(IEditableCollectionView view)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        return view.IsAddingNew || view.IsEditingItem;
     }
 
     /// <summary>Runs a domain change; on a rule violation shows why and returns false. On success, saves.</summary>

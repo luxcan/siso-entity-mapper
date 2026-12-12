@@ -54,11 +54,17 @@ public sealed class SisoEntityList
 
     public bool IsCustom(SisoEntityType code) => _custom.ContainsKey(code);
 
+    /// <summary>Why <paramref name="code"/> cannot be a new custom code, or null when it can.</summary>
+    public string? NewCodeProblem(SisoEntityType code) => Contains(code) ? $"{code} Is Already In The SISO Entity List." : null;
+
+    /// <summary>Why <paramref name="name"/> cannot be a SISO name, or null when it can.</summary>
+    public static string? NameProblem(string? name) => string.IsNullOrWhiteSpace(name) ? "A SISO Name Is Required." : null;
+
     internal SisoEntry AddCustom(SisoEntityType code, string name)
     {
-        if (Contains(code))
+        if (NewCodeProblem(code) is { } problem)
         {
-            throw new DomainRuleException($"{code} Is Already In The SISO Entity List.");
+            throw new DomainRuleException(problem);
         }
 
         var entry = new SisoEntry(code, RequireName(name), SisoSource.Custom);
@@ -81,9 +87,9 @@ public sealed class SisoEntityList
             return;
         }
 
-        if (Contains(newCode))
+        if (NewCodeProblem(newCode) is { } problem)
         {
-            throw new DomainRuleException($"{newCode} Is Already In The SISO Entity List.");
+            throw new DomainRuleException(problem);
         }
 
         _custom.Remove(oldCode);
@@ -135,5 +141,5 @@ public sealed class SisoEntityList
             : throw new DomainRuleException($"{code} Is Not A Custom Entry.");
 
     private static string RequireName(string name) =>
-        string.IsNullOrWhiteSpace(name) ? throw new DomainRuleException("A SISO Name Is Required.") : name.Trim();
+        NameProblem(name) is { } problem ? throw new DomainRuleException(problem) : name.Trim();
 }

@@ -25,16 +25,19 @@ public sealed partial class SisoListSheetViewModel : SheetViewModel
     public const int NameColumn = 1;
     public const int SourceColumn = 2;
     public const int FirstFieldColumn = 3;
+    public const int LastFieldColumn = 9;
     public const int UsedByColumn = 10;
     public const int CheckColumn = 11;
 
     private const int MaxListedCodes = 10;
+    private const int ExtraField = 6;
 
     private static readonly string[] s_fieldNames =
         [Strings.Kind, Strings.Domain, Strings.Country, Strings.Category, Strings.Subcategory, Strings.Specific, Strings.Extra];
 
-    private SisoEntityType? _selectAfterEdit;
+    private (SisoEntityType Code, int Column)? _selectAfterEdit;
     private bool _rebuildAfterEdit;
+    private bool _filterAfterEdit;
 
     public SisoListSheetViewModel(ISheetHost host)
         : base(host, SheetKind.SisoEntityList, null, Strings.SisoEntityList)
@@ -49,11 +52,9 @@ public sealed partial class SisoListSheetViewModel : SheetViewModel
     public partial ListCollectionView RowsView { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanAddRows))]
     public partial SourceFilter Source { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanAddRows))]
     public partial UsageFilter Usage { get; private set; }
 
     [ObservableProperty]
@@ -77,27 +78,32 @@ public sealed partial class SisoListSheetViewModel : SheetViewModel
     [ObservableProperty]
     public partial bool IsEmpty { get; private set; }
 
-    /// <summary>The add-row hint shows only when the filters allow custom, unused rows.</summary>
-    public bool CanAddRows => Source != SourceFilter.Imported && Usage != UsageFilter.Used;
-
-    public SisoEntryRowViewModel CreatePendingRow() => new(this, null, null);
-
-    /// <summary>Whether a cell may be edited: the code of the add row or of an unused custom entry, and custom names.</summary>
+    /// <summary>Whether a cell may be edited: Kind … Extra of an unused custom entry (the code is made from them), and custom names.</summary>
     public static bool CanEdit(object? item, int column) => item is SisoEntryRowViewModel row && column switch
     {
-        CodeColumn => row.IsPending || (row.IsCustom && !row.IsCodeLocked),
         NameColumn => row.IsCustom,
+        >= FirstFieldColumn and <= LastFieldColumn => row.IsCustom && !row.IsCodeLocked,
         _ => false,
     };
 
-    /// <summary>After the grid finished a row edit: re-sorts after an add or code change and moves to the entry's name.</summary>
+    /// <summary>The code the Add Custom Entity fields make, a blank field being 0, e.g. "1:2:222:3:0:0:200".</summary>
+    public static string CodeTextFromFields(IReadOnlyList<string> fields)
+    {
+        ArgumentNullException.ThrowIfNull(fields);
+        return string.Join(':', fields.Select(FieldText));
+    }
+
+    /// <summary>
+    /// After the grid finished a row edit: re-sorts after a code change and keeps the same field of the entry selected,
+    /// and applies a filter chosen during the edit.
+    /// </summary>
     public void OnRowEditEnded()
     {
         if (!_rebuildAfterEdit)
         {
-            if (Rows.Any(r => r.IsPending))
+            if (_filterAfterEdit)
             {
-                Rebuild();
+                ApplyFilter();
             }
 
             return;
@@ -105,9 +111,9 @@ public sealed partial class SisoListSheetViewModel : SheetViewModel
 
         _rebuildAfterEdit = false;
         Rebuild();
-        if (_selectAfterEdit is SisoEntityType code && Rows.FirstOrDefault(r => r.IsCustom && r.Entry!.Code == code) is { } row)
+        if (_selectAfterEdit is { } target && FindCustomRow(target.Code) is { } row)
         {
-            RequestSelect(row, NameColumn, beginEdit: true);
+            RequestSelect(row, target.Column);
         }
 
         _selectAfterEdit = null;
@@ -147,28 +153,37 @@ public sealed partial class SisoListSheetViewModel : SheetViewModel
 
     public override int ColumnCount => CheckColumn + 1;
 
-    protected override IReadOnlyList<object> RowsInViewOrder() =>
-        RowsView.OfType<SisoEntryRowViewModel>().Where(r => !r.IsPending).ToList<object>();
+    protected override IReadOnlyList<object> RowsInViewOrder() => RowsView.OfType<SisoEntryRowViewModel>().ToList<object>();
 
-    /// <summary>The same cells as typing: custom names, and codes of unused custom entries.</summary>
+    /// <summary>The same cells as typing: custom names, and Kind … Extra of unused custom entries.</summary>
     protected override bool CanPaste(object item, int column) => CanEdit(item, column);
 
     protected override void ApplyPastedValue(object item, int column, string value)
     {
         var row = (SisoEntryRowViewModel)item;
         SisoEntityType code = row.Entry!.Code;
-        if (column == CodeColumn)
+        if (column == NameColumn)
         {
-            SisoEntityType newCode = SisoEntityType.Parse(value);
+            if (!string.Equals(row.Name, value.Trim(), StringComparison.Ordinal))
+            {
+                Workbook.RenameCustomEntry(code, value);
+            }
+        }
+        else
+        {
+            int index = column - FirstFieldColumn;
+            string field = FieldText(value);
+            if (SisoEntityType.FieldProblem(index, field) is { } problem)
+            {
+                throw new FormatException(problem);
+            }
+
+            SisoEntityType newCode = code.WithField(index, int.Parse(field, CultureInfo.InvariantCulture));
             if (newCode != code)
             {
                 Workbook.ChangeCustomEntryCode(code, newCode);
                 code = newCode;
             }
-        }
-        else if (!string.Equals(row.Name, value.Trim(), StringComparison.Ordinal))
-        {
-            Workbook.RenameCustomEntry(code, value);
         }
 
         // Later cells of the same row must see the new code or name.
@@ -177,29 +192,120 @@ public sealed partial class SisoListSheetViewModel : SheetViewModel
 
     protected override void AfterPaste() => Rebuild();
 
-    // ---- Edits ----
+    // ---- Add ----
 
-    internal void SetCode(SisoEntryRowViewModel row, string? text)
+    /// <summary>
+    /// Asks for a new custom entity. From a row (right-click, or the current row for the toolbar button) the fields start
+    /// as that row's code with the first free custom Extra; otherwise blank. The new entry is then selected, clearing
+    /// filters that would hide it.
+    /// </summary>
+    [RelayCommand]
+    private void AddCustomEntity(SisoEntryRowViewModel? near)
     {
-        if (string.Equals(row.Code, text?.Trim(), StringComparison.Ordinal))
+        RequestEndEdit();
+        SisoEntityType? from = (near ?? CurrentItem as SisoEntryRowViewModel)?.Entry?.Code;
+        string hint = string.Format(CultureInfo.CurrentCulture, Strings.CustomEntityHint, Workbook.CustomExtraMin);
+        SisoEntityType? added = null;
+        Host.Dialogs.PromptCustomEntity(InitialFields(from), hint, (fields, name) =>
+        {
+            try
+            {
+                SisoEntityType code = SisoEntityType.Parse(CodeTextFromFields(fields));
+                Workbook.AddCustomEntry(code, name);
+                added = code;
+            }
+            catch (Exception ex) when (ex is FormatException or DomainRuleException)
+            {
+                return ex.Message;
+            }
+
+            Host.CommitChanges(); // a failed save is reported by the host
+            return null;
+        });
+
+        if (added is not { } addedCode)
         {
             return;
         }
 
-        if (row.Entry is { IsCustom: false } || row.IsCodeLocked || !TryParseCode(text, out SisoEntityType code))
+        Rebuild();
+        if (FindCustomRow(addedCode) is not { } row)
+        {
+            return;
+        }
+
+        if (!IsShown(row))
+        {
+            ShowEverything();
+        }
+
+        RequestSelect(row, NameColumn);
+    }
+
+    /// <summary>The dialog's starting fields: blank, or <paramref name="from"/> with the first free Extra of the custom range.</summary>
+    private List<string> InitialFields(SisoEntityType? from)
+    {
+        if (from is not { } code)
+        {
+            return Enumerable.Repeat(string.Empty, s_fieldNames.Length).ToList();
+        }
+
+        List<string> fields = Enumerable.Range(0, s_fieldNames.Length).Select(i => code.FieldAt(i).ToString(CultureInfo.InvariantCulture)).ToList();
+        int maxExtra = SisoEntityType.MaxValueOf(ExtraField);
+        int freeExtra = Enumerable.Range(Workbook.CustomExtraMin, maxExtra - Workbook.CustomExtraMin + 1)
+            .FirstOrDefault(extra => !Workbook.SisoList.Contains(code.WithField(ExtraField, extra)), -1);
+        fields[ExtraField] = freeExtra < 0 ? string.Empty : freeExtra.ToString(CultureInfo.InvariantCulture);
+        return fields;
+    }
+
+    // ---- Edits ----
+
+    /// <summary>Why typed cell text cannot go in, shown beside the cell (which stays open); null when it can.</summary>
+    internal string? CheckCellText(SisoEntryRowViewModel row, int column, string? text)
+    {
+        if (row.Entry is not { } entry)
+        {
+            return null;
+        }
+
+        if (column == NameColumn)
+        {
+            return SisoEntityList.NameProblem(text);
+        }
+
+        if (column is < FirstFieldColumn or > LastFieldColumn)
+        {
+            return null;
+        }
+
+        int index = column - FirstFieldColumn;
+        string field = FieldText(text);
+        if (SisoEntityType.FieldProblem(index, field) is { } problem)
+        {
+            return problem;
+        }
+
+        SisoEntityType code = entry.Code.WithField(index, int.Parse(field, CultureInfo.InvariantCulture));
+        return code == entry.Code ? null : Workbook.SisoList.NewCodeProblem(code);
+    }
+
+    /// <summary>A field (Kind … Extra) typed into an unused custom entry: its code changes, and the row moves to its sorted place.</summary>
+    internal void SetField(SisoEntryRowViewModel row, int index, int? value)
+    {
+        int field = value ?? 0;
+        if (row.Entry is not { IsCustom: true } entry || row.IsCodeLocked || field < 0 || field > SisoEntityType.MaxValueOf(index)
+            || entry.Code.FieldAt(index) == field)
         {
             row.Refresh();
             return;
         }
 
-        bool changed = row.Entry is { } entry
-            ? TryChange(() => Workbook.ChangeCustomEntryCode(entry.Code, code))
-            : TryChange(() => Workbook.AddCustomEntry(code, Strings.NewCustomEntityName));
-        if (changed && Workbook.SisoList.FindCustom(code) is { } updated)
+        SisoEntityType code = entry.Code.WithField(index, field);
+        if (TryChange(() => Workbook.ChangeCustomEntryCode(entry.Code, code)) && Workbook.SisoList.FindCustom(code) is { } updated)
         {
-            row.Update(updated, row.SheetRow ?? 0, [], CustomEntryCheck.Evaluate(updated, Workbook.SisoList, Workbook.CustomExtraMin));
+            row.Update(updated, row.SheetRow ?? 0, row.UsedBy, CustomEntryCheck.Evaluate(updated, Workbook.SisoList, Workbook.CustomExtraMin));
             _rebuildAfterEdit = true;
-            _selectAfterEdit = code;
+            _selectAfterEdit = (code, FirstFieldColumn + index);
             return;
         }
 
@@ -231,7 +337,7 @@ public sealed partial class SisoListSheetViewModel : SheetViewModel
         List<SisoEntryRowViewModel> custom = rows.Where(r => r.IsCustom).ToList();
         if (custom.Count == 0)
         {
-            if (rows.Any(r => !r.IsPending))
+            if (rows.Count > 0)
             {
                 Host.Dialogs.ShowMessage(Strings.CannotChangeTitle, Strings.ImportedCannotBeDeleted);
             }
@@ -334,19 +440,19 @@ public sealed partial class SisoListSheetViewModel : SheetViewModel
     [RelayCommand]
     private void SetSource(SourceFilter source)
     {
+        RequestEndEdit();
         Source = source;
         OnPropertyChanged(nameof(Source)); // re-checks the chip even when it was already the filter
-        RowsView.Refresh();
-        UpdateStatus();
+        ApplyFilter();
     }
 
     [RelayCommand]
     private void SetUsage(UsageFilter usage)
     {
+        RequestEndEdit();
         Usage = usage;
         OnPropertyChanged(nameof(Usage)); // re-checks the chip even when it was already the filter
-        RowsView.Refresh();
-        UpdateStatus();
+        ApplyFilter();
     }
 
     protected override object? RevealRow(int rowIndex)
@@ -354,17 +460,44 @@ public sealed partial class SisoListSheetViewModel : SheetViewModel
         SisoEntryRowViewModel? row = Rows.FirstOrDefault(r => r.SheetRow == rowIndex + EntityCheck.FirstDataRow);
         if (row is not null && !IsShown(row))
         {
-            Source = SourceFilter.All;
-            Usage = UsageFilter.All;
-            RowsView.Refresh();
-            UpdateStatus();
+            ShowEverything();
         }
 
         return row;
     }
 
+    protected override void OnSearchChanged() => ApplyFilter();
+
+    /// <summary>Clears the search and both filters, so a row the user is sent to (a new entry, a problem) is shown.</summary>
+    private void ShowEverything()
+    {
+        Source = SourceFilter.All;
+        Usage = UsageFilter.All;
+        if (SearchText.Length > 0)
+        {
+            SearchText = string.Empty; // re-applies the filters
+        }
+        else
+        {
+            ApplyFilter();
+        }
+    }
+
+    /// <summary>Re-applies the filters and the search; while the grid is adding or editing a row, once that edit has ended.</summary>
+    private void ApplyFilter()
+    {
+        _filterAfterEdit = IsEditingRow(RowsView);
+        if (!_filterAfterEdit)
+        {
+            RowsView.Refresh();
+        }
+
+        SearchCountText = SearchCount(RowsView.Count, Rows.Count);
+        UpdateStatus();
+    }
+
     private bool IsShown(object item) =>
-        item is not SisoEntryRowViewModel row || row.IsPending || (MatchesSource(row) && MatchesUsage(row));
+        item is not SisoEntryRowViewModel row || (MatchesSource(row) && MatchesUsage(row) && row.MatchesSearch(SearchQuery));
 
     private bool MatchesSource(SisoEntryRowViewModel row) => Source switch
     {
@@ -403,6 +536,7 @@ public sealed partial class SisoListSheetViewModel : SheetViewModel
 
         Rows = new ObservableCollection<SisoEntryRowViewModel>(rows);
         RowsView = new ListCollectionView(Rows) { Filter = IsShown };
+        _filterAfterEdit = false;
 
         int custom = rows.Count(r => r.IsCustom);
         int used = rows.Count(r => r.IsUsed);
@@ -413,33 +547,22 @@ public sealed partial class SisoListSheetViewModel : SheetViewModel
         UsedLabel = string.Format(CultureInfo.CurrentCulture, Strings.FilterUsed, used);
         NotUsedLabel = string.Format(CultureInfo.CurrentCulture, Strings.FilterNotUsed, rows.Count - used);
         IsEmpty = rows.Count == 0;
-        string version = Workbook.SisoVersion.Length == 0 ? Strings.SisoRef010 : Workbook.SisoVersion;
-        InfoText = string.Format(CultureInfo.CurrentCulture, Strings.SisoListInfo, version, Workbook.CustomExtraMin);
+        SearchCountText = SearchCount(RowsView.Count, rows.Count);
         UpdateStatus();
     }
 
     private void UpdateStatus()
     {
-        int imported = Rows.Count(r => !r.IsPending && !r.IsCustom);
+        int imported = Rows.Count(r => !r.IsCustom);
         int custom = Rows.Count(r => r.IsCustom);
         int used = Rows.Count(r => r.IsUsed);
         StatusText = string.Format(CultureInfo.CurrentCulture, Strings.StatusSisoEntityList, imported, custom, used);
     }
 
-    private bool TryParseCode(string? text, out SisoEntityType code)
-    {
-        try
-        {
-            code = SisoEntityType.Parse(text ?? string.Empty);
-            return true;
-        }
-        catch (FormatException ex)
-        {
-            Host.Dialogs.ShowMessage(Strings.CannotChangeTitle, ex.Message);
-            code = default;
-            return false;
-        }
-    }
+    // A blank field is 0, as in the Add Custom Entity dialog.
+    private static string FieldText(string? text) => string.IsNullOrWhiteSpace(text) ? "0" : text.Trim();
+
+    private SisoEntryRowViewModel? FindCustomRow(SisoEntityType code) => Rows.FirstOrDefault(r => r.IsCustom && r.Entry!.Code == code);
 
     private static (SisoImportResult? Import, string? Error) ReadXml(string path)
     {

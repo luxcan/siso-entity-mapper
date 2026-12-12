@@ -44,9 +44,6 @@
   <data name="AppName" xml:space="preserve">
     <value>SISO Entity Mapper</value>
   </data>
-  <data name="TitleFormat" xml:space="preserve">
-    <value>{0} — SISO Entity Mapper</value>
-  </data>
   <data name="MenuFile" xml:space="preserve">
     <value>_File</value>
   </data>
@@ -290,7 +287,7 @@
     <value>{0} Of {1} Entities Shown · {2} Custom Columns</value>
   </data>
   <data name="StatusSisoEntityList" xml:space="preserve">
-    <value>{0:N0} Imported · {1:N0} Custom · {2:N0} Used By A System</value>
+    <value>{0:N0} Imported · {1:N0} Custom · {2:N0} Used By Any System</value>
   </data>
   <data name="EntityName" xml:space="preserve">
     <value>Entity Name</value>
@@ -503,12 +500,6 @@ Added: {1:N0} · Removed: {2:N0} · Unchanged: {3:N0}</value>
   <data name="RemoveColumnMessage" xml:space="preserve">
     <value>This Deletes The Column And Its Values In All Systems ({0} Values). This Cannot Be Undone.</value>
   </data>
-  <data name="SisoListInfo" xml:space="preserve">
-    <value>All Of {0} Plus Your Custom Entities · Custom Codes Use Extra {1}–255</value>
-  </data>
-  <data name="SisoMappingInfo" xml:space="preserve">
-    <value>Rows: SISO Types Used By At Least One System · Columns: What Each System Shows Them As</value>
-  </data>
   <data name="SisoRef010" xml:space="preserve">
     <value>SISO-REF-010</value>
   </data>
@@ -563,14 +554,41 @@ Added: {1:N0} · Removed: {2:N0} · Unchanged: {3:N0}</value>
   <data name="AddEntityHint" xml:space="preserve">
     <value>Type An Entity Name To Add A Row…</value>
   </data>
-  <data name="AddCustomEntityHint" xml:space="preserve">
-    <value>Type A New SISO Entity Type To Add A Custom Entity…</value>
+  <data name="SearchPlaceholder" xml:space="preserve">
+    <value>Search Code Or Name</value>
+  </data>
+  <data name="ClearSearch" xml:space="preserve">
+    <value>Clear Search (Esc)</value>
+  </data>
+  <data name="SearchCount" xml:space="preserve">
+    <value>{0:N0} Of {1:N0}</value>
+  </data>
+  <data name="AddCustomEntity" xml:space="preserve">
+    <value>Add Custom Entity</value>
+  </data>
+  <data name="AddCustomEntityTitle" xml:space="preserve">
+    <value>Add Custom Entity</value>
+  </data>
+  <data name="AddEntity" xml:space="preserve">
+    <value>Add Entity</value>
+  </data>
+  <data name="CustomEntityHint" xml:space="preserve">
+    <value>A Blank Field Is 0. Type ':' Or '.' To Move To The Next Field. Custom Codes Use Extra {0}–255.</value>
+  </data>
+  <data name="CustomEntityPreview" xml:space="preserve">
+    <value>SISO Entity Type: {0}</value>
+  </data>
+  <data name="MadeFromFieldsTip" xml:space="preserve">
+    <value>(Made From Kind … Extra; Change Those On Unused Custom Rows)</value>
   </data>
   <data name="AddRuleHint" xml:space="preserve">
     <value>Type A Wildcard Pattern (E.G. 1:2:*) To Add A Fallback Rule…</value>
   </data>
+  <data name="CellErrorHint" xml:space="preserve">
+    <value>Fix It, Or Press Esc To Cancel.</value>
+  </data>
   <data name="SisoListEmpty" xml:space="preserve">
-    <value>No SISO Entities Yet. Import SISO-REF-010 XML To Begin.</value>
+    <value>No SISO Entities Yet. Use File › Import From SISO-REF-010 XML To Begin.</value>
   </data>
   <data name="EditableTip" xml:space="preserve">
     <value>(Editable)</value>
@@ -637,5 +655,14 @@ Added: {1:N0} · Removed: {2:N0} · Unchanged: {3:N0}</value>
   </data>
   <data name="NoEntityNamed" xml:space="preserve">
     <value>{0} Has No Entity Named “{1}”.</value>
+  </data>
+<data name="MappingSearchPlaceholder" xml:space="preserve">
+    <value>Search Code, Name Or System Entity</value>
+  </data>
+  <data name="MappingEmptyTitle" xml:space="preserve">
+    <value>Nothing Is Mapped Yet</value>
+  </data>
+  <data name="MappingEmptyHint" xml:space="preserve">
+    <value>Add A System With + Next To The Sheet Tabs, Then Give Its Entities A SISO Entity Type. Each Type Used Shows Here, With What Every System Calls It.</value>
   </data>
 </root>

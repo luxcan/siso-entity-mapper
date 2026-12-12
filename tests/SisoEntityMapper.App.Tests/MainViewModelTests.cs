@@ -39,7 +39,6 @@ public sealed class MainViewModelTests : IDisposable
 
         Assert.True(_shell.IsStartVisible);
         Assert.False(_shell.HasWorkbook);
-        Assert.Equal("SISO Entity Mapper", _shell.WindowTitle);
     }
 
     [Fact]
@@ -66,7 +65,6 @@ public sealed class MainViewModelTests : IDisposable
 
         Assert.Empty(_dialogs.PasswordPromptTitles);
         Assert.True(_shell.HasWorkbook);
-        Assert.Equal("Exercise.db — SISO Entity Mapper", _shell.WindowTitle);
         Assert.True(_shell.IsUnprotected);
     }
 
@@ -113,6 +111,24 @@ public sealed class MainViewModelTests : IDisposable
         Assert.Equal(["SISO Mapping", "SISO Entity List"], _shell.ReferenceTabs.Select(t => t.Title));
         Assert.Equal(SheetKind.SisoEntityList, _shell.ActiveSheet!.Kind);
         Assert.Equal(32, Assert.IsType<SisoListSheetViewModel>(_shell.ActiveSheet).Rows.Count);
+        Assert.Equal(("Exercise.db", DbPath), (_shell.WorkbookFileName, _shell.WorkbookPath));
+        Assert.Equal(_shell.Session.Workbook.SisoVersion, _shell.SisoVersionText);
+        Assert.NotEmpty(_shell.SisoVersionText);
+    }
+
+    [Fact]
+    public async Task FileMenuImport_ShowsTheSisoEntityList_AndAsksForTheXml()
+    {
+        _dialogs.NewWorkbookPaths.Enqueue(DbPath);
+        _dialogs.NewPasswords.Enqueue((null, null));
+        await _shell.NewWorkbookCommand.ExecuteAsync(null);
+        _shell.ReferenceTabs.Single(t => t.Kind == SheetKind.SisoMapping).SelectCommand.Execute(null);
+        _dialogs.FilesToOpen.Enqueue(null); // the Open dialog is cancelled
+
+        await _shell.ImportSisoXmlCommand.ExecuteAsync(null);
+
+        Assert.Equal(SheetKind.SisoEntityList, _shell.ActiveSheet!.Kind);
+        Assert.Empty(_dialogs.FilesToOpen);
     }
 
     [Fact]
