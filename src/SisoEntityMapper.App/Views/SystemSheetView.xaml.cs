@@ -13,11 +13,13 @@ namespace SisoEntityMapper.App.Views;
 /// </summary>
 public partial class SystemSheetView : UserControl
 {
+    private readonly SlidingPane _columnsPane;
     private SystemSheetViewModel? _sheet;
 
     public SystemSheetView()
     {
         InitializeComponent();
+        _columnsPane = new SlidingPane(ColumnsHost, ColumnsPanel, ColumnsPanel.Width);
         var glue = new SheetGridGlue(this, Grid);
         glue.RowEditEnded += () => _sheet?.OnRowEditEnded();
         glue.DeletePressed += OnDeletePressed;
@@ -30,6 +32,7 @@ public partial class SystemSheetView : UserControl
         {
             _sheet.ColumnsChanged -= OnColumnsChanged;
             _sheet.ColumnAdded -= OnColumnAdded;
+            _sheet.PropertyChanged -= OnSheetPropertyChanged;
         }
 
         _sheet = e.NewValue as SystemSheetViewModel;
@@ -37,7 +40,17 @@ public partial class SystemSheetView : UserControl
         {
             _sheet.ColumnsChanged += OnColumnsChanged;
             _sheet.ColumnAdded += OnColumnAdded;
+            _sheet.PropertyChanged += OnSheetPropertyChanged;
             BuildColumns(_sheet);
+            _columnsPane.Show(_sheet.IsColumnsPanelOpen, animate: false);
+        }
+    }
+
+    private void OnSheetPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SystemSheetViewModel.IsColumnsPanelOpen) && _sheet is not null)
+        {
+            _columnsPane.Show(_sheet.IsColumnsPanelOpen);
         }
     }
 
@@ -65,19 +78,23 @@ public partial class SystemSheetView : UserControl
     private void BuildColumns(SystemSheetViewModel sheet)
     {
         Grid.Columns.Clear();
-        Grid.Columns.Add(SheetGridGlue.TextColumn(this, new PropertyPath(nameof(EntityRowViewModel.Name)), Header(Strings.EntityName, false), 190));
+        // Entity Name, Entity Type and the custom columns check typed text on the cell (sheet columns 0, 1, 2…).
         Grid.Columns.Add(SheetGridGlue.TextColumn(
-            this, new PropertyPath(nameof(EntityRowViewModel.EntityType)), Header(Strings.EntityType, false), 210, "CodeText", "CodeCellEditor"));
+            this, new PropertyPath(nameof(EntityRowViewModel.Name)), Header(Strings.EntityName, false), 190, checkColumn: 0));
+        Grid.Columns.Add(SheetGridGlue.TextColumn(
+            this, new PropertyPath(nameof(EntityRowViewModel.EntityType)), Header(Strings.EntityType, false), 210, "CodeText", "NativeCompletionEditor", checkColumn: 1));
 
-        foreach (CustomColumnViewModel custom in sheet.Columns)
+        for (int i = 0; i < sheet.Columns.Count; i++)
         {
+            CustomColumnViewModel custom = sheet.Columns[i];
             DataGridTextColumn column = SheetGridGlue.TextColumn(
                 this,
                 new PropertyPath("[(0)]", custom.Id),
                 SheetGridGlue.Header(custom.HeaderText, false, Strings.EditableTip, isCustomColumn: true),
                 120,
                 custom.IsNumber ? "NumberText" : null,
-                custom.IsNumber ? "NumberCellEditor" : null);
+                custom.IsNumber ? "NumberCellEditor" : null,
+                checkColumn: 2 + i);
             column.CellStyle = InvalidValueCellStyle(custom.Id);
             Grid.Columns.Add(column);
         }
@@ -91,6 +108,10 @@ public partial class SystemSheetView : UserControl
             this, new PropertyPath(nameof(EntityRowViewModel.SisoName)), Header(Strings.SisoName, true), 260);
         sisoName.CellStyle = (Style)FindResource("SisoNameCell");
         Grid.Columns.Add(sisoName);
+        DataGridTextColumn status = SheetGridGlue.TextColumn(
+            this, new PropertyPath(nameof(EntityRowViewModel.StatusText)), Header(Strings.SisoStatus, true), 150);
+        status.CellStyle = (Style)FindResource("SisoStatusCell");
+        Grid.Columns.Add(status);
         DataGridTextColumn check = SheetGridGlue.TextColumn(
             this, new PropertyPath(nameof(EntityRowViewModel.CheckText)), Header(Strings.Check, true), 190);
         check.CellStyle = (Style)FindResource("CheckCell");
@@ -102,8 +123,8 @@ public partial class SystemSheetView : UserControl
     {
         var style = new Style(typeof(DataGridCell), (Style)FindResource("SheetCell"));
         var trigger = new DataTrigger { Binding = new Binding { Path = new PropertyPath("Invalid[(0)]", columnId) }, Value = true };
-        trigger.Setters.Add(new Setter(BackgroundProperty, FindResource("ErrorBackgroundBrush")));
-        trigger.Setters.Add(new Setter(ForegroundProperty, FindResource("ErrorTextBrush")));
+        trigger.Setters.Add(new Setter(BackgroundProperty, new DynamicResourceExtension("ErrorBackgroundBrush")));
+        trigger.Setters.Add(new Setter(ForegroundProperty, new DynamicResourceExtension("ErrorTextBrush")));
         style.Triggers.Add(trigger);
         return style;
     }

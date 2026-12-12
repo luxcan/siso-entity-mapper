@@ -60,6 +60,13 @@ public sealed class SisoEntityList
     /// <summary>Why <paramref name="name"/> cannot be a SISO name, or null when it can.</summary>
     public static string? NameProblem(string? name) => string.IsNullOrWhiteSpace(name) ? "A SISO Name Is Required." : null;
 
+    /// <summary>
+    /// A custom entry keeps only its own name: its place in the list (its Parent) comes from its code, so it follows
+    /// renames above it (<see cref="SisoHierarchy.PathOf"/>). A path typed or saved before ("ABC › ABC kid") keeps its
+    /// last level.
+    /// </summary>
+    private static string CustomName(string name) => RequireName(SisoEntry.OwnNameOf(name ?? string.Empty));
+
     internal SisoEntry AddCustom(SisoEntityType code, string name)
     {
         if (NewCodeProblem(code) is { } problem)
@@ -67,7 +74,7 @@ public sealed class SisoEntityList
             throw new DomainRuleException(problem);
         }
 
-        var entry = new SisoEntry(code, RequireName(name), SisoSource.Custom);
+        var entry = new SisoEntry(code, CustomName(name), SisoSource.Custom);
         _custom.Add(code, entry);
         Invalidate();
         return entry;
@@ -75,7 +82,7 @@ public sealed class SisoEntityList
 
     internal void RenameCustom(SisoEntityType code, string name)
     {
-        _custom[code] = RequireCustom(code) with { Name = RequireName(name) };
+        _custom[code] = RequireCustom(code) with { Name = CustomName(name) };
         Invalidate();
     }
 

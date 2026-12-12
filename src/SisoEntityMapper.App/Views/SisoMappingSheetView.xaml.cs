@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -8,23 +7,15 @@ using SisoEntityMapper.App.ViewModels;
 namespace SisoEntityMapper.App.Views;
 
 /// <summary>
-/// The SISO Mapping sheet. Code-behind is view glue only: two columns per system (generated from the systems),
-/// per-cell editability, add-rule rows and the Delete key.
+/// The SISO Mapping sheet, read-only. Code-behind is view glue only: the fixed columns, then one column per system
+/// (generated from the systems) that lists the entities mapping to the row's type.
 /// </summary>
 public partial class SisoMappingSheetView : UserControl
 {
     public SisoMappingSheetView()
     {
         InitializeComponent();
-        var glue = new SheetGridGlue(this, Grid);
-        glue.RowEditEnded += () => Sheet?.OnRowEditEnded();
-        glue.DeletePressed += (wholeRows, _) =>
-        {
-            foreach (MappingRowViewModel row in wholeRows.OfType<MappingRowViewModel>().Where(r => r.IsRule))
-            {
-                Sheet?.DeleteRule(row);
-            }
-        };
+        _ = new SheetGridGlue(this, Grid);
         DataContextChanged += (_, _) => BuildColumns();
     }
 
@@ -38,63 +29,32 @@ public partial class SisoMappingSheetView : UserControl
             return;
         }
 
-        DataGridTextColumn code = SheetGridGlue.TextColumn(
-            this,
-            new PropertyPath(nameof(MappingRowViewModel.CodeText)),
-            SheetGridGlue.Header(Strings.SisoEntityType, true, Strings.EditableOnRulesTip),
-            250,
-            "CodeText",
-            "CodeCellEditor");
-        code.IsReadOnly = false;
-        code.Binding = new Binding(nameof(MappingRowViewModel.CodeText)) { Mode = BindingMode.TwoWay };
-        code.CellStyle = (Style)FindResource("CodeCell");
-        Grid.Columns.Add(code);
-
-        DataGridTextColumn name = SheetGridGlue.TextColumn(
-            this,
-            new PropertyPath(nameof(MappingRowViewModel.NameText)),
-            SheetGridGlue.Header(Strings.SisoName, true, Strings.EditableOnRulesTip),
-            260);
-        name.IsReadOnly = false;
-        name.Binding = new Binding(nameof(MappingRowViewModel.NameText)) { Mode = BindingMode.TwoWay };
-        name.CellStyle = (Style)FindResource("NameCell");
-        Grid.Columns.Add(name);
+        AddText(nameof(MappingRowViewModel.CodeText), Strings.SisoEntityType, Strings.CalculatedTip, 150, "CodeCell", "CodeText");
+        AddText(nameof(MappingRowViewModel.NameText), Strings.SisoName, Strings.CalculatedTip, 260, "NameCell");
+        AddText(nameof(MappingRowViewModel.SourceText), Strings.Source, Strings.CalculatedTip, 90, "ReadOnlyCell");
+        AddText(nameof(MappingRowViewModel.StatusText), Strings.SisoStatus, Strings.CalculatedTip, 130, "StatusCell");
+        AddText(nameof(MappingRowViewModel.CoverageText), Strings.CoverageHeader, Strings.CoverageTip, 90, "CoverageCell");
 
         for (int i = 0; i < sheet.Systems.Count; i++)
         {
-            string system = sheet.Systems[i].Name;
+            var presenter = new FrameworkElementFactory(typeof(ContentPresenter));
+            presenter.SetBinding(ContentPresenter.ContentProperty, new Binding($"{nameof(MappingRowViewModel.Entities)}[{i}]"));
+            presenter.SetValue(ContentPresenter.ContentTemplateProperty, FindResource("SystemCell"));
             Grid.Columns.Add(new DataGridTemplateColumn
             {
-                Header = SheetGridGlue.Header(
-                    string.Format(CultureInfo.CurrentCulture, Strings.SystemEntityNameFormat, system), false, Strings.EditableOverrideTip),
-                CellTemplate = CellTemplate(i, "MappingNameCell"),
-                CellEditingTemplate = CellTemplate(i, "MappingNameEditor"),
-                Width = new DataGridLength(220),
-            });
-            Grid.Columns.Add(new DataGridTemplateColumn
-            {
-                Header = SheetGridGlue.Header(
-                    string.Format(CultureInfo.CurrentCulture, Strings.SystemEntityTypeFormat, system), true, Strings.CalculatedTip),
-                CellTemplate = CellTemplate(i, "MappingTypeCell"),
+                Header = SheetGridGlue.Header(sheet.Systems[i].Name, true, Strings.MappingSystemTip),
+                CellTemplate = new DataTemplate { VisualTree = presenter },
+                CellStyle = (Style)FindResource("SystemCellStyle"),
                 IsReadOnly = true,
-                Width = new DataGridLength(230),
+                Width = new DataGridLength(220),
             });
         }
     }
 
-    /// <summary>A cell showing system <paramref name="systemIndex"/>'s cell view model through a shared template.</summary>
-    private DataTemplate CellTemplate(int systemIndex, string templateKey)
+    private void AddText(string property, string caption, string toolTip, double width, string cellStyle, string? elementStyle = null)
     {
-        var presenter = new FrameworkElementFactory(typeof(ContentPresenter));
-        presenter.SetBinding(ContentPresenter.ContentProperty, new Binding($"Cells[{systemIndex}]"));
-        presenter.SetValue(ContentPresenter.ContentTemplateProperty, FindResource(templateKey));
-        return new DataTemplate { VisualTree = presenter };
+        DataGridTextColumn column = SheetGridGlue.TextColumn(this, new PropertyPath(property), SheetGridGlue.Header(caption, true, toolTip), width, elementStyle);
+        column.CellStyle = (Style)FindResource(cellStyle);
+        Grid.Columns.Add(column);
     }
-
-    private void OnAddingNewItem(object? sender, AddingNewItemEventArgs e) => e.NewItem = Sheet?.CreatePendingRow();
-
-    private void OnBeginningEdit(object? sender, DataGridBeginningEditEventArgs e) =>
-        e.Cancel = e.Row.Item == CollectionView.NewItemPlaceholder
-            ? e.Column.DisplayIndex != SisoMappingSheetViewModel.CodeColumn
-            : !SisoMappingSheetViewModel.CanEdit(e.Row.Item, e.Column.DisplayIndex);
 }

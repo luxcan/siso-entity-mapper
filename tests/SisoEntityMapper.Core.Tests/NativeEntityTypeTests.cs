@@ -32,10 +32,45 @@ public class NativeEntityTypeTests
         Assert.False(NativeEntityType.TryParse(text, out _));
     }
 
+    [Theory]
+    [InlineData("1:", "An Entity Type Needs 7 Numeric Parts Separated By ':', E.G. 20:110:007:003:000:000:000. This Has 2.")]
+    [InlineData("20.110.007.003.000.000.000", "An Entity Type Needs 7 Numeric Parts Separated By ':', E.G. 20:110:007:003:000:000:000. This Has 1.")]
+    [InlineData("20:110:00A:003:000:000:000", "Every Part Of An Entity Type Must Be A Whole Number, E.G. 20:110:007:003:000:000:000.")]
+    [InlineData("20:110:007:003:000:000:000", null)]
+    [InlineData("  ", null)]
+    public void Problem_SaysHowTheTextIsWrong_WithAnExample(string text, string? problem)
+    {
+        Assert.Equal(problem, NativeEntityType.Problem(text));
+    }
+
     [Fact]
     public void Default_EqualsEmpty()
     {
         Assert.Equal(string.Empty, default(NativeEntityType).Value);
         Assert.True(default(NativeEntityType) == NativeEntityType.Empty);
+    }
+
+    [Theory]
+    [InlineData("20:110", "20:110:0:0:0:0:0", ":0:0:0:0:0")]
+    [InlineData("1:0:", "1:0:0:0:0:0:0", "0:0:0:0:0")]
+    [InlineData(" 20:110:007:003:000:000:001 ", "20:110:007:003:000:000:001", "")]
+    [InlineData("300", "300:0:0:0:0:0:0", ":0:0:0:0:0:0")] // widths and values are the system's own
+    [InlineData("", "", "")]
+    public void TryComplete_FillsMissingTrailingPartsWithZero_AndCompletionOfShowsThem(string text, string value, string completion)
+    {
+        Assert.True(NativeEntityType.TryComplete(text, out NativeEntityType type, out string? problem));
+        Assert.Equal((value, null), (type.Value, problem));
+        Assert.Equal(completion, NativeEntityType.CompletionOf(text));
+    }
+
+    [Theory]
+    [InlineData("1::3", "Part 2 is empty. Type a number, or 0.")]
+    [InlineData("1:x", "Part 2 must be a number, e.g. 20:110:007:003:000:000:000.")]
+    [InlineData("1:2:3:4:5:6:7:8", "An entity type has at most 7 parts, separated by ':', e.g. 20:110:007:003:000:000:000.")]
+    public void TryComplete_SaysWhyTextCannotBeOne_AndShowsNoCompletion(string text, string reason)
+    {
+        Assert.False(NativeEntityType.TryComplete(text, out _, out string? problem));
+        Assert.Equal(reason, problem);
+        Assert.Equal(string.Empty, NativeEntityType.CompletionOf(text));
     }
 }

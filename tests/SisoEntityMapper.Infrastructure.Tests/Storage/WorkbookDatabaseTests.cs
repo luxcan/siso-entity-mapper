@@ -33,6 +33,35 @@ public sealed class WorkbookDatabaseTests : IDisposable
     }
 
     [Fact]
+    public void SisoFieldNames_AreSavedWithTheImport_AndReadBack()
+    {
+        using (WorkbookSession session = CreateOrFail(Password))
+        {
+            session.Workbook.SetSisoFieldNames(new SisoFieldNames(
+                new Dictionary<int, string> { [1] = "Platform" },
+                [new SisoDomainNames(new HashSet<int> { 1, 3 }, new Dictionary<int, string> { [2] = "Air" }, new HashSet<int> { 2 })],
+                new Dictionary<int, string> { [225] = "United States of America (USA)" },
+                deprecatedCountries: new HashSet<int> { 225 }));
+            session.SaveSisoImport();
+        }
+
+        using WorkbookSession reopened = OpenOrFail(Password);
+        SisoFieldNames names = reopened.Workbook.SisoFieldNames;
+        Assert.Equal(("Platform", "Air", "Air", "United States of America (USA)"), (names.KindName(1), names.DomainName(1, 2), names.DomainName(3, 2), names.CountryName(225)));
+        Assert.True(names.IsDomainDeprecated(3, 2));
+        Assert.Equal([225], names.DeprecatedCountries);
+    }
+
+    [Fact]
+    public void Workbook_WithoutStoredFieldNames_OpensWithNone()
+    {
+        CreateSample();
+        using WorkbookSession reopened = OpenOrFail(Password);
+
+        Assert.True(reopened.Workbook.SisoFieldNames.IsEmpty);
+    }
+
+    [Fact]
     public void Reopened_NewIdsComeAfterStoredIds()
     {
         CreateSample();
@@ -135,14 +164,31 @@ public sealed class WorkbookDatabaseTests : IDisposable
         using (SqliteConnection raw = WorkbookConnection.Open(DbPath, Password, SqliteOpenMode.ReadWrite))
         {
             using SqliteCommand command = raw.CreateCommand();
-            command.CommandText = "UPDATE fallback_rule SET pattern = '1:*:2' WHERE sort_order = 0";
-            command.ExecuteNonQuery();
+            command.CommandText = "UPDATE siso_entry SET code = '1:*:2' WHERE rowid = (SELECT MIN(rowid) FROM siso_entry)";
+            Assert.Equal(1, command.ExecuteNonQuery());
         }
 
         WorkbookOpenResult result = WorkbookDatabase.Open(DbPath, Password);
 
         Assert.Equal(WorkbookOpenStatus.DamagedContent, result.Status);
         Assert.Null(result.Session);
+    }
+
+    [Fact]
+    public void DamagedFieldNames_OnlyLoseTheNames_NotTheWorkbook()
+    {
+        string expected = CreateSample();
+        using (SqliteConnection raw = WorkbookConnection.Open(DbPath, Password, SqliteOpenMode.ReadWrite))
+        {
+            using SqliteCommand command = raw.CreateCommand();
+            command.CommandText = "UPDATE setting SET value = '{\"Kinds\":{\"x\":\"y\"}' WHERE key = 'siso_field_names'";
+            Assert.Equal(1, command.ExecuteNonQuery());
+        }
+
+        using WorkbookSession reopened = OpenOrFail(Password);
+
+        Assert.True(reopened.Workbook.SisoFieldNames.IsEmpty);
+        Assert.Equal(expected, WorkbookDump.Of(reopened.Workbook));
     }
 
     [Fact]

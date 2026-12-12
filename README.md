@@ -4,8 +4,10 @@ A Windows (WPF) workbook for tracking how each simulation system's entity types 
 Free to download; not for commercial use.
 
 One sheet per system (its entities, your custom columns, and each entity's SISO entity type with ranked autocomplete),
-a SISO Entity List sheet (all of SISO-REF-010 plus your custom entries) and a SISO Mapping sheet (what each system shows
-for each SISO type, with overrides and wildcard fallback rules). Validate lists every problem and jumps to its cell.
+a SISO Entity List sheet (all of SISO-REF-010 plus your custom entries) and a read-only SISO Mapping sheet (for each SISO
+type in use, which entities of every system map to it). Each entity maps to one SISO type or none; several may share one.
+Systems import and export as CSV or Excel, and Export Mapping writes the file a simulation loads. Validate lists every
+problem and jumps to its cell.
 The app icon is the "Hub" design: the shared SISO type in the middle, each system's entities around it.
 
 ## Build And Test

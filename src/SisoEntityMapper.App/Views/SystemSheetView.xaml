@@ -4,37 +4,42 @@
              xmlns:res="clr-namespace:SisoEntityMapper.App.Resources">
   <UserControl.Resources>
     <!-- Check: status colours (text as well as colour says what is wrong). -->
-    <Style x:Key="CheckCell" TargetType="DataGridCell" BasedOn="{StaticResource ReadOnlyCell}">
+    <!-- The SISO type's status, as on the SISO Entity List: Current in grey; amber, with the reason on hover, when deprecated. -->
+    <Style x:Key="SisoStatusCell" TargetType="DataGridCell" BasedOn="{StaticResource ReadOnlyCell}">
       <Style.Triggers>
-        <DataTrigger Binding="{Binding CheckKind}" Value="Ok">
-          <Setter Property="Foreground" Value="{StaticResource OkTextBrush}" />
-          <Setter Property="Background" Value="{StaticResource OkBackgroundBrush}" />
-        </DataTrigger>
-        <DataTrigger Binding="{Binding CheckKind}" Value="OkCustom">
-          <Setter Property="Foreground" Value="{StaticResource CustomTextBrush}" />
-          <Setter Property="FontWeight" Value="SemiBold" />
-        </DataTrigger>
-        <DataTrigger Binding="{Binding CheckKind}" Value="NoSisoType">
-          <Setter Property="Foreground" Value="{StaticResource ErrorTextBrush}" />
-          <Setter Property="Background" Value="{StaticResource ErrorBackgroundBrush}" />
-        </DataTrigger>
-        <DataTrigger Binding="{Binding CheckKind}" Value="NotInList">
-          <Setter Property="Foreground" Value="{StaticResource ErrorTextBrush}" />
-          <Setter Property="Background" Value="{StaticResource ErrorBackgroundBrush}" />
-        </DataTrigger>
-        <DataTrigger Binding="{Binding CheckKind}" Value="Collision">
-          <Setter Property="Foreground" Value="{StaticResource AmberTextBrush}" />
-          <Setter Property="Background" Value="{StaticResource AmberBackgroundBrush}" />
-        </DataTrigger>
-        <DataTrigger Binding="{Binding CheckKind}" Value="FallbackTarget">
-          <Setter Property="FontStyle" Value="Italic" />
+        <DataTrigger Binding="{Binding IsNotCurrent}" Value="True">
+          <Setter Property="Foreground" Value="{DynamicResource AmberTextBrush}" />
+          <Setter Property="Background" Value="{DynamicResource AmberBackgroundBrush}" />
+          <Setter Property="ToolTip" Value="{Binding StatusTip}" />
         </DataTrigger>
       </Style.Triggers>
     </Style>
-    <Style x:Key="SisoNameCell" TargetType="DataGridCell" BasedOn="{StaticResource ReadOnlyCell}">
+    <Style x:Key="CheckCell" TargetType="DataGridCell" BasedOn="{StaticResource ReadOnlyCell}">
       <Style.Triggers>
+        <DataTrigger Binding="{Binding CheckKind}" Value="Ok">
+          <Setter Property="Foreground" Value="{DynamicResource OkTextBrush}" />
+          <Setter Property="Background" Value="{DynamicResource OkBackgroundBrush}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding CheckKind}" Value="OkCustom">
+          <Setter Property="Foreground" Value="{DynamicResource CustomTextBrush}" />
+          <Setter Property="FontWeight" Value="SemiBold" />
+        </DataTrigger>
+        <!-- Not Mapped is a choice, not a mistake: plain grey. -->
+        <DataTrigger Binding="{Binding CheckKind}" Value="NotInList">
+          <Setter Property="Foreground" Value="{DynamicResource ErrorTextBrush}" />
+          <Setter Property="Background" Value="{DynamicResource ErrorBackgroundBrush}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <!-- The SISO type's own name; the whole path on hover. -->
+    <Style x:Key="SisoNameCell" TargetType="DataGridCell" BasedOn="{StaticResource ReadOnlyCell}">
+      <Setter Property="ToolTip" Value="{Binding SisoFullName}" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding SisoFullName}" Value="">
+          <Setter Property="ToolTip" Value="{x:Null}" />
+        </DataTrigger>
         <DataTrigger Binding="{Binding IsCustomSiso}" Value="True">
-          <Setter Property="Foreground" Value="{StaticResource CustomTextBrush}" />
+          <Setter Property="Foreground" Value="{DynamicResource CustomTextBrush}" />
           <Setter Property="FontWeight" Value="SemiBold" />
         </DataTrigger>
       </Style.Triggers>
@@ -43,9 +48,7 @@
       <Setter Property="ContextMenu">
         <Setter.Value>
           <ContextMenu>
-            <MenuItem Header="{Binding FallbackTargetMenuText}" Command="{Binding ToggleFallbackTargetCommand}" />
-            <Separator />
-            <MenuItem Header="{x:Static res:Strings.DeleteRow}" Command="{Binding DeleteCommand}" Foreground="{StaticResource DangerBrush}" />
+            <MenuItem Header="{x:Static res:Strings.DeleteRow}" Command="{Binding DeleteCommand}" Foreground="{DynamicResource DangerBrush}" />
           </ContextMenu>
         </Setter.Value>
       </Setter>
@@ -62,22 +65,27 @@
               Tag="{x:Static res:Strings.AddEntityHint}" RowHeaderStyle="{StaticResource EntityRowHeader}"
               AddingNewItem="OnAddingNewItem" />
 
-    <!-- Custom Columns panel: shared by all systems. -->
-    <Border Grid.Column="1" Width="300" Background="#FAFAFA" BorderBrush="#E0E0E0" BorderThickness="1,0,0,0" Padding="14" FocusManager.IsFocusScope="True"
-            Visibility="{Binding IsColumnsPanelOpen, Converter={StaticResource BoolToVisibility}}">
+    <!-- Custom Columns panel: shared by all systems. Slides in from the right and back out, like Details (SlidingPane). -->
+    <Border x:Name="ColumnsHost" Grid.Column="1" Width="0" Visibility="Collapsed">
+    <!-- Looks like the Details pane: white, the title and a × at the top, the help under it. -->
+    <Border x:Name="ColumnsPanel" Width="380" HorizontalAlignment="Left" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"
+            BorderThickness="1,0,0,0" FocusManager.IsFocusScope="True">
       <DockPanel>
-        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
-          <Button DockPanel.Dock="Right" Content="{x:Static res:Strings.Close}" Command="{Binding ToggleColumnsPanelCommand}" />
-          <TextBlock Text="{x:Static res:Strings.CustomColumnsTitle}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <DockPanel DockPanel.Dock="Top" Margin="18,14,14,0">
+          <Button DockPanel.Dock="Right" Style="{StaticResource PaneIconButton}" Content="&#xE711;" Command="{Binding ToggleColumnsPanelCommand}" VerticalAlignment="Top"
+                  ToolTip="{x:Static res:Strings.CloseCustomColumns}" AutomationProperties.Name="{x:Static res:Strings.CloseCustomColumns}" />
+          <StackPanel Margin="0,4,8,0">
+            <TextBlock Text="{x:Static res:Strings.CustomColumnsTitle}" FontSize="17" FontWeight="SemiBold" />
+            <TextBlock Text="{x:Static res:Strings.CustomColumnsHelp}" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,6,0,0" />
+          </StackPanel>
         </DockPanel>
-        <TextBlock DockPanel.Dock="Top" Text="{x:Static res:Strings.CustomColumnsHelp}" Style="{StaticResource Hint}" Margin="0,0,0,10" />
         <Button DockPanel.Dock="Bottom" Style="{StaticResource PrimaryButton}" Content="{x:Static res:Strings.AddColumn}"
-                Command="{Binding AddColumnCommand}" HorizontalAlignment="Left" Margin="0,10,0,0" />
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                Command="{Binding AddColumnCommand}" HorizontalAlignment="Left" Margin="18,10,14,18" />
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="18,14,14,0" Focusable="False">
           <ItemsControl x:Name="ColumnList" ItemsSource="{Binding Columns}" Focusable="False">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <Border Background="White" BorderBrush="#E0E0E0" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,8">
+                <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,8">
                   <StackPanel>
                     <Label Style="{StaticResource FieldLabel}" Content="{x:Static res:Strings.ColumnNameLabel}" Target="{Binding ElementName=NameBox}" />
                     <TextBox x:Name="NameBox" Text="{Binding Name}" Margin="0,0,0,8" />
@@ -93,6 +101,7 @@
           </ItemsControl>
         </ScrollViewer>
       </DockPanel>
+    </Border>
     </Border>
   </Grid>
 </UserControl>

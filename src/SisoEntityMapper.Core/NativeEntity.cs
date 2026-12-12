@@ -24,9 +24,6 @@ public sealed class NativeEntity
     /// <summary>The parsed <see cref="SisoText"/>, or null when it is empty or not a valid code.</summary>
     public SisoEntityType? SisoType { get; private set; }
 
-    /// <summary>A receive-only generic entity (e.g. Generic_Land) that needs no SISO type.</summary>
-    public bool IsFallbackTarget { get; internal set; }
-
     /// <summary>Custom column id → value as entered (numbers in invariant culture).</summary>
     public IReadOnlyDictionary<long, string> CustomValues => _customValues;
 

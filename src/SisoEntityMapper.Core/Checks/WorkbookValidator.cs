@@ -3,9 +3,9 @@ using SisoEntityMapper.Core.Sheets;
 namespace SisoEntityMapper.Core.Checks;
 
 /// <summary>
-/// Every non-OK Check in the workbook, in tab order: per system sheet, row by row, the Check (No SISO Type,
-/// Not In SISO Entity List, Collision) and then values of Number columns that are not numbers (kept after a type change);
-/// then custom SISO entries (Conflicts With SISO, Outside Custom Range). Not Mapped cells are expected and not listed.
+/// Every problem in the workbook, in tab order: per system sheet, row by row, a SISO type that is not in the SISO Entity
+/// List, then values of Number columns that are not numbers (kept after a type change); then custom SISO entries
+/// (Conflicts With SISO, Outside Custom Range). Not Mapped is a choice, not a problem, and is not listed.
 /// </summary>
 public static class WorkbookValidator
 {
@@ -78,10 +78,5 @@ public static class WorkbookValidator
             subject,
             severity);
 
-    private static ProblemSeverity? SeverityOf(CheckKind kind) => kind switch
-    {
-        CheckKind.NoSisoType or CheckKind.NotInList => ProblemSeverity.Error,
-        CheckKind.Collision => ProblemSeverity.Warning,
-        _ => null,
-    };
+    private static ProblemSeverity? SeverityOf(CheckKind kind) => kind == CheckKind.NotInList ? ProblemSeverity.Error : null;
 }

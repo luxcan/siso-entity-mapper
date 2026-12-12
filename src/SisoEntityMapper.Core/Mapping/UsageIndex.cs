@@ -1,8 +1,7 @@
 namespace SisoEntityMapper.Core.Mapping;
 
 /// <summary>
-/// Which systems map each SISO code directly (an entity whose SISO type equals the code).
-/// Fallback targets and fallback-rule coverage do not count. Build once per change, never per row.
+/// Which systems map each SISO code (an entity whose SISO type equals the code). Build once per change, never per row.
 /// </summary>
 public sealed class UsageIndex
 {
@@ -25,7 +24,7 @@ public sealed class UsageIndex
         {
             foreach (NativeEntity entity in system.Entities)
             {
-                if (entity.IsFallbackTarget || entity.SisoType is not SisoEntityType code)
+                if (entity.SisoType is not SisoEntityType code)
                 {
                     continue;
                 }

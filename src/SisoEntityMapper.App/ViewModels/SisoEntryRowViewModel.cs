@@ -8,7 +8,8 @@ namespace SisoEntityMapper.App.ViewModels;
 
 /// <summary>
 /// One row of the SISO Entity List. Imported rows are read-only. Custom rows can be renamed, and their code changed
-/// field by field (Kind … Extra) while no system uses it.
+/// in the code cell while no system uses it (Kind … Extra only show its fields). A pending row is a new one (Add Custom Entity) whose code is
+/// not saved yet. The SISO name shows as the entity's own name, with the levels above it in Parent.
 /// </summary>
 public sealed partial class SisoEntryRowViewModel : ObservableObject, ICellTextCheck
 {
@@ -27,61 +28,58 @@ public sealed partial class SisoEntryRowViewModel : ObservableObject, ICellTextC
 
     public SisoEntry? Entry { get; private set; }
 
+    /// <summary>A new row whose code is not saved yet.</summary>
+    public bool IsPending => Entry is null;
+
+    /// <summary>The row that already has the code a new row's refused code would take (highlighted while the card shows).</summary>
+    [ObservableProperty]
+    public partial bool IsMatch { get; internal set; }
+
+    /// <summary>A new row whose typed code was refused: the row shows red until the code is fixed or the row discarded.</summary>
+    [ObservableProperty]
+    public partial bool IsRefused { get; internal set; }
+
     public int? SheetRow { get; private set; }
 
-    public string Code => Entry?.Code.ToString() ?? string.Empty;
+    /// <summary>The code; typing it is how a new row becomes a custom entity, and how an unused custom entry's code changes.</summary>
+    public string Code
+    {
+        get => Entry?.Code.ToString() ?? string.Empty;
+        set => _sheet.SetCode(this, value);
+    }
 
+    /// <summary>The whole SISO name as stored, e.g. "Motorcycle › Generic Sport/Street (Mid-Size)" (hover text, search).</summary>
+    /// <remarks>A custom entry's is worked out from its code each time, so it follows renames of the entries above it.</remarks>
+    public string FullName => Entry is null ? string.Empty : _sheet.SisoPathOf(Entry);
+
+    /// <summary>The entity's own name, e.g. "Generic Sport/Street (Mid-Size)"; a custom entity's is all that is stored.</summary>
     public string Name
     {
-        get => Entry?.Name ?? string.Empty;
+        get => SisoNameParts.Of(FullName).Own;
         set => _sheet.Rename(this, value);
     }
 
+    /// <summary>The levels above the entity, e.g. "Motorcycle"; for a custom entity, its nearest entry above by code.</summary>
+    public string Parent => SisoNameParts.Of(FullName).Parent;
+
     public bool IsCustom => Entry?.IsCustom == true;
 
-    public string SourceText => Entry is null ? string.Empty : Entry.IsCustom ? Strings.Custom : Strings.Imported;
+    /// <summary>Custom for custom entries and for a new row (it will be one), Imported otherwise.</summary>
+    public string SourceText => Entry is null || Entry.IsCustom ? Strings.Custom : Strings.Imported;
 
-    public int? Kind
-    {
-        get => Entry?.Code.Kind;
-        set => _sheet.SetField(this, 0, value);
-    }
+    public int? Kind => Entry?.Code.Kind;
 
-    public int? Domain
-    {
-        get => Entry?.Code.Domain;
-        set => _sheet.SetField(this, 1, value);
-    }
+    public int? Domain => Entry?.Code.Domain;
 
-    public int? Country
-    {
-        get => Entry?.Code.Country;
-        set => _sheet.SetField(this, 2, value);
-    }
+    public int? Country => Entry?.Code.Country;
 
-    public int? Category
-    {
-        get => Entry?.Code.Category;
-        set => _sheet.SetField(this, 3, value);
-    }
+    public int? Category => Entry?.Code.Category;
 
-    public int? Subcategory
-    {
-        get => Entry?.Code.Subcategory;
-        set => _sheet.SetField(this, 4, value);
-    }
+    public int? Subcategory => Entry?.Code.Subcategory;
 
-    public int? Specific
-    {
-        get => Entry?.Code.Specific;
-        set => _sheet.SetField(this, 5, value);
-    }
+    public int? Specific => Entry?.Code.Specific;
 
-    public int? Extra
-    {
-        get => Entry?.Code.Extra;
-        set => _sheet.SetField(this, 6, value);
-    }
+    public int? Extra => Entry?.Code.Extra;
 
     public bool IsUsed => UsedBy.Count > 0;
 
@@ -98,7 +96,7 @@ public sealed partial class SisoEntryRowViewModel : ObservableObject, ICellTextC
     /// <summary>The custom-entry Check is not OK (amber).</summary>
     public bool HasCheckWarning { get; private set; }
 
-    public string? CheckCellText(int column, string? text) => _sheet.CheckCellText(this, column, text);
+    public CellProblem? CheckCellText(int column, string? text) => _sheet.CheckCellText(this, column, text);
 
     /// <summary>Whether the row matches a normalized search (<see cref="SisoSuggestionService.Normalize"/>).</summary>
     internal bool MatchesSearch(string normalizedQuery)
@@ -109,7 +107,7 @@ public sealed partial class SisoEntryRowViewModel : ObservableObject, ICellTextC
         }
 
         _searchCode ??= Code;
-        _searchName ??= Name.ToLowerInvariant();
+        _searchName ??= FullName.ToLowerInvariant();
         return SisoSuggestionService.Matches(normalizedQuery, _searchCode, _searchName);
     }
 
@@ -119,6 +117,27 @@ public sealed partial class SisoEntryRowViewModel : ObservableObject, ICellTextC
     /// <summary>Right-click Add Custom Entity: starts from this row's code.</summary>
     [RelayCommand]
     private void AddCustomEntity() => _sheet.AddCustomEntityCommand.Execute(this);
+
+    /// <summary>Whether SISO-REF-010 still stands behind the entry; current for a new row.</summary>
+    public SisoStatus Status { get; private set; }
+
+    /// <summary>"Current" (grey), "Deprecated", "Country Deprecated" … (amber); blank on a new row, which has no type yet.</summary>
+    public string StatusText => Entry is null ? string.Empty : SisoStatusTexts.Of(Status);
+
+    /// <summary>Why the status is not current (hover text); empty when it is.</summary>
+    public string StatusTip { get; private set; } = string.Empty;
+
+    public bool IsNotCurrent => Status != SisoStatus.Current;
+
+    internal void SetStatus(SisoStatus status, string tip)
+    {
+        Status = status;
+        StatusTip = tip;
+        OnPropertyChanged(nameof(Status));
+        OnPropertyChanged(nameof(StatusText));
+        OnPropertyChanged(nameof(StatusTip));
+        OnPropertyChanged(nameof(IsNotCurrent));
+    }
 
     internal void Update(SisoEntry entry, int sheetRow, IReadOnlyList<string> usedBy, string checkText)
     {
@@ -134,4 +153,13 @@ public sealed partial class SisoEntryRowViewModel : ObservableObject, ICellTextC
 
     /// <summary>Re-reads every property (to undo a rejected edit).</summary>
     internal void Refresh() => OnPropertyChanged(string.Empty);
+
+    /// <summary>An entry above it was renamed: its Parent and whole name (and what search matches) change.</summary>
+    internal void RefreshPath()
+    {
+        _searchName = null;
+        OnPropertyChanged(nameof(FullName));
+        OnPropertyChanged(nameof(Name));
+        OnPropertyChanged(nameof(Parent));
+    }
 }

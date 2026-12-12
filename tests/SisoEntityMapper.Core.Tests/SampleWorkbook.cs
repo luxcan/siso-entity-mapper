@@ -32,49 +32,41 @@ internal sealed class SampleWorkbook
         ("1:2:222:50:1:0:200", "UAV, Target Drone"),
     ];
 
-    // (system, entity name, own entity type, SISO text, fallback target)
-    private static readonly (string System, string Name, string EntityType, string Siso, bool Fallback)[] s_entities =
+    // (system, entity name, own entity type, SISO text); several entities of a system may share a SISO type (System B's fighters).
+    private static readonly (string System, string Name, string EntityType, string Siso)[] s_entities =
     [
-        ("System A", "Fighter_RedA", "01:002:045:010:003:000:000", "1:2:222:1:3:0:0", false),
-        ("System A", "Fighter_BlueA", "01:002:001:010:002:000:000", "1:2:225:1:2:0:0", false),
-        ("System A", "Helo_Attack_01", "01:002:045:020:001:000:000", "1:2:222:20:1:0:0", false),
-        ("System A", "UAV_Recon_03", "01:002:045:050:001:000:000", "1:2:222:50:1:0:0", false),
-        ("System A", "Tank_MBT_01", "01:001:045:001:001:000:000", "1:1:222:1:1:0:0", false),
-        ("System A", "SAM_TEL_01", "01:001:045:028:001:000:000", "1:1:222:28:1:0:0", false),
-        ("System A", "Ship_FFG_01", "01:003:045:006:001:000:000", "1:3:222:6:1:0:0", false),
-        ("System A", "Fighter_RedA_Trainer", "01:002:045:010:003:000:009", "1:2:222:1:3:0:200", false),
-        ("System B", "Fighter_Gen4_A", "20:110:007:003:000:000:000", "1:2:222:1:3:0:0", false),
-        ("System B", "Fighter_Gen4_A_Late", "20:110:007:003:001:000:000", "1:2:222:1:3:0:0", false),
-        ("System B", "Fighter_Gen4_C", "20:110:001:002:000:000:000", "1:2:225:1:2:0:0", false),
-        ("System B", "Helo_Attack_B", "20:120:007:001:000:000:000", "1:2:222:20:1:0:0", false),
-        ("System B", "Helo_Utility_B", "20:120:007:002:000:000:000", "1:2:222:21:1:0:0", false),
-        ("System B", "UAV_Recon_B", "20:150:007:001:000:000:000", "", false),
-        ("System B", "Truck_Cargo_B", "10:120:007:006:000:000:000", "", false),
-        ("System B", "Generic_Fighter", "20:110:000:000:000:000:000", "", true),
-        ("System B", "Generic_Land", "10:100:000:000:000:000:000", "", true),
-        ("System C", "AIR_FTR_01", "03:200:096:011:000:000:000", "1:2:222:1:3:0:0", false),
-        ("System C", "AIR_FTR_02", "03:200:014:011:000:000:000", "1:2:225:1:2:0:0", false),
-        ("System C", "AIR_HEL_01", "03:210:096:001:000:000:000", "1:2:222:20:1:0:0", false),
-        ("System C", "AIR_UAV_01", "03:230:096:001:000:000:000", "1:2:222:50:1:0:0", false),
-        ("System C", "GND_MBT_01", "03:100:096:001:000:000:000", "1:1:222:1:1:0:0", false),
-        ("System C", "GND_SAM_01", "03:140:096:001:000:000:000", "1:1:222:28:1:0:0", false),
-        ("System C", "SEA_FFG_01", "03:300:096:006:000:000:000", "1:3:222:6:1:0:0", false),
-        ("System C", "GND_TRUCK_01", "03:120:096:006:000:000:000", "", false),
-        ("System D", "mdl_fighter_a", "99:001:000:001:000:000:000", "1:2:222:1:3:0:0", false),
-        ("System D", "mdl_fighter_blue", "99:001:000:002:000:000:000", "1:2:225:1:2:0:0", false),
-        ("System D", "mdl_helo_atk", "99:001:000:010:000:000:000", "1:2:222:20:1:0:0", false),
-        ("System D", "mdl_mbt_red", "99:002:000:001:000:000:000", "1:1:222:1:1:0:0", false),
-        ("System D", "mdl_frigate", "99:003:000:001:000:000:000", "1:3:222:6:1:0:0", false),
-        ("System D", "mdl_target_drone", "99:001:000:050:000:000:000", "1:2:222:50:1:0:200", false),
-        ("System D", "mdl_placeholder", "99:000:000:000:000:000:000", "", true),
-    ];
-
-    // (pattern, A, B, C, D) — null means the system has no target for the rule.
-    private static readonly (string Pattern, string? A, string? B, string? C, string? D)[] s_rules =
-    [
-        ("1:2:222:1:*", "Fighter_RedA", "Generic_Fighter", "AIR_FTR_01", "mdl_fighter_a"),
-        ("1:1:*", "Tank_MBT_01", "Generic_Land", "GND_MBT_01", "mdl_placeholder"),
-        ("1:*", null, null, null, "mdl_placeholder"),
+        ("System A", "Fighter_RedA", "01:002:045:010:003:000:000", "1:2:222:1:3:0:0"),
+        ("System A", "Fighter_BlueA", "01:002:001:010:002:000:000", "1:2:225:1:2:0:0"),
+        ("System A", "Helo_Attack_01", "01:002:045:020:001:000:000", "1:2:222:20:1:0:0"),
+        ("System A", "UAV_Recon_03", "01:002:045:050:001:000:000", "1:2:222:50:1:0:0"),
+        ("System A", "Tank_MBT_01", "01:001:045:001:001:000:000", "1:1:222:1:1:0:0"),
+        ("System A", "SAM_TEL_01", "01:001:045:028:001:000:000", "1:1:222:28:1:0:0"),
+        ("System A", "Ship_FFG_01", "01:003:045:006:001:000:000", "1:3:222:6:1:0:0"),
+        ("System A", "Fighter_RedA_Trainer", "01:002:045:010:003:000:009", "1:2:222:1:3:0:200"),
+        ("System B", "Fighter_Gen4_A", "20:110:007:003:000:000:000", "1:2:222:1:3:0:0"),
+        ("System B", "Fighter_Gen4_A_Late", "20:110:007:003:001:000:000", "1:2:222:1:3:0:0"),
+        ("System B", "Fighter_Gen4_C", "20:110:001:002:000:000:000", "1:2:225:1:2:0:0"),
+        ("System B", "Helo_Attack_B", "20:120:007:001:000:000:000", "1:2:222:20:1:0:0"),
+        ("System B", "Helo_Utility_B", "20:120:007:002:000:000:000", "1:2:222:21:1:0:0"),
+        ("System B", "UAV_Recon_B", "20:150:007:001:000:000:000", ""),
+        ("System B", "Truck_Cargo_B", "10:120:007:006:000:000:000", ""),
+        ("System B", "Generic_Fighter", "20:110:000:000:000:000:000", ""),
+        ("System B", "Generic_Land", "10:100:000:000:000:000:000", ""),
+        ("System C", "AIR_FTR_01", "03:200:096:011:000:000:000", "1:2:222:1:3:0:0"),
+        ("System C", "AIR_FTR_02", "03:200:014:011:000:000:000", "1:2:225:1:2:0:0"),
+        ("System C", "AIR_HEL_01", "03:210:096:001:000:000:000", "1:2:222:20:1:0:0"),
+        ("System C", "AIR_UAV_01", "03:230:096:001:000:000:000", "1:2:222:50:1:0:0"),
+        ("System C", "GND_MBT_01", "03:100:096:001:000:000:000", "1:1:222:1:1:0:0"),
+        ("System C", "GND_SAM_01", "03:140:096:001:000:000:000", "1:1:222:28:1:0:0"),
+        ("System C", "SEA_FFG_01", "03:300:096:006:000:000:000", "1:3:222:6:1:0:0"),
+        ("System C", "GND_TRUCK_01", "03:120:096:006:000:000:000", ""),
+        ("System D", "mdl_fighter_a", "99:001:000:001:000:000:000", "1:2:222:1:3:0:0"),
+        ("System D", "mdl_fighter_blue", "99:001:000:002:000:000:000", "1:2:225:1:2:0:0"),
+        ("System D", "mdl_helo_atk", "99:001:000:010:000:000:000", "1:2:222:20:1:0:0"),
+        ("System D", "mdl_mbt_red", "99:002:000:001:000:000:000", "1:1:222:1:1:0:0"),
+        ("System D", "mdl_frigate", "99:003:000:001:000:000:000", "1:3:222:6:1:0:0"),
+        ("System D", "mdl_target_drone", "99:001:000:050:000:000:000", "1:2:222:50:1:0:200"),
+        ("System D", "mdl_placeholder", "99:000:000:000:000:000:000", ""),
     ];
 
     public SampleWorkbook()
@@ -103,30 +95,17 @@ internal sealed class SampleWorkbook
             Workbook.AddSystem(systemName);
         }
 
-        foreach ((string systemName, string name, string entityType, string siso, bool fallback) in s_entities)
+        foreach ((string systemName, string name, string entityType, string siso) in s_entities)
         {
             SimulationSystem system = System(systemName);
             NativeEntity entity = Workbook.AddEntity(system.Id, name);
             Workbook.SetEntityType(system.Id, entity.Id, entityType);
             Workbook.SetEntitySiso(system.Id, entity.Id, siso);
-            Workbook.SetFallbackTarget(system.Id, entity.Id, fallback);
         }
 
         SetValues("System B", "Fighter_Gen4_A", rcs: "5", ir: "900", abc: "Lot 1");
         SetValues("System B", "Fighter_Gen4_A_Late", rcs: "5", ir: "950", abc: "Lot 2");
         SetValues("System A", "Fighter_RedA", rcs: "5", ir: "900", abc: null);
-
-        foreach ((string pattern, string? a, string? b, string? c, string? d) in s_rules)
-        {
-            Assert.True(SisoPattern.TryParse(pattern, out SisoPattern? parsed));
-            FallbackRule rule = Workbook.AddFallbackRule(parsed!);
-            SetRuleTarget(rule, "System A", a);
-            SetRuleTarget(rule, "System B", b);
-            SetRuleTarget(rule, "System C", c);
-            SetRuleTarget(rule, "System D", d);
-        }
-
-        Workbook.SetOverride(SisoEntityType.Parse("1:2:222:1:3:0:0"), System("System B").Id, Entity("System B", "Fighter_Gen4_A").Id);
     }
 
     public Workbook Workbook { get; }
@@ -149,13 +128,5 @@ internal sealed class SampleWorkbook
         Workbook.SetCustomValue(systemId, entityId, Rcs.Id, rcs);
         Workbook.SetCustomValue(systemId, entityId, Ir.Id, ir);
         Workbook.SetCustomValue(systemId, entityId, Abc.Id, abc);
-    }
-
-    private void SetRuleTarget(FallbackRule rule, string systemName, string? entityName)
-    {
-        if (entityName is not null)
-        {
-            Workbook.SetFallbackTarget(rule.Id, System(systemName).Id, Entity(systemName, entityName).Id);
-        }
     }
 }

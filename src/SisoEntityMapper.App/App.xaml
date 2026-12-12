@@ -5,6 +5,8 @@
   <Application.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
+        <!-- First: the theme's colours (ThemeResources swaps it for Dark); every brush is referenced as a DynamicResource. -->
+        <ResourceDictionary Source="Themes/Light.xaml" />
         <ResourceDictionary Source="Styles/Sheet.xaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>

@@ -1,7 +1,8 @@
 namespace SisoEntityMapper.Core;
 
 /// <summary>
-/// Aggregate root: N systems, the SISO Entity List, custom columns, fallback rules and overrides.
+/// Aggregate root: N systems, the SISO Entity List and custom columns. Each entity maps to one SISO entity type or none;
+/// several entities may share a type.
 /// Every mutation goes through this class so its invariants hold:
 /// unique names, references only to entities of the right system, and cascades when things are removed.
 /// </summary>
@@ -11,11 +12,12 @@ public sealed class Workbook
 
     private readonly List<SimulationSystem> _systems = [];
     private readonly List<CustomColumnDefinition> _customColumns = [];
-    private readonly List<FallbackRule> _fallbackRules = [];
-    private readonly Dictionary<(SisoEntityType Code, long SystemId), MappingOverride> _overrides = [];
     private long _nextId = 1;
 
     public string SisoVersion { get; private set; } = string.Empty;
+
+    /// <summary>The SISO-REF-010 names of Kind, Domain and Country values; empty until a SISO-REF-010 file is read.</summary>
+    public SisoFieldNames SisoFieldNames { get; private set; } = SisoFieldNames.Empty;
 
     /// <summary>Lowest Extra value for custom codes (project convention, default 200).</summary>
     public byte CustomExtraMin { get; private set; } = DefaultCustomExtraMin;
@@ -26,9 +28,7 @@ public sealed class Workbook
 
     public IReadOnlyList<CustomColumnDefinition> CustomColumns => _customColumns;
 
-    public IReadOnlyList<FallbackRule> FallbackRules => _fallbackRules;
 
-    public IEnumerable<MappingOverride> Overrides => _overrides.Values;
 
     // ---- Systems ----
 
@@ -53,18 +53,8 @@ public sealed class Workbook
         _systems.Insert(newIndex, system);
     }
 
-    /// <summary>Removes the system with its entities, rule targets and overrides.</summary>
-    public void RemoveSystem(long systemId)
-    {
-        SimulationSystem system = RequireSystem(systemId);
-        foreach (FallbackRule rule in _fallbackRules)
-        {
-            rule.RemoveSystem(systemId);
-        }
-
-        RemoveOverridesWhere(o => o.SystemId == systemId);
-        _systems.Remove(system);
-    }
+    /// <summary>Removes the system with its entities.</summary>
+    public void RemoveSystem(long systemId) => _systems.Remove(RequireSystem(systemId));
 
     public SimulationSystem? FindSystem(long systemId) => _systems.Find(s => s.Id == systemId);
 
@@ -80,34 +70,28 @@ public sealed class Workbook
         RequireEntity(system, entityId).Name = trimmed;
     }
 
-    /// <exception cref="DomainRuleException">The text is not 7 colon-separated numeric parts.</exception>
+    /// <summary>Why <paramref name="name"/> cannot name an entity of the system (<paramref name="entityId"/>: the one being renamed), or null.</summary>
+    public string? EntityNameProblem(long systemId, long? entityId, string? name) =>
+        NameProblem(name, "Entity") ?? DuplicateEntityNameProblem(RequireSystem(systemId), name!.Trim(), entityId);
+
+    /// <summary>Sets an entity's type as typed, missing trailing parts taken as 0 ("20:110" is 20:110:0:0:0:0:0).</summary>
+    /// <exception cref="DomainRuleException">The text cannot be an entity type; the message says why.</exception>
     public void SetEntityType(long systemId, long entityId, string? text)
     {
         NativeEntity entity = RequireEntity(RequireSystem(systemId), entityId);
-        entity.EntityType = NativeEntityType.TryParse(text, out NativeEntityType parsed)
-            ? parsed
-            : throw new DomainRuleException("An Entity Type Needs 7 Numeric Parts Separated By ':'.");
+        entity.EntityType = NativeEntityType.TryComplete(text, out NativeEntityType value, out string? problem)
+            ? value
+            : throw new DomainRuleException(problem!);
     }
 
     /// <summary>Stores the SISO entity type as typed; unknown or invalid codes are kept and flagged by the Check rules.</summary>
     public void SetEntitySiso(long systemId, long entityId, string? text) =>
         RequireEntity(RequireSystem(systemId), entityId).SetSisoText(text);
 
-    public void SetFallbackTarget(long systemId, long entityId, bool isFallbackTarget) =>
-        RequireEntity(RequireSystem(systemId), entityId).IsFallbackTarget = isFallbackTarget;
-
-    /// <summary>Removes the entity and clears the rule targets and overrides that point at it.</summary>
     public void RemoveEntity(long systemId, long entityId)
     {
         SimulationSystem system = RequireSystem(systemId);
-        NativeEntity entity = RequireEntity(system, entityId);
-        foreach (FallbackRule rule in _fallbackRules)
-        {
-            rule.RemoveEntity(entityId);
-        }
-
-        RemoveOverridesWhere(o => o.EntityId == entityId);
-        system.RemoveEntity(entity);
+        system.RemoveEntity(RequireEntity(system, entityId));
     }
 
     // ---- Custom columns ----
@@ -152,18 +136,23 @@ public sealed class Workbook
         _customColumns.Remove(column);
     }
 
+    /// <summary>Why <paramref name="value"/> cannot go in the custom column (a Number column needs a number), or null.</summary>
+    public string? CustomValueProblem(long columnId, string? value)
+    {
+        CustomColumnDefinition column = RequireColumn(columnId);
+        return CustomColumnDefinition.IsValidValue(column.Type, value?.Trim() ?? string.Empty) ? null : $"{column.Name} Needs A Number.";
+    }
+
     /// <exception cref="DomainRuleException">A Number column received a value that is not a number.</exception>
     public void SetCustomValue(long systemId, long entityId, long columnId, string? value)
     {
-        CustomColumnDefinition column = RequireColumn(columnId);
         NativeEntity entity = RequireEntity(RequireSystem(systemId), entityId);
-        string trimmed = value?.Trim() ?? string.Empty;
-        if (!CustomColumnDefinition.IsValidValue(column.Type, trimmed))
+        if (CustomValueProblem(columnId, value) is { } problem)
         {
-            throw new DomainRuleException($"{column.Name} Needs A Number.");
+            throw new DomainRuleException(problem);
         }
 
-        entity.SetCustomValue(columnId, trimmed);
+        entity.SetCustomValue(columnId, value?.Trim() ?? string.Empty);
     }
 
     // ---- SISO Entity List ----
@@ -174,6 +163,16 @@ public sealed class Workbook
         SisoList.ReplaceImported(entries);
         SisoVersion = version?.Trim() ?? string.Empty;
     }
+
+    public void SetSisoFieldNames(SisoFieldNames names)
+    {
+        ArgumentNullException.ThrowIfNull(names);
+        SisoFieldNames = names;
+    }
+
+    /// <summary>The entities, in tab order, whose SISO Entity Type is <paramref name="code"/> (several may share it).</summary>
+    public IReadOnlyList<(SimulationSystem System, NativeEntity Entity)> EntitiesMappedTo(SisoEntityType code) =>
+        _systems.SelectMany(s => s.Entities.Where(e => e.SisoType == code).Select(e => (s, e))).ToList();
 
     public SisoEntry AddCustomEntry(SisoEntityType code, string name) => SisoList.AddCustom(code, name);
 
@@ -195,58 +194,6 @@ public sealed class Workbook
 
     public void SetCustomExtraMin(byte value) => CustomExtraMin = value;
 
-    // ---- Fallback rules ----
-
-    public FallbackRule AddFallbackRule(SisoPattern pattern, string? description = null) =>
-        AddFallbackRule(pattern, description, id: null);
-
-    public void ChangeFallbackPattern(long ruleId, SisoPattern pattern)
-    {
-        ArgumentNullException.ThrowIfNull(pattern);
-        EnsureUniquePattern(pattern, ruleId);
-        RequireRule(ruleId).Pattern = pattern;
-    }
-
-    public void SetFallbackDescription(long ruleId, string? description) =>
-        RequireRule(ruleId).Description = description?.Trim() ?? string.Empty;
-
-    /// <summary>Sets (or clears with null) the entity a system shows for this rule.</summary>
-    public void SetFallbackTarget(long ruleId, long systemId, long? entityId)
-    {
-        FallbackRule rule = RequireRule(ruleId);
-        SimulationSystem system = RequireSystem(systemId);
-        if (entityId is long id)
-        {
-            RequireEntity(system, id);
-        }
-
-        rule.SetTarget(systemId, entityId);
-    }
-
-    public void RemoveFallbackRule(long ruleId) => _fallbackRules.Remove(RequireRule(ruleId));
-
-    // ---- Overrides ----
-
-    public void SetOverride(SisoEntityType code, long systemId, long entityId)
-    {
-        RequireEntity(RequireSystem(systemId), entityId);
-        _overrides[(code, systemId)] = new MappingOverride(code, systemId, entityId);
-    }
-
-    public bool ClearOverride(SisoEntityType code, long systemId) => _overrides.Remove((code, systemId));
-
-    public bool TryGetOverride(SisoEntityType code, long systemId, out MappingOverride mappingOverride)
-    {
-        if (_overrides.TryGetValue((code, systemId), out MappingOverride? found))
-        {
-            mappingOverride = found;
-            return true;
-        }
-
-        mappingOverride = null!;
-        return false;
-    }
-
     // ---- Restore (storage only: the same rules, but with the stored ids) ----
 
     internal SimulationSystem RestoreSystem(long id, string name) => AddSystem(name, id);
@@ -255,9 +202,6 @@ public sealed class Workbook
 
     internal CustomColumnDefinition RestoreCustomColumn(long id, string name, string unit, CustomColumnType type) =>
         AddCustomColumn(name, unit, type, id);
-
-    internal FallbackRule RestoreFallbackRule(long id, SisoPattern pattern, string description) =>
-        AddFallbackRule(pattern, description, id);
 
     /// <summary>Restores a stored value without the Number check: values kept after a type change may not be numbers.</summary>
     internal void RestoreCustomValue(long systemId, long entityId, long columnId, string value)
@@ -294,15 +238,6 @@ public sealed class Workbook
         return column;
     }
 
-    private FallbackRule AddFallbackRule(SisoPattern pattern, string? description, long? id)
-    {
-        ArgumentNullException.ThrowIfNull(pattern);
-        EnsureUniquePattern(pattern, exceptId: null);
-        var rule = new FallbackRule(ClaimId(id), pattern, description?.Trim() ?? string.Empty);
-        _fallbackRules.Add(rule);
-        return rule;
-    }
-
     /// <summary>A new id, or a stored one; later new ids always come after every stored id.</summary>
     private long ClaimId(long? storedId)
     {
@@ -319,18 +254,13 @@ public sealed class Workbook
     private IEnumerable<NativeEntity> AllEntities() => _systems.SelectMany(s => s.Entities);
 
     private bool IsUsedDirectly(SisoEntityType code) =>
-        AllEntities().Any(e => !e.IsFallbackTarget && e.SisoType == code);
+        AllEntities().Any(e => e.SisoType == code);
 
-    private void RemoveOverridesWhere(Func<MappingOverride, bool> predicate)
-    {
-        foreach ((SisoEntityType Code, long SystemId) key in _overrides.Where(p => predicate(p.Value)).Select(p => p.Key).ToList())
-        {
-            _overrides.Remove(key);
-        }
-    }
+    private static string? NameProblem(string? name, string what) =>
+        string.IsNullOrWhiteSpace(name) ? $"{what} Name Is Required." : null;
 
     private static string RequireName(string? name, string what) =>
-        string.IsNullOrWhiteSpace(name) ? throw new DomainRuleException($"A {what} Name Is Required.") : name.Trim();
+        NameProblem(name, what) is { } problem ? throw new DomainRuleException(problem) : name!.Trim();
 
     private void EnsureUniqueSystemName(string name, long? exceptId)
     {
@@ -340,19 +270,14 @@ public sealed class Workbook
         }
     }
 
+    private static string? DuplicateEntityNameProblem(SimulationSystem system, string name, long? exceptId) =>
+        system.HasEntityNamed(name, exceptId) ? $"{system.Name} Already Has An Entity Named \"{name}\"." : null;
+
     private static void EnsureUniqueEntityName(SimulationSystem system, string name, long? exceptId)
     {
-        if (system.HasEntityNamed(name, exceptId))
+        if (DuplicateEntityNameProblem(system, name, exceptId) is { } problem)
         {
-            throw new DomainRuleException($"{system.Name} Already Has An Entity Named \"{name}\".");
-        }
-    }
-
-    private void EnsureUniquePattern(SisoPattern pattern, long? exceptId)
-    {
-        if (_fallbackRules.Exists(r => r.Id != exceptId && r.Pattern.Equals(pattern)))
-        {
-            throw new DomainRuleException($"A Fallback Rule For {pattern.ToShortString()} Already Exists.");
+            throw new DomainRuleException(problem);
         }
     }
 
@@ -364,7 +289,4 @@ public sealed class Workbook
 
     private CustomColumnDefinition RequireColumn(long columnId) =>
         _customColumns.Find(c => c.Id == columnId) ?? throw new DomainRuleException("The Column No Longer Exists.");
-
-    private FallbackRule RequireRule(long ruleId) =>
-        _fallbackRules.Find(r => r.Id == ruleId) ?? throw new DomainRuleException("The Fallback Rule No Longer Exists.");
 }

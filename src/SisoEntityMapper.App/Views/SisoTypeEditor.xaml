@@ -9,12 +9,12 @@
     <!-- Suggestions: anchored under the cell, never takes the focus from the text box. -->
     <Popup x:Name="Suggestions" PlacementTarget="{Binding ElementName=Input}" Placement="Bottom" VerticalOffset="2"
            StaysOpen="True" AllowsTransparency="True" Focusable="False" IsOpen="{Binding IsOpen, Mode=OneWay}">
-      <Border Width="480" Background="White" BorderBrush="#C8C8C8" BorderThickness="1" CornerRadius="4" Margin="0,0,6,6">
+      <Border Width="560" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1" CornerRadius="4" Margin="0,0,6,6">
         <Border.Effect>
           <DropShadowEffect BlurRadius="8" ShadowDepth="2" Opacity="0.18" />
         </Border.Effect>
         <StackPanel>
-          <TextBlock Text="{Binding HeaderText}" FontSize="11" Foreground="{StaticResource SecondaryTextBrush}" Padding="10,6" Background="#FAFAFA" />
+          <TextBlock Text="{Binding HeaderText}" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}" Padding="10,6" Background="{DynamicResource SubtleBrush}" />
           <ItemsControl ItemsSource="{Binding Items}" Focusable="False">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
@@ -22,41 +22,49 @@
                         MouseLeftButtonDown="OnSuggestionClicked" MouseEnter="OnSuggestionHovered">
                   <Grid>
                     <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="150" />
+                      <ColumnDefinition Width="130" />
                       <ColumnDefinition Width="*" />
-                      <ColumnDefinition Width="150" />
+                      <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="{Binding Code}" Style="{StaticResource CodeText}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="6,0" />
+                    <!-- Own name first (never cut off by a long path), the levels above it in grey underneath. -->
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="6,0" ToolTip="{Binding Name}">
+                      <TextBlock Text="{Binding OwnName}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock x:Name="ParentLine" Text="{Binding ParentName}" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}"
+                                 TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
-                      <Border x:Name="CustomTag" Background="{StaticResource CustomHeaderBrush}" CornerRadius="3" Padding="5,1" Margin="0,0,4,0" Visibility="Collapsed">
-                        <TextBlock Text="{x:Static res:Strings.Custom}" FontSize="11" Foreground="{StaticResource CustomTextBrush}" />
+                      <Border x:Name="CustomTag" Background="{DynamicResource CustomHeaderBrush}" CornerRadius="3" Padding="5,1" Margin="0,0,4,0" Visibility="Collapsed">
+                        <TextBlock Text="{x:Static res:Strings.Custom}" FontSize="11" Foreground="{DynamicResource CustomTextBrush}" />
                       </Border>
-                      <TextBlock x:Name="Usage" Text="{Binding UsageText}" FontSize="11" Foreground="{StaticResource SecondaryTextBrush}"
+                      <TextBlock x:Name="Usage" Text="{Binding UsageText}" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}"
                                  TextTrimming="CharacterEllipsis" MaxWidth="110" VerticalAlignment="Center" ToolTip="{Binding UsageText}" />
                     </StackPanel>
                   </Grid>
                 </Border>
                 <DataTemplate.Triggers>
                   <DataTrigger Binding="{Binding IsHighlighted}" Value="True">
-                    <Setter TargetName="Item" Property="Background" Value="{StaticResource SelectedRowBrush}" />
+                    <Setter TargetName="Item" Property="Background" Value="{DynamicResource SelectedRowBrush}" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding ParentName}" Value="">
+                    <Setter TargetName="ParentLine" Property="Visibility" Value="Collapsed" />
                   </DataTrigger>
                   <DataTrigger Binding="{Binding IsCustom}" Value="True">
                     <Setter TargetName="CustomTag" Property="Visibility" Value="Visible" />
                   </DataTrigger>
                   <DataTrigger Binding="{Binding IsUsedHere}" Value="True">
-                    <Setter TargetName="Usage" Property="Foreground" Value="{StaticResource AmberTextBrush}" />
+                    <Setter TargetName="Usage" Property="Foreground" Value="{DynamicResource AmberTextBrush}" />
                     <Setter TargetName="Usage" Property="FontWeight" Value="SemiBold" />
                   </DataTrigger>
                 </DataTemplate.Triggers>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <TextBlock Text="{x:Static res:Strings.NotInSisoListHint}" Foreground="{StaticResource ErrorTextBrush}" Padding="10,6"
+          <TextBlock Text="{x:Static res:Strings.NotInSisoListHint}" Foreground="{DynamicResource ErrorTextBrush}" Padding="10,6"
                      Visibility="{Binding HasNoMatch, Converter={StaticResource BoolToVisibility}}" />
-          <Border Padding="10,6" Cursor="Hand" BorderBrush="#EDEDED" BorderThickness="0,1,0,0" MouseLeftButtonDown="OnAddAsCustomClicked"
+          <Border Padding="10,6" Cursor="Hand" BorderBrush="{DynamicResource SubtleBorderBrush}" BorderThickness="0,1,0,0" MouseLeftButtonDown="OnAddAsCustomClicked"
                   Visibility="{Binding CanAddAsCustom, Converter={StaticResource BoolToVisibility}}">
-            <TextBlock Text="{Binding AddAsCustomText}" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding AddAsCustomText}" Foreground="{DynamicResource AccentBrush}" FontWeight="SemiBold" />
           </Border>
         </StackPanel>
       </Border>

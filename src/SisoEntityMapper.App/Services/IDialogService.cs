@@ -25,13 +25,13 @@ public interface IDialogService
     /// <summary>Asks for a name; <paramref name="apply"/> returns null when it was accepted, else the error to show.</summary>
     bool PromptText(string title, string label, string hint, string initialText, string confirmText, Func<string, string?> apply);
 
-    /// <summary>
-    /// Asks for a new custom SISO entity: its 7 code fields (Kind … Extra, as typed) and its SISO name.
-    /// <paramref name="apply"/> returns null when the entity was added, else the error to show.
-    /// </summary>
-    bool PromptCustomEntity(IReadOnlyList<string> initialFields, string hint, Func<IReadOnlyList<string>, string, string?> apply);
-
     bool Confirm(string title, string message, string confirmText, bool isDanger);
+
+    /// <summary>The Export dialog of a system sheet; true when the user chose Export (the choices are in the view model).</summary>
+    bool ShowExport(ViewModels.ExportDialogViewModel dialog);
+
+    /// <summary>The Export Mapping dialog; true when the user chose Export.</summary>
+    bool ShowMappingExport(ViewModels.MappingExportDialogViewModel dialog);
 
     void ShowMessage(string title, string message);
 

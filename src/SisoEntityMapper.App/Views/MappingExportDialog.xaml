@@ -1,0 +1,90 @@
+﻿<Window x:Class="SisoEntityMapper.App.Views.MappingExportDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:res="clr-namespace:SisoEntityMapper.App.Resources"
+        xmlns:views="clr-namespace:SisoEntityMapper.App.Views"
+        Style="{StaticResource DialogWindow}" SizeToContent="Manual" Width="960" Height="640" WindowStartupLocation="CenterOwner"
+        Title="{x:Static res:Strings.MappingExportTitle}">
+  <!-- As the Export Mapping mockup: system, format and what to include on the left; the preview on the right. -->
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Style="{StaticResource WideDialogFooter}">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button Content="{x:Static res:Strings.Cancel}" IsCancel="True" />
+        <Button Content="{x:Static res:Strings.ExportConfirm}" Style="{StaticResource PrimaryButton}" IsDefault="True" IsEnabled="{Binding CanExport}" Click="OnConfirm" Margin="8,0,0,0" />
+      </StackPanel>
+    </Border>
+
+    <StackPanel DockPanel.Dock="Top" Margin="24,20,24,12">
+      <TextBlock Text="{x:Static res:Strings.MappingExportTitle}" Style="{StaticResource WideDialogTitle}" />
+      <TextBlock Text="{x:Static res:Strings.MappingExportIntro}" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
+    </StackPanel>
+
+    <Grid Margin="24,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="340" />
+        <ColumnDefinition Width="24" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+
+      <StackPanel>
+        <TextBlock Text="{x:Static res:Strings.MappingExportSystem}" Style="{StaticResource ChoiceLabel}" />
+        <ComboBox ItemsSource="{Binding Systems}" SelectedItem="{Binding SelectedSystem}" DisplayMemberPath="Name" Height="32"
+                  AutomationProperties.Name="{x:Static res:Strings.MappingExportSystem}" />
+        <TextBlock Text="{x:Static res:Strings.MappingExportSystemHint}" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
+
+        <TextBlock Text="{x:Static res:Strings.ExportFormat}" Style="{StaticResource ChoiceLabel}" Margin="0,14,0,6" />
+        <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" ClipToBounds="True">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition />
+              <ColumnDefinition Width="1" />
+              <ColumnDefinition />
+            </Grid.ColumnDefinitions>
+            <RadioButton Style="{StaticResource SwitchHalf}" Content="{x:Static res:Strings.FormatCsv}" IsChecked="{Binding IsCsv}" GroupName="MappingFormat" Margin="1,1,0,1" />
+            <Border Grid.Column="1" Background="{DynamicResource BorderBrush}" />
+            <RadioButton Grid.Column="2" Style="{StaticResource SwitchHalf}" Content="{x:Static res:Strings.FormatExcel}" IsChecked="{Binding IsExcel}" GroupName="MappingFormat" Margin="0,1,1,1" />
+          </Grid>
+        </Border>
+
+        <TextBlock Text="{x:Static res:Strings.MappingExportInclude}" Style="{StaticResource ChoiceLabel}" Margin="0,14,0,6" />
+        <CheckBox Style="{StaticResource TickBox}" IsChecked="True" IsEnabled="False">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="{x:Static res:Strings.MappingExportFixed}" Foreground="{DynamicResource TextBrush}" />
+            <TextBlock Text="{x:Static res:Strings.ExportAlways}" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}" Margin="8,0,0,0" VerticalAlignment="Center" />
+          </StackPanel>
+        </CheckBox>
+        <CheckBox Style="{StaticResource TickBox}" IsChecked="{Binding IncludeSisoName}">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="{x:Static res:Strings.MappingExportSisoName}" />
+            <TextBlock Text="{x:Static res:Strings.MappingExportSisoNameHint}" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}" Margin="8,0,0,0" VerticalAlignment="Center" />
+          </StackPanel>
+        </CheckBox>
+        <CheckBox Style="{StaticResource TickBox}" IsChecked="{Binding IncludeUnmapped}">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="{x:Static res:Strings.MappingExportUnmapped}" />
+            <TextBlock Text="{x:Static res:Strings.MappingExportUnmappedHint}" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}" Margin="8,0,0,0" VerticalAlignment="Center" />
+          </StackPanel>
+        </CheckBox>
+      </StackPanel>
+
+      <StackPanel Grid.Column="2">
+        <TextBlock Text="{x:Static res:Strings.ExportPreview}" Style="{StaticResource ChoiceLabel}" Margin="0,0,0,10" />
+        <views:TablePreview Headers="{Binding PreviewHeaders}" Rows="{Binding PreviewRows}" CellPadding="8,5,8,5" />
+        <Border Style="{StaticResource NoteBox}" Margin="0,10,0,0" Visibility="{Binding CanExport, Converter={StaticResource BoolToVisibility}}">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Left" Text="{x:Static res:Strings.ExportOkMark}" Margin="0,0,8,0" />
+            <TextBlock Text="{x:Static res:Strings.MappingExportOk}" TextWrapping="Wrap" />
+          </DockPanel>
+        </Border>
+        <!-- Shown instead when a SISO type is not in the list; Export is then off. -->
+        <Border Style="{StaticResource NoteBox}" Margin="0,10,0,0" Background="{DynamicResource ErrorBackgroundBrush}" TextElement.Foreground="{DynamicResource ErrorTextBrush}"
+                Visibility="{Binding HasProblems, Converter={StaticResource BoolToVisibility}}">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Left" Text="{x:Static res:Strings.ExportWarningMark}" Margin="0,0,8,0" />
+            <TextBlock Text="{Binding ProblemText}" TextWrapping="Wrap" />
+          </DockPanel>
+        </Border>
+      </StackPanel>
+    </Grid>
+  </DockPanel>
+</Window>

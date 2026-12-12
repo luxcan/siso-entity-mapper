@@ -51,12 +51,46 @@ public class SisoEntityTypeTests
     [InlineData(2, "65535", null)]
     [InlineData(2, "65536", "Country must be 0–65535.")]
     [InlineData(6, "007", null)]
-    [InlineData(6, "-1", "Extra must be a whole number.")]
-    [InlineData(6, "", "Extra must be a whole number.")]
-    [InlineData(3, null, "Category must be a whole number.")]
+    [InlineData(6, "-1", "Extra must be a number from 0 to 255.")]
+    [InlineData(6, "", "Extra must be a number from 0 to 255.")]
+    [InlineData(3, null, "Category must be a number from 0 to 255.")]
     public void FieldProblem_SaysWhyAFieldIsInvalid(int index, string? text, string? problem)
     {
         Assert.Equal(problem, SisoEntityType.FieldProblem(index, text));
+    }
+
+    [Theory]
+    [InlineData("1:1:0:80:2", "1:1:0:80:2:0:0", ":0:0")]
+    [InlineData("1", "1:0:0:0:0:0:0", ":0:0:0:0:0:0")]
+    [InlineData("1:2:", "1:2:0:0:0:0:0", "0:0:0:0:0")]
+    [InlineData(" 1.2.222 ", "1:2:222:0:0:0:0", ":0:0:0:0")]
+    [InlineData("1:2:222:1:3:0:200", "1:2:222:1:3:0:200", "")]
+    public void TryComplete_FillsMissingTrailingFieldsWithZero_AndCompletionOfShowsThem(string text, string code, string completion)
+    {
+        Assert.True(SisoEntityType.TryComplete(text, out SisoEntityType value, out string? problem));
+        Assert.Equal((code, null), (value.ToString(), problem));
+        Assert.Equal(completion, SisoEntityType.CompletionOf(text));
+    }
+
+    [Theory]
+    [InlineData("1:300")]
+    [InlineData("1:x:")]
+    [InlineData("1::3")]
+    [InlineData("1:2:3:4:5:6:7:8")]
+    public void CompletionOf_ShowsNothing_ForTextThatCannotBecomeACode(string text)
+    {
+        Assert.Equal(string.Empty, SisoEntityType.CompletionOf(text));
+    }
+
+    [Theory]
+    [InlineData("1::3", "Domain is empty. Type a number, or 0.")]
+    [InlineData("1:300", "Domain must be 0–255.")]
+    [InlineData("1:2:3:4:5:6:7:8", "A SISO entity type has at most 7 fields, separated by ':' or '.'.")]
+    [InlineData("", "A SISO entity type has at most 7 fields, separated by ':' or '.'.")]
+    public void TryComplete_SaysWhyTextCannotBeACode(string text, string reason)
+    {
+        Assert.False(SisoEntityType.TryComplete(text, out _, out string? problem));
+        Assert.Equal(reason, problem);
     }
 
     [Fact]

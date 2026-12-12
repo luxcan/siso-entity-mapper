@@ -11,9 +11,9 @@
         <KeyBinding Key="Escape" Command="{Binding ClearSearchCommand}" />
       </TextBox.InputBindings>
     </TextBox>
-    <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="12" Foreground="{StaticResource SecondaryTextBrush}"
+    <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}"
                HorizontalAlignment="Left" VerticalAlignment="Center" Margin="10,0,0,0" IsHitTestVisible="False" />
-    <TextBlock Text="{Binding Placeholder, ElementName=Root}" Foreground="{StaticResource SecondaryTextBrush}" VerticalAlignment="Center"
+    <TextBlock Text="{Binding Placeholder, ElementName=Root}" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center"
                Margin="32,0,0,0" IsHitTestVisible="False" TextTrimming="CharacterEllipsis">
       <TextBlock.Style>
         <Style TargetType="TextBlock">

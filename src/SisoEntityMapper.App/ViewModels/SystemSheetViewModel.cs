@@ -10,7 +10,7 @@ using SisoEntityMapper.Core.Checks;
 using SisoEntityMapper.Core.Mapping;
 using SisoEntityMapper.Core.Search;
 using SisoEntityMapper.Core.Sheets;
-using SisoEntityMapper.Infrastructure.Csv;
+using SisoEntityMapper.Infrastructure.Tables;
 
 namespace SisoEntityMapper.App.ViewModels;
 
@@ -34,7 +34,6 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
         _usage = UsageIndex.Build(Workbook);
         Rows = new ObservableCollection<EntityRowViewModel>(system.Entities.Select(e => new EntityRowViewModel(this, e)));
         RowsView = new ListCollectionView(Rows) { Filter = IsShown };
-        InfoText = string.Format(CultureInfo.CurrentCulture, Strings.SystemInfo, system.Name);
         BuildColumns();
         RefreshChecks();
     }
@@ -56,7 +55,9 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
 
     public int SisoNameColumn => SisoTypeColumn + 1;
 
-    public int CheckColumn => SisoTypeColumn + 2;
+    public int SisoStatusColumn => SisoTypeColumn + 2;
+
+    public int CheckColumn => SisoTypeColumn + 3;
 
     [ObservableProperty]
     public partial TagFilter Filter { get; private set; }
@@ -106,7 +107,10 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
             return Columns[column - 2].HeaderText;
         }
 
-        return column == SisoTypeColumn ? Strings.SisoEntityType : column == SisoNameColumn ? Strings.SisoName : Strings.Check;
+        return column == SisoTypeColumn ? Strings.SisoEntityType
+            : column == SisoNameColumn ? Strings.SisoName
+            : column == SisoStatusColumn ? Strings.SisoStatus
+            : Strings.Check;
     }
 
     public override string CellText(object item, int column)
@@ -131,7 +135,10 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
             return row[Columns[column - 2].Id];
         }
 
-        return column == SisoTypeColumn ? row.SisoText : column == SisoNameColumn ? row.SisoName : row.CheckText;
+        return column == SisoTypeColumn ? row.SisoText
+            : column == SisoNameColumn ? row.SisoFullName
+            : column == SisoStatusColumn ? row.StatusText
+            : row.CheckText;
     }
 
     // ---- Paste ----
@@ -199,6 +206,31 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
     }
 
     // ---- Cell edits (called by the row setters) ----
+
+    /// <summary>
+    /// Why typed text cannot go in a cell (Entity Name, Entity Type, a custom column), shown beside the cell, which stays
+    /// open; null when it can. The same rules the workbook applies, checked before the grid commits the cell.
+    /// </summary>
+    internal CellProblem? CheckCellText(EntityRowViewModel row, int column, string? text) =>
+        CellProblemText(row, column, text) is { } reason ? CellProblem.ForEdit(reason) : null;
+
+    private string? CellProblemText(EntityRowViewModel row, int column, string? text)
+    {
+        if (column == 0)
+        {
+            // A blank name on the add row just leaves the row unused.
+            return row.Entity is null && string.IsNullOrWhiteSpace(text) ? null : Workbook.EntityNameProblem(_system.Id, row.Entity?.Id, text);
+        }
+
+        if (row.Entity is null)
+        {
+            return string.IsNullOrWhiteSpace(text) ? null : Strings.TypeNameFirst;
+        }
+
+        return column == 1
+            ? (NativeEntityType.TryComplete(text, out _, out string? problem) ? null : problem)
+            : column - 2 < Columns.Count ? Workbook.CustomValueProblem(Columns[column - 2].Id, text) : null;
+    }
 
     internal void SetName(EntityRowViewModel row, string? name)
     {
@@ -270,7 +302,7 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
 
     // ---- Row commands ----
 
-    /// <summary>Deletes rows after a red confirmation that names any overrides and fallback rules pointing at them.</summary>
+    /// <summary>Deletes rows after a red confirmation that names them.</summary>
     public void DeleteRows(IReadOnlyList<EntityRowViewModel> rows)
     {
         ArgumentNullException.ThrowIfNull(rows);
@@ -287,7 +319,6 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
         {
             string.Format(CultureInfo.CurrentCulture, Strings.DeleteRowsMessage, string.Join(", ", entities.Select(e => e.Name))),
         };
-        message.AddRange(entities.Select(DescribeReferences).OfType<string>());
         message.Add(Strings.CannotBeUndone);
         if (!Host.Dialogs.Confirm(title, string.Join(Environment.NewLine + Environment.NewLine, message), Strings.DeleteRow, isDanger: true))
         {
@@ -309,8 +340,6 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
         RefreshChecks();
     }
 
-    internal void ToggleFallbackTarget(EntityRowViewModel row) =>
-        EditEntity(row, entity => Workbook.SetFallbackTarget(_system.Id, entity.Id, !entity.IsFallbackTarget));
 
     // ---- Autocomplete ----
 
@@ -349,12 +378,32 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
         ApplyFilter();
     }
 
+    public override SisoEntityType? CurrentSisoType => (CurrentItem as EntityRowViewModel)?.Entity?.SisoType;
+
+    /// <summary>Selects the entity's name cell, clearing a filter that hides it; false when the system has no such entity.</summary>
+    public bool SelectEntity(long entityId)
+    {
+        EntityRowViewModel? row = Rows.FirstOrDefault(r => r.Entity?.Id == entityId);
+        if (row is null)
+        {
+            return false;
+        }
+
+        if (!IsShown(row))
+        {
+            ClearFilters();
+        }
+
+        RequestSelect(row, 0);
+        return true;
+    }
+
     protected override object? RevealRow(int rowIndex)
     {
         EntityRowViewModel? row = Rows.FirstOrDefault(r => r.SheetRow == rowIndex + EntityCheck.FirstDataRow);
         if (row is not null && !IsShown(row))
         {
-            SetFilter(TagFilter.All);
+            ClearFilters();
         }
 
         return row;
@@ -364,23 +413,81 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
         item is not EntityRowViewModel row
         || row.IsPending
         || ReferenceEquals(row, _stickyRow)
-        || Filter switch
+        || (Filter switch
         {
             TagFilter.Tagged => row.Tag == TagState.Tagged,
             TagFilter.NotTagged => row.Tag == TagState.Untagged,
             _ => true,
-        };
+        } && StatusFilter switch
+        {
+            StatusFilter.Current => row.HasStatus && !row.IsNotCurrent,
+            StatusFilter.Deprecated => row.IsNotCurrent,
+            _ => true,
+        } && CodeFilter.Matches(row.Entity?.SisoType) && row.MatchesSearch(SearchQuery));
+
+    protected override IEnumerable<SisoEntityType> RowCodes() =>
+        Rows.Select(r => r.Entity?.SisoType).OfType<SisoEntityType>();
+
+    protected override void ResetSheetFilters()
+    {
+        Filter = TagFilter.All;
+        StatusFilter = StatusFilter.All;
+    }
+
+    /// <summary>The SISO Status filter: rows whose SISO type is current, or not (rows without a type in the list show only under All).</summary>
+    [ObservableProperty]
+    public partial StatusFilter StatusFilter { get; private set; }
+
+    [ObservableProperty]
+    public partial string CurrentLabel { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string DeprecatedLabel { get; private set; } = string.Empty;
+
+    [RelayCommand]
+    private void SetStatus(StatusFilter status)
+    {
+        RequestEndEdit();
+        StatusFilter = status;
+        OnPropertyChanged(nameof(StatusFilter)); // re-checks the chip even when it was already the filter
+        ApplyFilter();
+    }
+
+    public override void RefreshStatuses()
+    {
+        RefreshChecks();
+        ApplyFilter();
+    }
+
+    protected override void ReapplyFilters() => ApplyFilter();
+
+    protected override void OnSearchChanged() => ApplyFilter();
+
+    protected override IEnumerable<FilterChipViewModel> SheetFilterChips()
+    {
+        if (Filter != TagFilter.All)
+        {
+            yield return Chip(Strings.SisoTagName, Filter == TagFilter.Tagged ? Strings.Tagged : Strings.NotTagged, () => SetFilter(TagFilter.All));
+        }
+
+        if (StatusFilter != StatusFilter.All)
+        {
+            yield return Chip(Strings.SisoStatus, StatusFilter == StatusFilter.Current ? Strings.DetailsCurrent : Strings.StatusDeprecated, () => SetStatus(StatusFilter.All));
+        }
+    }
 
     /// <summary>Re-applies the filter, except while the grid is in the middle of a row edit (it re-applies afterwards).</summary>
     private void ApplyFilter()
     {
-        // With All, every row shows already; a refresh would only cost the grid its current cell.
-        if ((Filter != TagFilter.All || RowsView.OfType<EntityRowViewModel>().Count() < Rows.Count) && !IsEditingRow(RowsView))
+        // With nothing filtered every row shows already; a refresh would only cost the grid its current cell.
+        bool filtering = Filter != TagFilter.All || StatusFilter != StatusFilter.All || CodeFilter.IsActive || SearchQuery.Length > 0;
+        if ((filtering || RowsView.OfType<EntityRowViewModel>().Count() < Rows.Count) && !IsEditingRow(RowsView))
         {
             RowsView.Refresh();
         }
 
         UpdateStatus();
+        UpdateActiveFilters(Rows.Count(r => !r.IsPending && IsShown(r)), Rows.Count(r => !r.IsPending));
     }
 
     // ---- Custom columns panel ----
@@ -469,22 +576,23 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
         }
     }
 
-    // ---- CSV ----
+    // ---- Import / Export ----
 
+    /// <summary>Adds entities from a CSV or Excel file, all or nothing: any problem is listed and nothing changes.</summary>
     [RelayCommand]
-    private void ImportCsv()
+    private void Import()
     {
-        string? path = Host.Dialogs.ChooseFileToOpen(Strings.ImportCsv, Strings.CsvFileFilter);
+        string? path = Host.Dialogs.ChooseFileToOpen(Strings.ImportTitle, Strings.TableFileFilter);
         if (path is null)
         {
             return;
         }
 
-        EntityCsvImportResult result;
+        EntityImportResult result;
         try
         {
             using FileStream stream = File.OpenRead(path);
-            result = EntityCsvImporter.Read(stream, Workbook, _system.Id);
+            result = EntityImporter.Read(stream, TableFiles.FormatOf(path), Workbook, _system.Id);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -500,23 +608,62 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
             return;
         }
 
-        if (TryChange(() => EntityCsvImporter.Apply(Workbook, _system.Id, result)))
+        if (TryChange(() => EntityImporter.Apply(Workbook, _system.Id, result)))
         {
             ReloadRows();
-            Host.Dialogs.ShowMessage(Strings.ImportCsv, string.Format(CultureInfo.CurrentCulture, Strings.CsvImportedMessage, result.Rows.Count));
+            Host.Dialogs.ShowMessage(Strings.ImportTitle, string.Format(CultureInfo.CurrentCulture, Strings.CsvImportedMessage, result.Rows.Count));
         }
     }
 
+    /// <summary>The Export dialog: format, rows, columns; then where to save.</summary>
     [RelayCommand]
-    private void ExportCsv() => WriteCsv(Strings.ExportCsv, SafeFileName(_system.Name) + ".csv", () => EntityCsvExporter.Export(Workbook, _system.Id), null);
-
-    [RelayCommand]
-    private void ExportCsvTemplate() =>
-        WriteCsv(Strings.ExportCsvTemplate, Strings.CsvTemplateFileName, () => EntityCsvExporter.ExportTemplate(Workbook), Strings.CsvTemplateSavedMessage);
-
-    private void WriteCsv(string title, string fileName, Func<string> content, string? doneMessage)
+    private void Export()
     {
-        string? path = Host.Dialogs.ChooseFileToSave(title, Strings.CsvFileFilter, fileName);
+        RequestEndEdit();
+        List<NativeEntity> shown = RowsView.OfType<EntityRowViewModel>().Select(r => r.Entity).OfType<NativeEntity>().ToList();
+        var export = new ExportDialogViewModel(Workbook, _system, shown, Host.RememberedExportColumns);
+        if (!Host.Dialogs.ShowExport(export))
+        {
+            return;
+        }
+
+        Host.RememberExportColumns(export.RememberColumns ? export.ChosenColumns.Select(c => c.Header).ToList() : null);
+        WriteTable(export.Title, SafeFileName(_system.Name), export.Format, export.BuildTable(), doneMessage: null);
+    }
+
+    /// <summary>The header of the columns an import reads, as CSV or Excel (by the extension chosen).</summary>
+    [RelayCommand]
+    private void ExportTemplate() =>
+        WriteTable(Strings.ExportTemplateTitle, Strings.CsvTemplateFileName, null, EntityExporter.Template(Workbook), Strings.CsvTemplateSavedMessage);
+
+    /// <summary>The Export Mapping dialog: a system's mapping file for a simulation to load.</summary>
+    [RelayCommand]
+    private void ExportMapping()
+    {
+        RequestEndEdit();
+        var export = new MappingExportDialogViewModel(Workbook, _system);
+        if (!Host.Dialogs.ShowMappingExport(export) || export.BuildExport() is not { CanExport: true, Table: { } table })
+        {
+            return;
+        }
+
+        string fileName = string.Format(CultureInfo.CurrentCulture, Strings.MappingFileName, SafeFileName(export.SelectedSystem.Name));
+        WriteTable(Strings.MappingExportTitle, fileName, export.Format, table, doneMessage: null);
+    }
+
+    /// <summary>
+    /// Asks where to save, then writes the table. With a <paramref name="format"/> the Save dialog offers only it;
+    /// without one it offers both and the extension chosen decides.
+    /// </summary>
+    private void WriteTable(string title, string fileName, TableFileFormat? format, ExportTable table, string? doneMessage)
+    {
+        string filter = format switch
+        {
+            TableFileFormat.Csv => Strings.CsvFileFilter,
+            TableFileFormat.Xlsx => Strings.ExcelFileFilter,
+            _ => Strings.SaveTableFilter,
+        };
+        string? path = Host.Dialogs.ChooseFileToSave(title, filter, fileName + TableFiles.ExtensionOf(format ?? TableFileFormat.Csv));
         if (path is null)
         {
             return;
@@ -524,7 +671,8 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
 
         try
         {
-            File.WriteAllText(path, content(), EntityCsvColumns.FileEncoding);
+            using FileStream stream = File.Create(path);
+            TableFiles.Write(table, format ?? TableFiles.FormatOf(path), stream);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -581,11 +729,16 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
         AllLabel = string.Format(CultureInfo.CurrentCulture, Strings.FilterAll, checks.Count);
         TaggedLabel = string.Format(CultureInfo.CurrentCulture, Strings.FilterTagged, checks.Count(c => c.TagState == TagState.Tagged));
         NotTaggedLabel = string.Format(CultureInfo.CurrentCulture, Strings.FilterNotTagged, checks.Count(c => c.TagState == TagState.Untagged));
+        int deprecated = Rows.Count(r => r.IsNotCurrent);
+        CurrentLabel = string.Format(CultureInfo.CurrentCulture, Strings.FilterCurrent, Rows.Count(r => r.HasStatus) - deprecated);
+        DeprecatedLabel = string.Format(CultureInfo.CurrentCulture, Strings.FilterDeprecated, deprecated);
         UpdateStatus();
         if (CurrentItem is { } current && CurrentColumn >= 0)
         {
             CellValue = CellText(current, CurrentColumn);
         }
+
+        CodeFilter.Refresh(); // the rows' SISO types may have changed
     }
 
     private void UpdateStatus()
@@ -620,18 +773,10 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
         BuildColumns();
         OnPropertyChanged(nameof(SisoTypeColumn));
         OnPropertyChanged(nameof(SisoNameColumn));
+        OnPropertyChanged(nameof(SisoStatusColumn));
         OnPropertyChanged(nameof(CheckColumn));
         RefreshChecks();
         ColumnsChanged?.Invoke(this, EventArgs.Empty);
-    }
-
-    private string? DescribeReferences(NativeEntity entity)
-    {
-        int overrides = Workbook.Overrides.Count(o => o.SystemId == _system.Id && o.EntityId == entity.Id);
-        int rules = Workbook.FallbackRules.Count(r => r.EntityBySystem.TryGetValue(_system.Id, out long id) && id == entity.Id);
-        return overrides + rules == 0
-            ? null
-            : string.Format(CultureInfo.CurrentCulture, Strings.DeleteRowReferences, entity.Name, overrides, rules);
     }
 
     private static string NewColumnName(int number) => string.Format(CultureInfo.CurrentCulture, Strings.NewColumnName, number);

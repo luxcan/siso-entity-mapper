@@ -2,9 +2,9 @@ namespace SisoEntityMapper.Core.Checks;
 
 public enum ProblemSeverity
 {
-    /// <summary>Missing or unknown SISO type (red).</summary>
+    /// <summary>A SISO type that is not in the SISO Entity List (red).</summary>
     Error,
 
-    /// <summary>Collision or custom-entry issue (amber).</summary>
+    /// <summary>A value that is not a number, or a custom-entry issue (amber).</summary>
     Warning,
 }

@@ -6,16 +6,24 @@ namespace SisoEntityMapper.Core.Tests.Checks;
 public class WorkbookValidatorTests
 {
     [Fact]
-    public void SampleWorkbook_GivesThePrototypeProblemsInTabOrder()
+    public void SharedTypesAndUnmappedEntities_AreNotProblems()
     {
-        IReadOnlyList<Problem> problems = WorkbookValidator.Validate(new SampleWorkbook().Workbook);
+        Assert.Empty(WorkbookValidator.Validate(new SampleWorkbook().Workbook));
+    }
+
+    [Fact]
+    public void UnknownCodes_AreListedInTabOrder()
+    {
+        var sample = new SampleWorkbook();
+        sample.Workbook.SetEntitySiso(sample.System("System C").Id, sample.Entity("System C", "GND_TRUCK_01").Id, "1:9:9:9:9:9:9");
+        sample.Workbook.SetEntitySiso(sample.System("System B").Id, sample.Entity("System B", "Truck_Cargo_B").Id, "1:9:9");
+
+        IReadOnlyList<Problem> problems = WorkbookValidator.Validate(sample.Workbook);
 
         Assert.Equal(
             [
-                "System B | Row 3 · SISO Entity Type | Collision (Row 2) | Fighter_Gen4_A_Late | Warning",
-                "System B | Row 7 · SISO Entity Type | No SISO Type | UAV_Recon_B | Error",
-                "System B | Row 8 · SISO Entity Type | No SISO Type | Truck_Cargo_B | Error",
-                "System C | Row 9 · SISO Entity Type | No SISO Type | GND_TRUCK_01 | Error",
+                "System B | Row 8 · SISO Entity Type | Not In SISO Entity List | Truck_Cargo_B | Error",
+                "System C | Row 9 · SISO Entity Type | Not In SISO Entity List | GND_TRUCK_01 | Error",
             ],
             problems.Select(p => $"{p.SheetName} | {p.Cell} | {p.Text} | {p.Subject} | {p.Severity}"));
     }

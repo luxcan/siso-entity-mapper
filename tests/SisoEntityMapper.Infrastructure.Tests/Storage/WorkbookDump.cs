@@ -27,19 +27,8 @@ internal static class WorkbookDump
             foreach (NativeEntity e in s.Entities)
             {
                 string values = string.Join(", ", e.CustomValues.OrderBy(p => p.Key).Select(p => $"{p.Key}={p.Value}"));
-                text.AppendLine(CultureInfo.InvariantCulture, $"  entity {e.Id} {e.Name} type={e.EntityType} siso={e.SisoText} fallback={e.IsFallbackTarget} values=({values})");
+                text.AppendLine(CultureInfo.InvariantCulture, $"  entity {e.Id} {e.Name} type={e.EntityType} siso={e.SisoText} values=({values})");
             }
-        }
-
-        foreach (FallbackRule r in workbook.FallbackRules)
-        {
-            string targets = string.Join(", ", r.EntityBySystem.OrderBy(p => p.Key).Select(p => $"{p.Key}->{p.Value}"));
-            text.AppendLine(CultureInfo.InvariantCulture, $"rule {r.Id} {r.Pattern} \"{r.Description}\" ({targets})");
-        }
-
-        foreach (MappingOverride o in workbook.Overrides.OrderBy(o => o.Code).ThenBy(o => o.SystemId))
-        {
-            text.AppendLine(CultureInfo.InvariantCulture, $"override {o.Code} system {o.SystemId} -> {o.EntityId}");
         }
 
         return text.ToString();

@@ -12,16 +12,15 @@ public class EntityCheckTests
     }
 
     [Fact]
-    public void EvaluateAll_SystemB_MatchesThePrototype()
+    public void EvaluateAll_SystemB_EntitiesSharingATypeAreBothOk_AndNoTypeIsNotMapped()
     {
         Dictionary<string, CheckResult> checks = CheckByName(new SampleWorkbook(), "System B");
 
         Assert.Equal("OK", checks["Fighter_Gen4_A"].Text);
-        Assert.Equal("Collision (Row 2)", checks["Fighter_Gen4_A_Late"].Text);
-        Assert.Equal(2, checks["Fighter_Gen4_A_Late"].CollisionRow);
+        Assert.Equal("OK", checks["Fighter_Gen4_A_Late"].Text);
         Assert.Equal("OK", checks["Helo_Utility_B"].Text);
-        Assert.Equal("No SISO Type", checks["UAV_Recon_B"].Text);
-        Assert.Equal("Fallback Target", checks["Generic_Land"].Text);
+        Assert.Equal((CheckKind.NotMapped, "Not Mapped"), (checks["UAV_Recon_B"].Kind, checks["UAV_Recon_B"].Text));
+        Assert.Equal("Not Mapped", checks["Generic_Land"].Text);
     }
 
     [Fact]
@@ -49,26 +48,7 @@ public class EntityCheckTests
     }
 
     [Fact]
-    public void EvaluateAll_FallbackTargetWinsOverAnyCodeAndIsNotACollisionSource()
-    {
-        var workbook = new Workbook();
-        SisoEntityType fighter = SisoEntityType.Parse("1:2:225:1:2:0:0");
-        workbook.ReplaceImported([new SisoEntry(fighter, "Fighter (USA)", SisoSource.Imported)], "v30");
-        SimulationSystem system = workbook.AddSystem("System B");
-        NativeEntity generic = workbook.AddEntity(system.Id, "Generic_Fighter");
-        workbook.SetEntitySiso(system.Id, generic.Id, fighter.ToString());
-        workbook.SetFallbackTarget(system.Id, generic.Id, true);
-        NativeEntity real = workbook.AddEntity(system.Id, "Fighter_Gen4_C");
-        workbook.SetEntitySiso(system.Id, real.Id, fighter.ToString());
-
-        IReadOnlyList<CheckResult> checks = EntityCheck.EvaluateAll(system, workbook.SisoList);
-
-        Assert.Equal("Fallback Target", checks[0].Text);
-        Assert.Equal("OK", checks[1].Text);
-    }
-
-    [Fact]
-    public void EvaluateAll_EmptyBeatsCollisionAndNotInListBeatsCollision()
+    public void EvaluateAll_NotInList_OnlyMarksTheEntityWithTheUnknownCode()
     {
         var sample = new SampleWorkbook();
         long systemB = sample.System("System B").Id;
@@ -88,7 +68,6 @@ public class EntityCheckTests
         Dictionary<string, CheckResult> checks = CheckByName(new SampleWorkbook(), "System B");
 
         Assert.Equal(5, checks.Values.Count(c => c.TagState == TagState.Tagged));
-        Assert.Equal(2, checks.Values.Count(c => c.TagState == TagState.Untagged));
-        Assert.Equal(2, checks.Values.Count(c => c.TagState == TagState.FallbackTarget));
+        Assert.Equal(4, checks.Values.Count(c => c.TagState == TagState.Untagged));
     }
 }

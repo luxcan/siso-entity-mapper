@@ -58,7 +58,7 @@ public sealed partial class SisoAutocompleteViewModel : ObservableObject
         SuggestionResult result = _sheet.Suggest(_query);
         foreach (Suggestion suggestion in result.Items)
         {
-            Items.Add(new SuggestionItemViewModel(suggestion));
+            Items.Add(new SuggestionItemViewModel(suggestion, _sheet.SisoPathOf(suggestion.Entry)));
         }
 
         HeaderText = string.Format(CultureInfo.CurrentCulture, Strings.SuggestionHeader, result.HeaderText);
