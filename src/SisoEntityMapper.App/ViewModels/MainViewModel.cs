@@ -601,7 +601,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
         catch (System.Runtime.InteropServices.ExternalException ex)
         {
             // Another program holds the clipboard; say so rather than pretend it was copied.
-            _dialogs.ShowMessage(Strings.CopyFailedTitle, ex.Message);
+            Trace.TraceWarning("Copy to the clipboard failed: {0}", ex.Message);
+            _dialogs.ShowMessage(Strings.CopyFailedTitle, Strings.CopyFailedMessage);
             return false;
         }
     }

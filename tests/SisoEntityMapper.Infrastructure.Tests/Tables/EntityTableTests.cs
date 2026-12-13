@@ -202,6 +202,54 @@ public class EntityTableTests
     }
 
     [Fact]
+    public void Excel_RowErrors_NameTheExcelRow_NotASheetRow()
+    {
+        using var stream = new MemoryStream();
+        XlsxFixture.WriteWithSharedStrings(stream, ["Entity Name", "Entity Type", "SISO Entity Type"], [null, null, "1:2:222:1:3:0:0"]);
+        stream.Position = 0;
+
+        EntityImportResult result = EntityImporter.Read(stream, TableFileFormat.Xlsx, _sample.Workbook, _target.Id);
+
+        Assert.Equal("Excel Row 2: Entity Name Is Required.", Assert.Single(result.Errors));
+    }
+
+    [Fact]
+    public void Excel_ARowWithoutItsNumber_FollowsTheRowBefore_AsInExcel()
+    {
+        using var stream = new MemoryStream();
+        XlsxFixture.WriteRowWithoutItsNumber(stream);
+        stream.Position = 0;
+
+        EntityImportResult result = EntityImporter.Read(stream, TableFileFormat.Xlsx, _sample.Workbook, _target.Id);
+
+        Assert.Equal("Excel Row 6: Entity Name \"Five_E\" Is Already On Excel Row 5.", Assert.Single(result.Errors));
+    }
+
+    [Fact]
+    public void Excel_ACellPastTheLastColumn_NamesItsExcelRow()
+    {
+        using var stream = new MemoryStream();
+        XlsxFixture.WriteCellPastTheLastColumn(stream);
+        stream.Position = 0;
+
+        EntityImportResult result = EntityImporter.Read(stream, TableFileFormat.Xlsx, _sample.Workbook, _target.Id);
+
+        Assert.StartsWith("Excel Row 3: A Cell Is Past Excel's Last Column", Assert.Single(result.Errors), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Excel_ThatIsEmpty_SaysItsFirstRowMustBeTheHeaders()
+    {
+        using var stream = new MemoryStream();
+        XlsxFixture.WriteWithSharedStrings(stream, [], []);
+        stream.Position = 0;
+
+        EntityImportResult result = EntityImporter.Read(stream, TableFileFormat.Xlsx, _sample.Workbook, _target.Id);
+
+        Assert.Equal("The File Is Empty; The First Row Must Be The Column Headers.", Assert.Single(result.Errors));
+    }
+
+    [Fact]
     public void Excel_ThatIsNotAWorkbook_IsAnError()
     {
         EntityImportResult result = EntityImporter.Read(new MemoryStream("not a zip"u8.ToArray()), TableFileFormat.Xlsx, _sample.Workbook, _target.Id);

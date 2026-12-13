@@ -56,4 +56,6 @@
   <SolidColorBrush x:Key="OverlayBrush" Color="#99000000" />
   <SolidColorBrush x:Key="ScrollThumbBrush" Color="#5F5F5F" />
   <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#7A7A7A" />
+  <!-- The part of a cell the search matched: a dark amber the light text stays readable on. -->
+  <SolidColorBrush x:Key="SearchHighlightBrush" Color="#7A5A00" />
 </ResourceDictionary>

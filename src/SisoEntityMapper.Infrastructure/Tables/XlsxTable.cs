@@ -78,8 +78,10 @@ internal static class XlsxTable
 
         SharedStringTable? shared = workbookPart.SharedStringTablePart?.SharedStringTable;
         var records = new List<TableRecord>();
+        uint rowNumber = 0;
         foreach (Row row in sheetPart.Worksheet?.GetFirstChild<SheetData>()?.Elements<Row>() ?? [])
         {
+            rowNumber = row.RowIndex?.Value ?? rowNumber + 1; // a row without its number follows the one before, as in Excel
             var fields = new List<string>();
             foreach (Cell cell in row.Elements<Cell>())
             {
@@ -87,7 +89,7 @@ internal static class XlsxTable
                 int column = ColumnIndex(cell.CellReference?.Value) ?? fields.Count;
                 if (column >= MaxColumns)
                 {
-                    throw new FormatException($"Row {row.RowIndex?.Value}: A Cell Is Past Excel's Last Column, So The File Is Damaged.");
+                    throw new FormatException($"Excel Row {rowNumber}: A Cell Is Past Excel's Last Column, So The File Is Damaged.");
                 }
 
                 while (fields.Count <= column)
@@ -100,7 +102,7 @@ internal static class XlsxTable
 
             if (fields.Any(f => f.Length > 0))
             {
-                records.Add(new TableRecord((int)(row.RowIndex?.Value ?? (uint)(records.Count + 1)), fields));
+                records.Add(new TableRecord((int)rowNumber, fields));
             }
         }
 

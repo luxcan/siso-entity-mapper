@@ -38,7 +38,7 @@ public sealed partial class EntityRowViewModel : ObservableObject, ICellTextChec
 
     public CellProblem? CheckCellText(int column, string? text) => _sheet.CheckCellText(this, column, text);
 
-    /// <summary>Sheet row number (the header is row 1); null while pending.</summary>
+    /// <summary>Row number, counted from 1 for the first entity; null while pending.</summary>
     public int? SheetRow { get; private set; }
 
     public string Name
@@ -115,7 +115,7 @@ public sealed partial class EntityRowViewModel : ObservableObject, ICellTextChec
         normalizedQuery.Length == 0
         || Name.Contains(term, StringComparison.OrdinalIgnoreCase)
         || EntityType.Contains(term, StringComparison.OrdinalIgnoreCase)
-        || Core.Search.SisoSuggestionService.Matches(normalizedQuery, Entity?.SisoType?.ToString() ?? string.Empty, SisoFullName.ToLowerInvariant());
+        || Core.Search.SisoSuggestionService.Matches(normalizedQuery, Entity?.SisoType?.ToString() ?? string.Empty, SisoFullName.ToLowerInvariant(), term);
 
     /// <summary>Updates the calculated cells and raises change notifications for every cell.</summary>
     internal void Update(int? sheetRow, CheckResult? check, SisoEntry? entry)

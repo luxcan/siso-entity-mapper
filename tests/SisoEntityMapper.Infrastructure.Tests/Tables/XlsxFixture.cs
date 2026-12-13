@@ -41,6 +41,30 @@ internal static class XlsxFixture
         workbookPart.Workbook.AppendChild(new Sheets(new Sheet { Id = workbookPart.GetIdOfPart(sheetPart), SheetId = 1, Name = "Entities" }));
     }
 
+    /// <summary>
+    /// The header, a good row numbered 5 (rows 2 to 4 left out, as Excel does for blank rows), then a row with no number
+    /// of its own (Excel puts it on row 6) with the same Entity Name.
+    /// </summary>
+    public static void WriteRowWithoutItsNumber(Stream output) => WriteInlineRows(output,
+        new Row(Inline("A1", "Entity Name"), Inline("B1", "Entity Type"), Inline("C1", "SISO Entity Type")) { RowIndex = 1 },
+        new Row(Inline("A5", "Five_E"), Inline("C5", "1:2:222:1:3:0:0")) { RowIndex = 5 },
+        new Row(Inline("A6", "Five_E"), Inline("C6", "1:2:222:1:3:0:0")));
+
+    /// <summary>The header, then row 3 with a cell past Excel's last column, XFD (a damaged file).</summary>
+    public static void WriteCellPastTheLastColumn(Stream output) => WriteInlineRows(output,
+        new Row(Inline("A1", "Entity Name"), Inline("B1", "Entity Type"), Inline("C1", "SISO Entity Type")) { RowIndex = 1 },
+        new Row(Inline("A3", "Wide_E"), Inline("XFE3", "too far")) { RowIndex = 3 });
+
+    private static void WriteInlineRows(Stream output, params Row[] rows)
+    {
+        using var document = SpreadsheetDocument.Create(output, DocumentFormat.OpenXml.SpreadsheetDocumentType.Workbook);
+        WorkbookPart workbookPart = document.AddWorkbookPart();
+        workbookPart.Workbook = new Workbook();
+        WorksheetPart sheetPart = workbookPart.AddNewPart<WorksheetPart>();
+        sheetPart.Worksheet = new Worksheet(new SheetData(rows));
+        workbookPart.Workbook.AppendChild(new Sheets(new Sheet { Id = workbookPart.GetIdOfPart(sheetPart), SheetId = 1, Name = "Entities" }));
+    }
+
     private static Cell Inline(string reference, string text) =>
         new() { CellReference = reference, DataType = CellValues.InlineString, InlineString = new InlineString(new Text(text)) };
 

@@ -20,7 +20,7 @@ public static class SheetColumns
         return 2 + customIndex;
     }
 
-    /// <summary>How a cell is named on screen, e.g. "Row 7 · SISO Entity Type" (the header is row 1).</summary>
+    /// <summary>How a cell is named on screen, e.g. "Row 7 · SISO Entity Type" (rows are counted from 1, the header has no number).</summary>
     public static string CellName(int sheetRow, string columnName)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(sheetRow, 1);

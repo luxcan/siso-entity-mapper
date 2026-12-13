@@ -1,7 +1,8 @@
 ﻿<UserControl x:Class="SisoEntityMapper.App.Views.SisoMappingSheetView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:res="clr-namespace:SisoEntityMapper.App.Resources">
+             xmlns:res="clr-namespace:SisoEntityMapper.App.Resources"
+             xmlns:views="clr-namespace:SisoEntityMapper.App.Views">
   <UserControl.Resources>
     <!-- An entity that maps to the row's type: its name and own entity type; a click opens its row on the system sheet. -->
     <Style x:Key="MappedEntityLink" TargetType="Button">
@@ -27,7 +28,7 @@
     <DataTemplate x:Key="MappedEntity">
       <Button Style="{StaticResource MappedEntityLink}" Command="{Binding RevealCommand}" ToolTip="{x:Static res:Strings.GoToEntityRow}">
         <StackPanel>
-          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource CustomTextBrush}" TextTrimming="CharacterEllipsis" />
+          <TextBlock views:SearchHighlight.Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource CustomTextBrush}" TextTrimming="CharacterEllipsis" />
           <TextBlock Text="{Binding EntityTypeText}" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}" Style="{StaticResource CodeText}" />
         </StackPanel>
       </Button>

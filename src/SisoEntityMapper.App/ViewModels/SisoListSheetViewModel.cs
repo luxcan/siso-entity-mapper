@@ -129,7 +129,7 @@ public sealed partial class SisoListSheetViewModel : SheetViewModel
             if (unsaved.Count > 0)
             {
                 Match(null);
-                if (_addedNear is { } near && Rows.Contains(near))
+                if (_addedNear is { } near && Rows.Contains(near) && IsShown(near))
                 {
                     RequestSelect(near, CodeColumn); // back where the user right-clicked
                 }
@@ -640,6 +640,7 @@ public sealed partial class SisoListSheetViewModel : SheetViewModel
         if (!_filterAfterEdit)
         {
             RowsView.Refresh();
+            ForgetHiddenCurrentCell(RowsView);
         }
 
         UpdateSearchCount();
@@ -648,7 +649,7 @@ public sealed partial class SisoListSheetViewModel : SheetViewModel
 
     private bool IsShown(object item) =>
         item is not SisoEntryRowViewModel row || row.IsPending
-        || (MatchesSource(row) && MatchesUsage(row) && MatchesStatus(row) && CodeFilter.Matches(row.Entry?.Code) && row.MatchesSearch(SearchQuery));
+        || (MatchesSource(row) && MatchesUsage(row) && MatchesStatus(row) && CodeFilter.Matches(row.Entry?.Code) && row.MatchesSearch(SearchQuery, SearchTerm));
 
     private bool MatchesStatus(SisoEntryRowViewModel row) => StatusFilter switch
     {
@@ -695,6 +696,7 @@ public sealed partial class SisoListSheetViewModel : SheetViewModel
 
         Rows = new ObservableCollection<SisoEntryRowViewModel>(rows);
         RowsView = new ListCollectionView(Rows) { Filter = IsShown };
+        ForgetHiddenCurrentCell(RowsView); // the rows are new: the old current row is not among them
         _filterAfterEdit = false;
 
         int custom = rows.Count(r => r.IsCustom);

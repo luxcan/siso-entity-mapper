@@ -1,6 +1,7 @@
 using System.Collections.Specialized;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Interop;
@@ -27,6 +28,8 @@ internal sealed class SheetGridGlue
         ((INotifyCollectionChanged)grid.Items).CollectionChanged += OnItemsChanged;
         grid.RowEditEnding += (_, _) => grid.Dispatcher.BeginInvoke(DispatcherPriority.Background, () => RowEditEnded?.Invoke());
         grid.PreviewKeyDown += OnPreviewKeyDown;
+        CommandManager.AddPreviewExecutedHandler(grid, OnPreviewExecuted);
+        grid.SetBinding(SearchHighlight.QueryProperty, new Binding(nameof(SheetViewModel.SearchText))); // the cells highlight it
 
         // Like Excel, a cell's value is applied as soon as the cell is committed (the grid would hold it until the row ends).
         // Not while a message box is open: that is the cell's own commit showing why it was rejected, and committing
@@ -81,10 +84,12 @@ internal sealed class SheetGridGlue
     /// <summary>
     /// A text column bound to <paramref name="path"/>; read-only columns get the grey cell style. With
     /// <paramref name="checkColumn"/> (its sheet column), typed text is checked by the row before the cell commits
-    /// (<see cref="CellTextRule"/>), so a refused value stays in its cell with the reason beside it.
+    /// (<see cref="CellTextRule"/>), so a refused value stays in its cell with the reason beside it. A
+    /// column the search looks in (<paramref name="search"/>: how) highlights what it matched (<see cref="SearchTextColumn"/>).
     /// </summary>
     public static DataGridTextColumn TextColumn(
-        FrameworkElement resources, PropertyPath path, SheetColumnHeader header, double width, string? elementStyle = null, string? editorStyle = null, int? checkColumn = null)
+        FrameworkElement resources, PropertyPath path, SheetColumnHeader header, double width, string? elementStyle = null, string? editorStyle = null,
+        int? checkColumn = null, SearchMatch? search = null)
     {
         var binding = new Binding { Path = path, Mode = header.IsReadOnly ? BindingMode.OneWay : BindingMode.TwoWay };
         if (checkColumn is int sheetColumn)
@@ -92,14 +97,12 @@ internal sealed class SheetGridGlue
             binding.ValidationRules.Add(new CellTextRule { Column = sheetColumn });
         }
 
-        var column = new DataGridTextColumn
-        {
-            Header = header,
-            Binding = binding,
-            IsReadOnly = header.IsReadOnly,
-            Width = new DataGridLength(width),
-            EditingElementStyle = (Style)resources.FindResource(editorStyle ?? "CellEditor"),
-        };
+        DataGridTextColumn column = search is { } match ? new SearchTextColumn { Match = match } : new DataGridTextColumn();
+        column.Header = header;
+        column.Binding = binding;
+        column.IsReadOnly = header.IsReadOnly;
+        column.Width = new DataGridLength(width);
+        column.EditingElementStyle = (Style)resources.FindResource(editorStyle ?? "CellEditor");
         if (elementStyle is not null)
         {
             column.ElementStyle = (Style)resources.FindResource(elementStyle);
@@ -217,6 +220,26 @@ internal sealed class SheetGridGlue
             .Select(g => g.Key)
             .ToList();
         DeletePressed(wholeRows, cells);
+        e.Handled = true;
+    }
+
+    /// <summary>
+    /// Ctrl+C (and any other Copy) on selected cells: the sheet's own copy (<see cref="GridClipboard"/>), which Excel can
+    /// paste. Inside a cell being edited the editor copies its own selected text, as usual.
+    /// </summary>
+    private void OnPreviewExecuted(object sender, ExecutedRoutedEventArgs e)
+    {
+        if (e.Command != ApplicationCommands.Copy || e.OriginalSource is TextBoxBase || _sheet is null)
+        {
+            return;
+        }
+
+        List<List<string>> rows = GridClipboard.Selection(_grid, _sheet.CellText);
+        if (rows.Count > 0 && GridClipboard.Copy(rows) is { } problem)
+        {
+            _sheet.ShowCopyFailed(problem);
+        }
+
         e.Handled = true;
     }
 

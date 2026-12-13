@@ -1019,4 +1019,7 @@ Added: {1:N0} · Removed: {2:N0} · Unchanged: {3:N0}</value>
   <data name="TemplateSavedMessage" xml:space="preserve">
     <value>The template has the column headers only. Excel templates keep Entity Type and SISO Entity Type as text; if you fill in a CSV template in Excel, format those two columns as text first, so codes stay as typed.</value>
   </data>
+  <data name="CopyFailedMessage" xml:space="preserve">
+    <value>The clipboard is in use by another program, so nothing was copied. Try again.</value>
+  </data>
 </root>

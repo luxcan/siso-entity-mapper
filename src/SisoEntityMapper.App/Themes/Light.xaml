@@ -43,4 +43,6 @@
   <SolidColorBrush x:Key="OverlayBrush" Color="#99FFFFFF" />
   <SolidColorBrush x:Key="ScrollThumbBrush" Color="#C2C2C2" />
   <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#A0A0A0" />
+  <!-- The part of a cell the search matched. -->
+  <SolidColorBrush x:Key="SearchHighlightBrush" Color="#FFE58A" />
 </ResourceDictionary>

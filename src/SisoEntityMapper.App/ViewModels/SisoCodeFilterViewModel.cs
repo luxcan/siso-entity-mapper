@@ -97,14 +97,20 @@ public sealed partial class SisoCodeFilterViewModel : ObservableObject
         _updating = true;
         KindFilter = DomainFilter = CountryFilter = CategoryFilter = AnyValue;
         _updating = false;
-        Refresh();
+        Rebuild(keepChoices: false);
     }
 
     /// <summary>
-    /// Works out the choices again (the rows or the SISO-REF-010 names changed); a choice that no longer exists under the
-    /// ones to its left goes back to All.
+    /// Works out the choices again because the rows or the SISO-REF-010 names changed. The choices made stay, even when no
+    /// row has that value any more (it is listed with a count of 0): an edit never takes a filter away by itself.
     /// </summary>
-    public void Refresh()
+    public void Refresh() => Rebuild(keepChoices: true);
+
+    /// <summary>
+    /// Works out each field's choices from the rows that match the fields to its left. A field that cannot be chosen yet
+    /// goes back to All; so does a choice that is not under the new ones to its left, unless <paramref name="keepChoices"/>.
+    /// </summary>
+    private void Rebuild(bool keepChoices)
     {
         _updating = true;
         try
@@ -117,8 +123,16 @@ public sealed partial class SisoCodeFilterViewModel : ObservableObject
                 int chosen = Values[field];
                 if (chosen != AnyValue && options[field].All(o => o.Value != chosen))
                 {
-                    Set(field, AnyValue);
-                    chosen = AnyValue;
+                    if (keepChoices && IsOpen(field))
+                    {
+                        int at = options[field].FindIndex(1, o => o.Value > chosen); // in value order, after All
+                        options[field].Insert(at < 0 ? options[field].Count : at, Option(field, chosen, count: 0));
+                    }
+                    else
+                    {
+                        Set(field, AnyValue);
+                        chosen = AnyValue;
+                    }
                 }
 
                 if (chosen != AnyValue)
@@ -185,7 +199,7 @@ public sealed partial class SisoCodeFilterViewModel : ObservableObject
             return;
         }
 
-        Refresh();
+        Rebuild(keepChoices: false); // a new Kind can leave a Domain that is not under it: that one goes back to All
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -219,16 +233,18 @@ public sealed partial class SisoCodeFilterViewModel : ObservableObject
     {
         string all = field switch { 0 => Strings.AllKinds, 1 => Strings.AllDomains, 2 => Strings.AllCountries, _ => Strings.AllCategories };
         var options = new List<FieldOption> { new(AnyValue, all, all) };
-        foreach (IGrouping<int, SisoEntityType> group in codes.GroupBy(c => c.FieldAt(field)).OrderBy(g => g.Key))
-        {
-            string? name = ValueName(field, group.Key);
-            string text = name is null
-                ? string.Format(CultureInfo.CurrentCulture, Strings.FieldOptionNumberFormat, group.Key, group.Count())
-                : string.Format(CultureInfo.CurrentCulture, Strings.FieldOptionFormat, group.Key, name, group.Count());
-            options.Add(new FieldOption(group.Key, text, name ?? group.Key.ToString(CultureInfo.CurrentCulture)));
-        }
-
+        options.AddRange(codes.GroupBy(c => c.FieldAt(field)).OrderBy(g => g.Key).Select(g => Option(field, g.Key, g.Count())));
         return options;
+    }
+
+    /// <summary>"222 Russia (RUS) (12)", or "222 (12)" without a name.</summary>
+    private FieldOption Option(int field, int value, int count)
+    {
+        string? name = ValueName(field, value);
+        string text = name is null
+            ? string.Format(CultureInfo.CurrentCulture, Strings.FieldOptionNumberFormat, value, count)
+            : string.Format(CultureInfo.CurrentCulture, Strings.FieldOptionFormat, value, name, count);
+        return new FieldOption(value, text, name ?? value.ToString(CultureInfo.CurrentCulture));
     }
 
     /// <summary>

@@ -221,7 +221,7 @@ public sealed class MainViewModelTests : IDisposable
         var list = Assert.IsType<SisoListSheetViewModel>(_shell.ActiveSheet);
 
         list.OnCurrentCellChanged(list.Rows[0], 1);
-        Assert.Equal(("Row 2 · SISO Name", list.Rows[0].Name), (list.NameBox, list.CellValue));
+        Assert.Equal(("Row 1 · SISO Name", list.Rows[0].Name), (list.NameBox, list.CellValue));
 
         list.OnCurrentCellChanged(null, -1);
         Assert.Equal((string.Empty, string.Empty), (list.NameBox, list.CellValue));
@@ -310,14 +310,14 @@ public sealed class MainViewModelTests : IDisposable
 
         ProblemItemViewModel problem = Assert.Single(_shell.Problems);
         Assert.Equal("Problems (1)", _shell.ProblemsTitle);
-        Assert.Equal(("Row 3 · SISO Entity Type", "Not In SISO Entity List", "Truck_A"), (problem.Problem.Cell, problem.Problem.Text, problem.Problem.Subject));
+        Assert.Equal(("Row 2 · SISO Entity Type", "Not In SISO Entity List", "Truck_A"), (problem.Problem.Cell, problem.Problem.Text, problem.Problem.Subject));
         Assert.True(problem.IsError);
 
         _shell.ReferenceTabs[0].SelectCommand.Execute(null);
         problem.GoCommand.Execute(null);
 
         Assert.True(_shell.SystemTabs[0].IsActive);
-        Assert.Equal(("Row 3 · SISO Entity Type", "9:9:9:9:9:9:9"), (_shell.ActiveSheet!.NameBox, _shell.ActiveSheet.CellValue));
+        Assert.Equal(("Row 2 · SISO Entity Type", "9:9:9:9:9:9:9"), (_shell.ActiveSheet!.NameBox, _shell.ActiveSheet.CellValue));
     }
 
     [Fact]

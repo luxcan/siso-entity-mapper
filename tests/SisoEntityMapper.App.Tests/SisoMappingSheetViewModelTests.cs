@@ -23,7 +23,7 @@ public sealed class SisoMappingSheetViewModelTests
     public void Rows_AreTheTypesInUse_ByCode_WithSourceStatusAndCoverage()
     {
         Assert.Equal(10, _sheet.Rows.Count);
-        Assert.Equal(2, _sheet.Rows[0].SheetRow);
+        Assert.Equal(1, _sheet.Rows[0].SheetRow);
 
         MappingRowViewModel tank = Row("1:1:222:1:1:0:0");
         Assert.Equal(("Main Battle Tank", "Imported", "Current", "3 of 4", true), (tank.NameText, tank.SourceText, tank.StatusText, tank.CoverageText, tank.IsMissingInSome));
@@ -173,6 +173,17 @@ public sealed class SisoMappingSheetViewModelTests
 
         Assert.Equal(SisoEntityType.Parse("1:1:222:1:1:0:0"), _sheet.CurrentSisoType);
         Assert.Equal("Main Battle Tank", _sheet.CurrentSisoEntry!.Name);
+    }
+
+    [Fact]
+    public void RefreshingTheRows_ForgetsTheCurrentCell_WhoseRowIsReplaced()
+    {
+        _sheet.OnCurrentCellChanged(Row("1:2:222:1:3:0:0"), 0);
+        Assert.NotEqual(string.Empty, _sheet.NameBox);
+
+        _sheet.RefreshStatuses(); // e.g. once the field names have loaded: every row is new
+
+        Assert.Equal((string.Empty, string.Empty, null), (_sheet.NameBox, _sheet.CellValue, _sheet.CurrentItem));
     }
 
     private static List<MappingRowViewModel> Shown(SisoMappingSheetViewModel sheet) => sheet.RowsView.Cast<MappingRowViewModel>().ToList();

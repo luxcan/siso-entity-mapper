@@ -98,8 +98,11 @@ public sealed partial class SisoEntryRowViewModel : ObservableObject, ICellTextC
 
     public CellProblem? CheckCellText(int column, string? text) => _sheet.CheckCellText(this, column, text);
 
-    /// <summary>Whether the row matches a normalized search (<see cref="SisoSuggestionService.Normalize"/>).</summary>
-    internal bool MatchesSearch(string normalizedQuery)
+    /// <summary>
+    /// Whether the row matches a search: its code by the normalized query (<see cref="SisoSuggestionService.Normalize"/>),
+    /// its name by that or by the text as typed (<paramref name="term"/>, so "Mk.2" finds "Mk.2").
+    /// </summary>
+    internal bool MatchesSearch(string normalizedQuery, string term)
     {
         if (normalizedQuery.Length == 0)
         {
@@ -108,7 +111,7 @@ public sealed partial class SisoEntryRowViewModel : ObservableObject, ICellTextC
 
         _searchCode ??= Code;
         _searchName ??= FullName.ToLowerInvariant();
-        return SisoSuggestionService.Matches(normalizedQuery, _searchCode, _searchName);
+        return SisoSuggestionService.Matches(normalizedQuery, _searchCode, _searchName, term);
     }
 
     [RelayCommand]

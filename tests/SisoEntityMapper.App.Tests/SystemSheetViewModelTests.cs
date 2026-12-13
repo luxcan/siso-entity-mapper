@@ -1,3 +1,4 @@
+using SisoEntityMapper.App.Resources;
 using SisoEntityMapper.App.ViewModels;
 using SisoEntityMapper.Core;
 using SisoEntityMapper.Core.Checks;
@@ -49,6 +50,33 @@ public sealed class SystemSheetViewModelTests : IDisposable
         _sheet.OnCurrentCellChanged(Row("Truck_Cargo_B"), 0);
 
         Assert.DoesNotContain(uav, Shown());
+    }
+
+    [Theory]
+    [InlineData("country")]
+    [InlineData("status")]
+    [InlineData("search")]
+    public void ANewFilter_AppliesToTheSelectedRowToo(string filter)
+    {
+        EntityRowViewModel fighter = Row("Fighter_Gen4_A"); // 1:2:222:1:3:0:0, current
+        _sheet.OnCurrentCellChanged(fighter, 0);
+
+        switch (filter)
+        {
+            case "country":
+                _sheet.CodeFilter.KindFilter = 1;
+                _sheet.CodeFilter.DomainFilter = 2;
+                _sheet.CodeFilter.CountryFilter = 225;
+                break;
+            case "status":
+                _sheet.SetStatusCommand.Execute(StatusFilter.Deprecated);
+                break;
+            default:
+                _sheet.SearchText = "helo";
+                break;
+        }
+
+        Assert.DoesNotContain(fighter, Shown());
     }
 
     [Fact]
@@ -225,7 +253,7 @@ public sealed class SystemSheetViewModelTests : IDisposable
         pending.EntityType = "20:150:007:002:000:000:000";
         _sheet.OnRowEditEnded();
 
-        Assert.Equal(11, pending.SheetRow);
+        Assert.Equal(10, pending.SheetRow);
         Assert.Equal("Not Mapped", pending.CheckText);
         Assert.Equal("20:150:007:002:000:000:000", _sample.Entity("System B", "UAV_Strike_B").EntityType.Value);
     }
@@ -262,8 +290,20 @@ public sealed class SystemSheetViewModelTests : IDisposable
         _sheet.DeleteRows([Row("Fighter_Gen4_A")]);
 
         Assert.Equal(8, _sheet.Rows.Count);
-        Assert.Equal(2, Row("Fighter_Gen4_A_Late").SheetRow);
+        Assert.Equal(1, Row("Fighter_Gen4_A_Late").SheetRow);
         Assert.Equal("OK", Row("Fighter_Gen4_A_Late").CheckText);
+    }
+
+    [Fact]
+    public void DeleteRows_OfTheCurrentCell_EmptiesTheNameBoxAndFormulaBar()
+    {
+        EntityRowViewModel fighter = Row("Fighter_Gen4_A");
+        _sheet.OnCurrentCellChanged(fighter, 0);
+        _host.FakeDialogs.Confirmations.Enqueue(true);
+
+        _sheet.DeleteRows([fighter]);
+
+        Assert.Equal((string.Empty, string.Empty, null), (_sheet.NameBox, _sheet.CellValue, _sheet.CurrentItem));
     }
 
     [Fact]
@@ -384,7 +424,7 @@ public sealed class SystemSheetViewModelTests : IDisposable
     {
         _sheet.OnCurrentCellChanged(Row("Helo_Attack_B"), _sheet.SisoNameColumn);
 
-        Assert.Equal(("Row 5 · SISO Name", "Attack Helicopter"), (_sheet.NameBox, _sheet.CellValue));
+        Assert.Equal(("Row 4 · SISO Name", "Attack Helicopter"), (_sheet.NameBox, _sheet.CellValue));
     }
 
     [Theory]
@@ -473,6 +513,16 @@ public sealed class SystemSheetViewModelTests : IDisposable
     }
 
     private List<string> ShownNames() => Shown().Where(r => !r.IsPending).Select(r => r.Name).ToList();
+
+    [Fact]
+    public void CopyFailed_SaysSoInPlainWords_NotTheSystemsErrorText()
+    {
+        _sheet.ShowCopyFailed("OpenClipboard Failed (0x800401D0 (CLIPBRD_E_CANT_OPEN))");
+
+        (string title, string message) = Assert.Single(_host.FakeDialogs.Messages);
+        Assert.Equal((Strings.CopyFailedTitle, Strings.CopyFailedMessage), (title, message));
+        Assert.DoesNotContain("0x800401D0", message, StringComparison.Ordinal);
+    }
 
     private EntityRowViewModel Row(string name) => _sheet.Rows.Single(r => r.Name == name);
 

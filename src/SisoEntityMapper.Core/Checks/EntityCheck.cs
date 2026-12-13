@@ -6,8 +6,12 @@ namespace SisoEntityMapper.Core.Checks;
 /// </summary>
 public static class EntityCheck
 {
-    /// <summary>Sheet row of the first data row (the header is row 1).</summary>
-    public const int FirstDataRow = 2;
+    /// <summary>
+    /// The row number of a sheet's first entity or entry: rows are numbered from 1, the header has no number. (Import
+    /// messages count the file's own lines instead, header included, as "Line N" or "Excel Row N", so they point at the
+    /// right place in the file and are not mistaken for a sheet row.)
+    /// </summary>
+    public const int FirstDataRow = 1;
 
     /// <summary>Evaluates every row of the system in one pass, in sheet order.</summary>
     public static IReadOnlyList<CheckResult> EvaluateAll(SimulationSystem system, SisoEntityList sisoList)

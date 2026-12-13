@@ -22,6 +22,17 @@ public class SisoSuggestionServiceTests
         Assert.Equal(expected, SisoSuggestionService.Matches(normalizedQuery, "1:2:222:1:3:0:0", "fighter, type 1"));
     }
 
+    [Theory]
+    [InlineData("mk:2", "Mk.2", true)]     // normalizing turned the dot into a colon: the text as typed still finds it
+    [InlineData("mk:2", "MK.2", true)]
+    [InlineData("mk:2", null, false)]
+    [InlineData("mk:2", "   ", false)]
+    [InlineData("mk:3", "Mk.3", false)]
+    public void Matches_ByTheNameAsTyped(string normalizedQuery, string? typedQuery, bool expected)
+    {
+        Assert.Equal(expected, SisoSuggestionService.Matches(normalizedQuery, "1:2:222:1:3:0:0", "f-15 mk.2", typedQuery));
+    }
+
     [Fact]
     public void Search_CodePrefixRanksUsedElsewhereThenUsedHereThenUnused()
     {
@@ -107,6 +118,18 @@ public class SisoSuggestionServiceTests
     public void Search_SingleMatchHeader()
     {
         Assert.Equal("1 Match", Search(new SampleWorkbook(), "submarine").HeaderText);
+    }
+
+    [Fact]
+    public void Search_ByDottedName_RanksAWordStartFirst()
+    {
+        var sample = new SampleWorkbook();
+        sample.Workbook.AddCustomEntry(SisoEntityType.Parse("1:2:222:50:2:0:201"), "Gun XMk.2");
+        sample.Workbook.AddCustomEntry(SisoEntityType.Parse("1:2:222:50:2:0:202"), "Rifle Mk.2");
+
+        SuggestionResult result = Search(sample, "Mk.2");
+
+        Assert.Equal(["Rifle Mk.2", "Gun XMk.2"], result.Items.Select(s => s.Entry.Name));
     }
 
     [Fact]

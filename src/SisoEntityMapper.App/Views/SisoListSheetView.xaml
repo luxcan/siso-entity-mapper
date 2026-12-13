@@ -159,7 +159,7 @@
       </DataGrid.ContextMenu>
       <DataGrid.Columns>
         <!-- Typed on a new row (right-click Add Custom Entity) and on unused custom entries; missing fields show in grey as :0. -->
-        <DataGridTextColumn Width="180" CellStyle="{StaticResource CodeCell}" ElementStyle="{StaticResource CodeText}" EditingElementStyle="{StaticResource CodeCompletionEditor}">
+        <views:SearchTextColumn Match="Code" Width="180" CellStyle="{StaticResource CodeCell}" ElementStyle="{StaticResource CodeText}" EditingElementStyle="{StaticResource CodeCompletionEditor}">
           <DataGridTextColumn.Binding>
             <Binding Path="Code">
               <Binding.ValidationRules>
@@ -170,8 +170,8 @@
           <DataGridTextColumn.Header>
             <views:SheetColumnHeader Caption="{x:Static res:Strings.SisoEntityType}" ToolTip="{x:Static res:Strings.EditableOnUnusedCustomTip}" />
           </DataGridTextColumn.Header>
-        </DataGridTextColumn>
-        <DataGridTextColumn Width="260" CellStyle="{StaticResource NameCell}" EditingElementStyle="{StaticResource CellEditor}">
+        </views:SearchTextColumn>
+        <views:SearchTextColumn Match="SisoName" SearchedBinding="{Binding FullName}" ShowsEnd="True" Width="260" CellStyle="{StaticResource NameCell}" EditingElementStyle="{StaticResource CellEditor}">
           <DataGridTextColumn.Binding>
             <Binding Path="Name">
               <Binding.ValidationRules>
@@ -182,12 +182,12 @@
           <DataGridTextColumn.Header>
             <views:SheetColumnHeader Caption="{x:Static res:Strings.SisoName}" ToolTip="{x:Static res:Strings.EditableOnCustomTip}" />
           </DataGridTextColumn.Header>
-        </DataGridTextColumn>
-        <DataGridTextColumn Binding="{Binding Parent, Mode=OneWay}" Width="260" IsReadOnly="True" CellStyle="{StaticResource ParentCell}">
+        </views:SearchTextColumn>
+        <views:SearchTextColumn Match="SisoName" SearchedBinding="{Binding FullName}" Binding="{Binding Parent, Mode=OneWay}" Width="260" IsReadOnly="True" CellStyle="{StaticResource ParentCell}">
           <DataGridTextColumn.Header>
             <views:SheetColumnHeader Caption="{x:Static res:Strings.Parent}" IsReadOnly="True" ToolTip="{x:Static res:Strings.ParentTip}" />
           </DataGridTextColumn.Header>
-        </DataGridTextColumn>
+        </views:SearchTextColumn>
         <DataGridTextColumn Binding="{Binding SourceText, Mode=OneWay}" Width="90" IsReadOnly="True" CellStyle="{StaticResource SourceCell}">
           <DataGridTextColumn.Header>
             <views:SheetColumnHeader Caption="{x:Static res:Strings.Source}" IsReadOnly="True" ToolTip="{x:Static res:Strings.CalculatedTip}" />
