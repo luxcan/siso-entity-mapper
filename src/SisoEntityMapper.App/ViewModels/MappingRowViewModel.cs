@@ -59,11 +59,11 @@ public sealed class MappingRowViewModel
     public string SystemText(int systemIndex) => string.Join(", ", Entities[systemIndex].Select(e => e.Name));
 
     /// <summary>
-    /// Whether the row matches a normalized search (<see cref="SisoSuggestionService.Normalize"/>): its code or SISO
-    /// name, or the name of an entity that maps to it.
+    /// Whether the row matches a search: its code or SISO name by the normalized query
+    /// (<see cref="SisoSuggestionService.Normalize"/>), or the name of an entity that maps to it by the text as typed.
     /// </summary>
-    internal bool MatchesSearch(string normalizedQuery) =>
+    internal bool MatchesSearch(string normalizedQuery, string term) =>
         normalizedQuery.Length == 0
         || SisoSuggestionService.Matches(normalizedQuery, CodeText, NameText.ToLowerInvariant())
-        || Entities.Any(list => list.Any(e => e.Name.Contains(normalizedQuery, StringComparison.OrdinalIgnoreCase)));
+        || Entities.Any(list => list.Any(e => e.Name.Contains(term, StringComparison.OrdinalIgnoreCase)));
 }

@@ -1,7 +1,9 @@
 using System.Globalization;
+using System.Xml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
+using CustomColumnDefinition = SisoEntityMapper.Core.CustomColumnDefinition;
 
 namespace SisoEntityMapper.Infrastructure.Tables;
 
@@ -13,6 +15,9 @@ internal static class XlsxTable
 {
     private const string SheetName = "Sheet1";
 
+    /// <summary>Excel's column limit (XFD).</summary>
+    private const int MaxColumns = 16384;
+
     public static void Write(ExportTable table, Stream output)
     {
         using var document = SpreadsheetDocument.Create(output, SpreadsheetDocumentType.Workbook, autoSave: true);
@@ -23,10 +28,11 @@ internal static class XlsxTable
 
         WorksheetPart sheetPart = workbookPart.AddNewPart<WorksheetPart>();
         var data = new SheetData();
-        data.Append(Row(1, table.Headers.Select(h => new ExportCell(h)), styleIndex: 1));
+        IReadOnlySet<int> textColumns = table.TextColumns ?? new HashSet<int>();
+        data.Append(Row(1, table.Headers.Select(h => new ExportCell(h)), _ => BoldStyle));
         for (int i = 0; i < table.Rows.Count; i++)
         {
-            data.Append(Row((uint)(i + 2), table.Rows[i], styleIndex: 0));
+            data.Append(Row((uint)(i + 2), table.Rows[i], c => textColumns.Contains(c) ? TextStyle : PlainStyle));
         }
 
         sheetPart.Worksheet = new Worksheet(
@@ -37,90 +43,128 @@ internal static class XlsxTable
                 ActivePane = PaneValues.BottomLeft,
                 State = PaneStateValues.Frozen,
             }) { WorkbookViewId = 0 }),
-            Columns(table),
+            Columns(table, textColumns),
             data);
         workbookPart.Workbook.AppendChild(new Sheets(new Sheet { Id = workbookPart.GetIdOfPart(sheetPart), SheetId = 1, Name = SheetName }));
     }
 
-    /// <exception cref="FormatException">The file is not an Excel workbook, or it has no worksheet.</exception>
+    /// <exception cref="FormatException">
+    /// The file is not an Excel workbook, its first sheet is not a worksheet (e.g. a chart), or its content is damaged.
+    /// </exception>
     public static List<TableRecord> Read(Stream input)
     {
-        SpreadsheetDocument document;
         try
         {
-            document = SpreadsheetDocument.Open(input, isEditable: false);
+            using SpreadsheetDocument document = SpreadsheetDocument.Open(input, isEditable: false);
+            return ReadFirstSheet(document);
         }
-        catch (Exception ex) when (ex is OpenXmlPackageException or InvalidDataException or IOException or FormatException)
+        // FileFormatException is the package's "corrupted data"; the FormatExceptions ReadFirstSheet throws already explain themselves.
+        catch (Exception ex) when (ex is OpenXmlPackageException or InvalidDataException or IOException or FileFormatException or XmlException
+            or InvalidOperationException or ArgumentException or KeyNotFoundException)
         {
-            throw new FormatException("The File Is Not An Excel Workbook (.xlsx).", ex);
-        }
-
-        using (document)
-        {
-            WorkbookPart workbookPart = document.WorkbookPart ?? throw new FormatException("The Excel File Has No Workbook.");
-            Sheet sheet = workbookPart.Workbook?.Sheets?.Elements<Sheet>().FirstOrDefault() ?? throw new FormatException("The Excel File Has No Worksheet.");
-            var sheetPart = (WorksheetPart)workbookPart.GetPartById(sheet.Id!.Value!);
-            SharedStringTable? shared = workbookPart.SharedStringTablePart?.SharedStringTable;
-            var records = new List<TableRecord>();
-            foreach (Row row in sheetPart.Worksheet?.GetFirstChild<SheetData>()?.Elements<Row>() ?? [])
-            {
-                var fields = new List<string>();
-                foreach (Cell cell in row.Elements<Cell>())
-                {
-                    int column = ColumnIndex(cell.CellReference?.Value) ?? fields.Count;
-                    while (fields.Count < column)
-                    {
-                        fields.Add(string.Empty);
-                    }
-
-                    fields.Add(TextOf(cell, shared));
-                }
-
-                if (fields.Any(f => f.Length > 0))
-                {
-                    records.Add(new TableRecord((int)(row.RowIndex?.Value ?? (uint)(records.Count + 1)), fields));
-                }
-            }
-
-            return records;
+            throw new FormatException("The File Is Not An Excel Workbook (.xlsx), Or It Is Damaged.", ex);
         }
     }
 
-    private static Row Row(uint index, IEnumerable<ExportCell> cells, uint styleIndex)
+    private static List<TableRecord> ReadFirstSheet(SpreadsheetDocument document)
+    {
+        WorkbookPart workbookPart = document.WorkbookPart ?? throw new FormatException("The Excel File Has No Workbook.");
+        Sheet sheet = workbookPart.Workbook?.Sheets?.Elements<Sheet>().FirstOrDefault() ?? throw new FormatException("The Excel File Has No Worksheet.");
+        string relationshipId = sheet.Id?.Value ?? throw new FormatException("The Excel File's First Sheet Has No Content.");
+        if (workbookPart.GetPartById(relationshipId) is not WorksheetPart sheetPart)
+        {
+            throw new FormatException("The First Sheet Of The Excel File Is Not A Worksheet (It May Be A Chart). Move The Data To The First Sheet.");
+        }
+
+        SharedStringTable? shared = workbookPart.SharedStringTablePart?.SharedStringTable;
+        var records = new List<TableRecord>();
+        foreach (Row row in sheetPart.Worksheet?.GetFirstChild<SheetData>()?.Elements<Row>() ?? [])
+        {
+            var fields = new List<string>();
+            foreach (Cell cell in row.Elements<Cell>())
+            {
+                // By its reference ("C2" goes in the third field), whatever order the file lists the cells in.
+                int column = ColumnIndex(cell.CellReference?.Value) ?? fields.Count;
+                if (column >= MaxColumns)
+                {
+                    throw new FormatException($"Row {row.RowIndex?.Value}: A Cell Is Past Excel's Last Column, So The File Is Damaged.");
+                }
+
+                while (fields.Count <= column)
+                {
+                    fields.Add(string.Empty);
+                }
+
+                fields[column] = TextOf(cell, shared);
+            }
+
+            if (fields.Any(f => f.Length > 0))
+            {
+                records.Add(new TableRecord((int)(row.RowIndex?.Value ?? (uint)(records.Count + 1)), fields));
+            }
+        }
+
+        return records;
+    }
+
+    private static Row Row(uint index, IEnumerable<ExportCell> cells, Func<int, uint> styleOf)
     {
         var row = new Row { RowIndex = index };
         int column = 0;
         foreach (ExportCell value in cells)
         {
+            uint style = styleOf(column);
             string reference = ColumnName(column++) + index.ToString(CultureInfo.InvariantCulture);
-            bool number = value.IsNumber && double.TryParse(value.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out _);
-            row.Append(number
-                ? new Cell { CellReference = reference, DataType = CellValues.Number, CellValue = new CellValue(value.Text), StyleIndex = styleIndex }
-                : new Cell { CellReference = reference, DataType = CellValues.InlineString, InlineString = new InlineString(new Text(value.Text)), StyleIndex = styleIndex });
+            row.Append(value.IsNumber && CustomColumnDefinition.TryParseNumber(value.Text, out double number)
+                ? new Cell { CellReference = reference, DataType = CellValues.Number, CellValue = new CellValue(number.ToString("R", CultureInfo.InvariantCulture)), StyleIndex = style }
+                : new Cell
+                {
+                    CellReference = reference,
+                    DataType = CellValues.InlineString,
+                    InlineString = new InlineString(new Text(value.Text) { Space = SpaceProcessingModeValues.Preserve }),
+                    StyleIndex = style,
+                });
         }
 
         return row;
     }
 
-    /// <summary>Column widths from the longest value in each, so the file opens readable.</summary>
-    private static Columns Columns(ExportTable table)
+    /// <summary>
+    /// Column widths from the longest value in each, so the file opens readable. Code columns are formatted as text
+    /// for the whole column, so rows typed in later keep "1:2:3" and "01" as typed.
+    /// </summary>
+    private static Columns Columns(ExportTable table, IReadOnlySet<int> textColumns)
     {
         var columns = new Columns();
         for (int i = 0; i < table.Headers.Count; i++)
         {
             int longest = table.Rows.Select(r => i < r.Count ? r[i].Text.Length : 0).Append(table.Headers[i].Length).Max();
-            columns.Append(new Column { Min = (uint)(i + 1), Max = (uint)(i + 1), Width = Math.Clamp(longest + 2, 8, 60), CustomWidth = true });
+            var column = new Column { Min = (uint)(i + 1), Max = (uint)(i + 1), Width = Math.Clamp(longest + 2, 8, 60), CustomWidth = true };
+            if (textColumns.Contains(i))
+            {
+                column.Style = TextStyle;
+            }
+
+            columns.Append(column);
         }
 
         return columns;
     }
 
-    /// <summary>Style 0: plain; style 1: bold (the header row).</summary>
+    private const uint PlainStyle = 0;
+    private const uint BoldStyle = 1;
+    private const uint TextStyle = 2;
+    private const uint TextNumberFormat = 49; // Excel's built-in "@" (Text) format
+
+    /// <summary>Styles by index: <see cref="PlainStyle"/>, <see cref="BoldStyle"/> (the header row), <see cref="TextStyle"/>.</summary>
     private static Stylesheet Stylesheet() => new(
         new Fonts(new Font(), new Font(new Bold())),
         new Fills(new Fill(new PatternFill { PatternType = PatternValues.None }), new Fill(new PatternFill { PatternType = PatternValues.Gray125 })),
         new Borders(new Border()),
-        new CellFormats(new CellFormat(), new CellFormat { FontId = 1, ApplyFont = true }));
+        new CellFormats(
+            new CellFormat(),
+            new CellFormat { FontId = 1, ApplyFont = true },
+            new CellFormat { NumberFormatId = TextNumberFormat, ApplyNumberFormat = true }));
 
     private static string TextOf(Cell cell, SharedStringTable? shared)
     {
@@ -144,7 +188,7 @@ internal static class XlsxTable
         return raw;
     }
 
-    /// <summary>"A" → 0, "B" → 1, "AA" → 26, from a reference like "AA12"; null without one.</summary>
+    /// <summary>"A" → 0, "B" → 1, "AA" → 26, from a reference like "AA12"; null without one or without column letters.</summary>
     private static int? ColumnIndex(string? reference)
     {
         if (string.IsNullOrEmpty(reference))
@@ -158,7 +202,7 @@ internal static class XlsxTable
             index = (index * 26) + (char.ToUpperInvariant(c) - 'A' + 1);
         }
 
-        return index - 1;
+        return index > 0 ? index - 1 : null; // no column letters: place it after the last field
     }
 
     private static string ColumnName(int index)

@@ -62,12 +62,21 @@ public static class EntityExporter
             }
         }
 
-        return new ExportTable(chosen.Select(c => c.Header).ToList(), rows);
+        return new ExportTable(chosen.Select(c => c.Header).ToList(), rows, CodeColumns(chosen));
     }
 
     /// <summary>"Export Template": the header of the import columns only.</summary>
-    public static ExportTable Template(Workbook workbook) =>
-        new(ImportColumns(workbook).Select(c => c.Header).ToList(), []);
+    public static ExportTable Template(Workbook workbook)
+    {
+        IReadOnlyList<EntityExportColumn> columns = ImportColumns(workbook);
+        return new ExportTable(columns.Select(c => c.Header).ToList(), [], CodeColumns(columns));
+    }
+
+    /// <summary>The positions of Entity Type and SISO Entity Type, which Excel files keep as text.</summary>
+    private static HashSet<int> CodeColumns(IReadOnlyList<EntityExportColumn> columns) =>
+        Enumerable.Range(0, columns.Count)
+            .Where(i => columns[i].Kind is EntityExportColumnKind.EntityType or EntityExportColumnKind.SisoEntityType)
+            .ToHashSet();
 
     private static ExportCell Cell(Workbook workbook, NativeEntity entity, CheckResult check, EntityExportColumn column)
     {

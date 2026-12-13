@@ -423,7 +423,7 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
             StatusFilter.Current => row.HasStatus && !row.IsNotCurrent,
             StatusFilter.Deprecated => row.IsNotCurrent,
             _ => true,
-        } && CodeFilter.Matches(row.Entity?.SisoType) && row.MatchesSearch(SearchQuery));
+        } && CodeFilter.Matches(row.Entity?.SisoType) && row.MatchesSearch(SearchQuery, SearchTerm));
 
     protected override IEnumerable<SisoEntityType> RowCodes() =>
         Rows.Select(r => r.Entity?.SisoType).OfType<SisoEntityType>();
@@ -596,22 +596,22 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Host.Dialogs.ShowMessage(Strings.CsvImportFailedTitle, ex.Message);
+            Host.Dialogs.ShowMessage(Strings.EntityImportFailedTitle, ex.Message);
             return;
         }
 
         if (!result.IsValid)
         {
-            string message = string.Format(CultureInfo.CurrentCulture, Strings.CsvImportFailedMessage, Path.GetFileName(path))
+            string message = string.Format(CultureInfo.CurrentCulture, Strings.EntityImportFailedMessage, Path.GetFileName(path))
                 + Environment.NewLine + Environment.NewLine + string.Join(Environment.NewLine, result.Errors);
-            Host.Dialogs.ShowMessage(Strings.CsvImportFailedTitle, message);
+            Host.Dialogs.ShowMessage(Strings.EntityImportFailedTitle, message);
             return;
         }
 
         if (TryChange(() => EntityImporter.Apply(Workbook, _system.Id, result)))
         {
             ReloadRows();
-            Host.Dialogs.ShowMessage(Strings.ImportTitle, string.Format(CultureInfo.CurrentCulture, Strings.CsvImportedMessage, result.Rows.Count));
+            Host.Dialogs.ShowMessage(Strings.ImportTitle, string.Format(CultureInfo.CurrentCulture, Strings.EntityImportedMessage, result.Rows.Count));
         }
     }
 
@@ -634,7 +634,7 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
     /// <summary>The header of the columns an import reads, as CSV or Excel (by the extension chosen).</summary>
     [RelayCommand]
     private void ExportTemplate() =>
-        WriteTable(Strings.ExportTemplateTitle, Strings.CsvTemplateFileName, null, EntityExporter.Template(Workbook), Strings.CsvTemplateSavedMessage);
+        WriteTable(Strings.ExportTemplateTitle, Strings.TemplateFileName, null, EntityExporter.Template(Workbook), Strings.TemplateSavedMessage);
 
     /// <summary>The Export Mapping dialog: a system's mapping file for a simulation to load.</summary>
     [RelayCommand]

@@ -198,6 +198,19 @@ public class WorkbookTests
         Assert.DoesNotContain(sample.Workbook.EntitiesMappedTo(Code("1:2:222:1:3:0:0")), u => u.System.Id == systemB);
     }
 
+    [Theory]
+    [InlineData("12.5", true)]
+    [InlineData("-1e3", true)]
+    [InlineData("", true)]
+    [InlineData("NaN", false)]
+    [InlineData("Infinity", false)]
+    [InlineData("1e400", false)]
+    [InlineData("12,5", false)]
+    public void NumberColumns_TakeOnlyFiniteNumbers(string value, bool valid)
+    {
+        Assert.Equal(valid, CustomColumnDefinition.IsValidValue(CustomColumnType.Number, value));
+    }
+
     [Fact]
     public void MoveSystem_ReordersSheets()
     {

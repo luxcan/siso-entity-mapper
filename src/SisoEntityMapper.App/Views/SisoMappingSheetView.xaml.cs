@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using SisoEntityMapper.App.Resources;
 using SisoEntityMapper.App.ViewModels;
 
@@ -16,6 +17,7 @@ public partial class SisoMappingSheetView : UserControl
     {
         InitializeComponent();
         _ = new SheetGridGlue(this, Grid);
+        Grid.PreviewKeyDown += OnPreviewKeyDown;
         DataContextChanged += (_, _) => BuildColumns();
     }
 
@@ -48,6 +50,15 @@ public partial class SisoMappingSheetView : UserControl
                 IsReadOnly = true,
                 Width = new DataGridLength(220),
             });
+        }
+    }
+
+    /// <summary>Enter on a system's cell opens its first entity (the links themselves are for the mouse).</summary>
+    private void OnPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.None && Sheet?.OpenEntityInCurrentCell() == true)
+        {
+            e.Handled = true;
         }
     }
 

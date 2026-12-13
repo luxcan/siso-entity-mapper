@@ -228,6 +228,56 @@ public sealed class MainViewModelTests : IDisposable
     }
 
     [Fact]
+    public void APreferenceThatCannotBeSaved_StillApplies_AndTheUserIsTold()
+    {
+        _settings.RecordDarkTheme(false);
+        File.SetAttributes(_settings.FilePath, FileAttributes.ReadOnly);
+        try
+        {
+            _shell.UseDarkThemeCommand.Execute(null);
+
+            Assert.True(_shell.IsDarkTheme);
+            Assert.Equal("Setting Not Remembered", Assert.Single(_dialogs.Messages).Title);
+        }
+        finally
+        {
+            File.SetAttributes(_settings.FilePath, FileAttributes.Normal);
+        }
+    }
+
+    [Fact]
+    public void RememberedExportColumns_WhenTheSettingsFileIsBusy_AreNone()
+    {
+        _settings.RecordExportColumns(["Entity Name"]);
+        using (new FileStream(_settings.FilePath, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            Assert.Null(_shell.RememberedExportColumns);
+        }
+
+        Assert.Equal(["Entity Name"], _shell.RememberedExportColumns);
+    }
+
+    [Fact]
+    public void RestoringSavedPreferences_DoesNotWriteThemAgain()
+    {
+        _settings.RecordDarkTheme(true);
+        DateTime written = File.GetLastWriteTimeUtc(_settings.FilePath);
+        File.SetAttributes(_settings.FilePath, FileAttributes.ReadOnly);
+        try
+        {
+            using var next = new MainViewModel(_dialogs, _settings, Path.Combine(_folder, "missing.xml"), _folder);
+
+            Assert.True(next.IsDarkTheme);
+            Assert.Empty(_dialogs.Messages);
+            Assert.Equal(written, File.GetLastWriteTimeUtc(_settings.FilePath));
+        }
+        finally
+        {
+            File.SetAttributes(_settings.FilePath, FileAttributes.Normal);
+        }
+    }
+
+    [Fact]
     public void Theme_IsRememberedForNextTime()
     {
         Assert.Equal((false, true), (_shell.IsDarkTheme, _shell.IsLightTheme));

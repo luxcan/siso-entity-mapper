@@ -38,6 +38,7 @@ public static class MappingFileExporter
             rows.Add(row);
         }
 
-        return new MappingFileExport(new ExportTable(headers, rows), problems);
+        // Entity Type and SISO Entity Type (columns 1 and 2) stay text in Excel files.
+        return new MappingFileExport(new ExportTable(headers, rows, new HashSet<int> { 1, 2 }), problems);
     }
 }
