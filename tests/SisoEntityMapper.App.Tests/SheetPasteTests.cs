@@ -47,7 +47,7 @@ public sealed class SheetPasteTests
 
         Assert.Equal(11, _systemB.Rows.Count);
         Assert.Equal("10:110:007:002:000:000:000", _sample.Entity("System B", "Tank_B2").EntityType.Value);
-        Assert.Equal((11, 12), (Row("Tank_B").SheetRow!.Value, Row("Tank_B2").SheetRow!.Value));
+        Assert.Equal((10, 11), (Row("Tank_B").SheetRow!.Value, Row("Tank_B2").SheetRow!.Value));
         Assert.Empty(_host.FakeDialogs.Messages);
     }
 
@@ -70,7 +70,8 @@ public sealed class SheetPasteTests
 
         string message = Assert.Single(_host.FakeDialogs.Messages).Message;
         Assert.Contains("2 Values Were Not Pasted:", message, StringComparison.Ordinal);
-        Assert.Contains("Row 2 · RCS (dBsm): RCS Needs A Number.", message, StringComparison.Ordinal);
+        Assert.Contains("Row 1 · RCS (dBsm): RCS Needs A Number.", message, StringComparison.Ordinal); // Fighter_Gen4_A
+        Assert.Contains("Row 2 · RCS (dBsm): RCS Needs A Number.", message, StringComparison.Ordinal); // Fighter_Gen4_A_Late
         Assert.Equal("5", Row("Fighter_Gen4_A")[_sample.Rcs.Id]);
         Assert.Equal(0, _host.Commits);
     }

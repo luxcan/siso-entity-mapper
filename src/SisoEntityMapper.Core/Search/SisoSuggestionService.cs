@@ -33,12 +33,14 @@ public sealed class SisoSuggestionService
 
         string normalized = Normalize(query);
         Regex wordStart = new(@"\b" + Regex.Escape(normalized), RegexOptions.CultureInvariant);
+        string typed = query?.Trim() ?? string.Empty;
+        Regex? typedWordStart = typed.Length == 0 ? null : new(@"\b" + Regex.Escape(typed), RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
         bool queryEndsField = normalized.EndsWith(':');
 
         var scored = new List<(IndexedEntry Item, int Score)>();
         foreach (IndexedEntry item in _index)
         {
-            if (!Matches(normalized, item.Code, item.Name))
+            if (!Matches(normalized, item.Code, item.Name, query))
             {
                 continue;
             }
@@ -54,7 +56,7 @@ public sealed class SisoSuggestionService
             int score = (users.Count == 0 ? (item.Entry.IsDeprecated ? 24 : 8) : 0)
                 + (usedHere ? 1 : 0)
                 + (codeHit ? (wholeField ? 0 : 2) : 4)
-                + (codeHit || wordStart.IsMatch(item.Name) ? 0 : 1);
+                + (codeHit || wordStart.IsMatch(item.Name) || typedWordStart?.IsMatch(item.Name) == true ? 0 : 1);
             scored.Add((item, score));
         }
 
@@ -74,15 +76,22 @@ public sealed class SisoSuggestionService
 
     /// <summary>
     /// Whether an entry matches a <see cref="Normalize"/>d query: its code starts with it ("1:2:22" finds 1:2:222:…), or its
-    /// lower-case name contains it. An empty query matches everything.
+    /// lower-case name contains it or the query as typed (<paramref name="typedQuery"/>: normalizing turns the dots in
+    /// "Mk.2" into colons). An empty query matches everything.
     /// </summary>
-    public static bool Matches(string normalizedQuery, string code, string lowerCaseName)
+    public static bool Matches(string normalizedQuery, string code, string lowerCaseName, string? typedQuery = null)
     {
         ArgumentNullException.ThrowIfNull(normalizedQuery);
         ArgumentNullException.ThrowIfNull(code);
         ArgumentNullException.ThrowIfNull(lowerCaseName);
-        return code.StartsWith(normalizedQuery, StringComparison.Ordinal)
-            || (normalizedQuery.Length > 0 && lowerCaseName.Contains(normalizedQuery, StringComparison.Ordinal));
+        if (code.StartsWith(normalizedQuery, StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        string typed = typedQuery?.Trim() ?? string.Empty;
+        return (normalizedQuery.Length > 0 && lowerCaseName.Contains(normalizedQuery, StringComparison.Ordinal))
+            || (typed.Length > 0 && lowerCaseName.Contains(typed, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>Lower case, '.' to ':', trimmed, leading zeros removed from every field ("01:002:" → "1:2:").</summary>

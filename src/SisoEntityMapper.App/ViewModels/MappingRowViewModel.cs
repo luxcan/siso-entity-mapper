@@ -64,6 +64,6 @@ public sealed class MappingRowViewModel
     /// </summary>
     internal bool MatchesSearch(string normalizedQuery, string term) =>
         normalizedQuery.Length == 0
-        || SisoSuggestionService.Matches(normalizedQuery, CodeText, NameText.ToLowerInvariant())
+        || SisoSuggestionService.Matches(normalizedQuery, CodeText, NameText.ToLowerInvariant(), term)
         || Entities.Any(list => list.Any(e => e.Name.Contains(term, StringComparison.OrdinalIgnoreCase)));
 }

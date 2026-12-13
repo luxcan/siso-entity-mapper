@@ -31,8 +31,8 @@ public partial class SisoMappingSheetView : UserControl
             return;
         }
 
-        AddText(nameof(MappingRowViewModel.CodeText), Strings.SisoEntityType, Strings.CalculatedTip, 150, "CodeCell", "CodeText");
-        AddText(nameof(MappingRowViewModel.NameText), Strings.SisoName, Strings.CalculatedTip, 260, "NameCell");
+        AddText(nameof(MappingRowViewModel.CodeText), Strings.SisoEntityType, Strings.CalculatedTip, 150, "CodeCell", "CodeText", SearchMatch.Code);
+        AddText(nameof(MappingRowViewModel.NameText), Strings.SisoName, Strings.CalculatedTip, 260, "NameCell", search: SearchMatch.SisoName);
         AddText(nameof(MappingRowViewModel.SourceText), Strings.Source, Strings.CalculatedTip, 90, "ReadOnlyCell");
         AddText(nameof(MappingRowViewModel.StatusText), Strings.SisoStatus, Strings.CalculatedTip, 130, "StatusCell");
         AddText(nameof(MappingRowViewModel.CoverageText), Strings.CoverageHeader, Strings.CoverageTip, 90, "CoverageCell");
@@ -62,9 +62,10 @@ public partial class SisoMappingSheetView : UserControl
         }
     }
 
-    private void AddText(string property, string caption, string toolTip, double width, string cellStyle, string? elementStyle = null)
+    private void AddText(string property, string caption, string toolTip, double width, string cellStyle, string? elementStyle = null, SearchMatch? search = null)
     {
-        DataGridTextColumn column = SheetGridGlue.TextColumn(this, new PropertyPath(property), SheetGridGlue.Header(caption, true, toolTip), width, elementStyle);
+        DataGridTextColumn column = SheetGridGlue.TextColumn(
+            this, new PropertyPath(property), SheetGridGlue.Header(caption, true, toolTip), width, elementStyle, search: search);
         column.CellStyle = (Style)FindResource(cellStyle);
         Grid.Columns.Add(column);
     }

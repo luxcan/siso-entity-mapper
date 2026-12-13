@@ -107,6 +107,16 @@ public abstract partial class SheetViewModel : ObservableObject
         ShownCountText = string.Format(System.Globalization.CultureInfo.CurrentCulture, Resources.Strings.SearchCount, shown, total);
     }
 
+    /// <summary>
+    /// Copy did not reach the clipboard (another program holds it): says so rather than pretend it was copied. The
+    /// system's own reason goes to the trace, not the message.
+    /// </summary>
+    internal void ShowCopyFailed(string reason)
+    {
+        System.Diagnostics.Trace.TraceWarning("Copy to the clipboard failed: {0}", reason);
+        Host.Dialogs.ShowMessage(Resources.Strings.CopyFailedTitle, Resources.Strings.CopyFailedMessage);
+    }
+
     public event EventHandler<SelectCellRequestedEventArgs>? SelectCellRequested;
 
     private SelectCellRequestedEventArgs? _pendingSelect;
@@ -202,6 +212,19 @@ public abstract partial class SheetViewModel : ObservableObject
         OnPropertyChanged(nameof(CurrentSisoType));
     }
 
+    /// <summary>
+    /// After the rows were filtered again: when the current cell's row is hidden now there is no current cell, so the
+    /// name box and formula bar go blank instead of showing (and letting the user edit) a cell they cannot see.
+    /// </summary>
+    protected void ForgetHiddenCurrentCell(System.ComponentModel.ICollectionView rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        if (CurrentItem is { } item && !rows.Contains(item))
+        {
+            OnCurrentCellChanged(null, -1);
+        }
+    }
+
     /// <summary>Shows the cell (clearing filters that hide its row), selects it and asks the view to focus it.</summary>
     /// <param name="rowIndex">0-based data row, as in <see cref="Core.Checks.Problem.RowIndex"/>.</param>
     /// <param name="column">0-based column.</param>
@@ -215,7 +238,7 @@ public abstract partial class SheetViewModel : ObservableObject
         RequestSelect(item, column);
     }
 
-    /// <summary>The sheet row number of an item (the header is row 1), or null for rows that are not data (e.g. section rows).</summary>
+    /// <summary>The row number of an item (the first row is 1), or null for a row that is not data (e.g. the add-row).</summary>
     public abstract int? SheetRowOf(object item);
 
     /// <summary>The header text of a column, for naming the selected cell.</summary>

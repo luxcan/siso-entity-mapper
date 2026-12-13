@@ -445,5 +445,6 @@ namespace SisoEntityMapper.App.Resources
         public static string PreferenceNotSavedTitle => ResourceManager.GetString("PreferenceNotSavedTitle", Culture)!;
         public static string PreferenceNotSavedMessage => ResourceManager.GetString("PreferenceNotSavedMessage", Culture)!;
         public static string TemplateSavedMessage => ResourceManager.GetString("TemplateSavedMessage", Culture)!;
+        public static string CopyFailedMessage => ResourceManager.GetString("CopyFailedMessage", Culture)!;
     }
 }

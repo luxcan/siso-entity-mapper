@@ -22,8 +22,8 @@ public class WorkbookValidatorTests
 
         Assert.Equal(
             [
-                "System B | Row 8 · SISO Entity Type | Not In SISO Entity List | Truck_Cargo_B | Error",
-                "System C | Row 9 · SISO Entity Type | Not In SISO Entity List | GND_TRUCK_01 | Error",
+                "System B | Row 7 · SISO Entity Type | Not In SISO Entity List | Truck_Cargo_B | Error",
+                "System C | Row 8 · SISO Entity Type | Not In SISO Entity List | GND_TRUCK_01 | Error",
             ],
             problems.Select(p => $"{p.SheetName} | {p.Cell} | {p.Text} | {p.Subject} | {p.Severity}"));
     }
@@ -39,13 +39,13 @@ public class WorkbookValidatorTests
         IReadOnlyList<Problem> problems = WorkbookValidator.Validate(sample.Workbook);
 
         Problem unknown = problems[0];
-        Assert.Equal(("System A", "Row 2 · SISO Entity Type", "Not In SISO Entity List", ProblemSeverity.Error), (unknown.SheetName, unknown.Cell, unknown.Text, unknown.Severity));
+        Assert.Equal(("System A", "Row 1 · SISO Entity Type", "Not In SISO Entity List", ProblemSeverity.Error), (unknown.SheetName, unknown.Cell, unknown.Text, unknown.Severity));
         Problem custom = Assert.Single(problems, p => p.Sheet == SheetKind.SisoEntityList);
         Assert.Equal("Outside Custom Range", custom.Text);
         Assert.Null(custom.SystemId);
         Assert.Equal(ProblemSeverity.Warning, custom.Severity);
         int row = sample.Workbook.SisoList.Entries.ToList().FindIndex(e => e.Name == "Low Extra");
-        Assert.Equal((row, $"Row {row + 2} · SISO Entity Type"), (custom.RowIndex, custom.Cell));
+        Assert.Equal((row, $"Row {row + 1} · SISO Entity Type"), (custom.RowIndex, custom.Cell));
     }
 
     [Fact]
@@ -57,7 +57,7 @@ public class WorkbookValidatorTests
         List<Problem> notNumbers = WorkbookValidator.Validate(sample.Workbook).Where(p => p.Text == WorkbookValidator.NotANumberText).ToList();
 
         Assert.Equal(
-            ["System B | Row 2 · ABC | Fighter_Gen4_A | Warning", "System B | Row 3 · ABC | Fighter_Gen4_A_Late | Warning"],
+            ["System B | Row 1 · ABC | Fighter_Gen4_A | Warning", "System B | Row 2 · ABC | Fighter_Gen4_A_Late | Warning"],
             notNumbers.Select(p => $"{p.SheetName} | {p.Cell} | {p.Subject} | {p.Severity}"));
         Assert.Equal(4, notNumbers[0].Column);
     }

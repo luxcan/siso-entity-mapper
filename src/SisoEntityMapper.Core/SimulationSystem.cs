@@ -15,7 +15,7 @@ public sealed class SimulationSystem
 
     public string Name { get; internal set; }
 
-    /// <summary>Entities in sheet order (row 2 is index 0).</summary>
+    /// <summary>Entities in sheet order (row 1 is index 0).</summary>
     public IReadOnlyList<NativeEntity> Entities => _entities;
 
     public NativeEntity? FindEntity(long entityId) => _entities.Find(e => e.Id == entityId);

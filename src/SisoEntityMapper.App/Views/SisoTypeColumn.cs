@@ -24,6 +24,7 @@ public sealed class SisoTypeColumn : DataGridTextColumn
     {
         var text = new TextBlock { Style = (Style)Application.Current.FindResource("CodeText") };
         text.SetBinding(TextBlock.TextProperty, new Binding(nameof(EntityRowViewModel.SisoText)) { Mode = BindingMode.OneWay });
+        SearchHighlight.Attach(text, SearchMatch.Code);
         return text;
     }
 

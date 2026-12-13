@@ -80,9 +80,9 @@ public partial class SystemSheetView : UserControl
         Grid.Columns.Clear();
         // Entity Name, Entity Type and the custom columns check typed text on the cell (sheet columns 0, 1, 2…).
         Grid.Columns.Add(SheetGridGlue.TextColumn(
-            this, new PropertyPath(nameof(EntityRowViewModel.Name)), Header(Strings.EntityName, false), 190, checkColumn: 0));
+            this, new PropertyPath(nameof(EntityRowViewModel.Name)), Header(Strings.EntityName, false), 190, checkColumn: 0, search: SearchMatch.Text));
         Grid.Columns.Add(SheetGridGlue.TextColumn(
-            this, new PropertyPath(nameof(EntityRowViewModel.EntityType)), Header(Strings.EntityType, false), 210, "CodeText", "NativeCompletionEditor", checkColumn: 1));
+            this, new PropertyPath(nameof(EntityRowViewModel.EntityType)), Header(Strings.EntityType, false), 210, "CodeText", "NativeCompletionEditor", checkColumn: 1, search: SearchMatch.Text));
 
         for (int i = 0; i < sheet.Columns.Count; i++)
         {
@@ -105,7 +105,9 @@ public partial class SystemSheetView : UserControl
             Width = new DataGridLength(190),
         });
         DataGridTextColumn sisoName = SheetGridGlue.TextColumn(
-            this, new PropertyPath(nameof(EntityRowViewModel.SisoName)), Header(Strings.SisoName, true), 260);
+            this, new PropertyPath(nameof(EntityRowViewModel.SisoName)), Header(Strings.SisoName, true), 260, search: SearchMatch.SisoName);
+        ((SearchTextColumn)sisoName).SearchedBinding = new Binding(nameof(EntityRowViewModel.SisoFullName)); // the search looks in the whole name
+        ((SearchTextColumn)sisoName).ShowsEnd = true;
         sisoName.CellStyle = (Style)FindResource("SisoNameCell");
         Grid.Columns.Add(sisoName);
         DataGridTextColumn status = SheetGridGlue.TextColumn(

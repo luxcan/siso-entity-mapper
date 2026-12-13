@@ -8,7 +8,7 @@ a SISO Entity List sheet (all of SISO-REF-010 plus your custom entries) and a re
 type in use, which entities of every system map to it). Each entity maps to one SISO type or none; several may share one.
 Systems import and export as CSV or Excel, and Export Mapping writes the file a simulation loads. Validate lists every
 problem and jumps to its cell.
-The app icon is the "Hub" design: the shared SISO type in the middle, each system's entities around it.
+The app icon is the "Bridge" design: your entity (white) mapped to a SISO entity type (amber).
 
 ## Build And Test
 

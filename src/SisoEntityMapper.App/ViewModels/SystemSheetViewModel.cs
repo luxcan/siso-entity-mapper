@@ -337,6 +337,7 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
             Rows.Remove(row);
         }
 
+        ForgetHiddenCurrentCell(RowsView); // the current cell's row may be one of them
         RefreshChecks();
     }
 
@@ -359,10 +360,9 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
     private void SetFilter(TagFilter filter)
     {
         RequestEndEdit();
-        _stickyRow = null;
         Filter = filter;
         OnPropertyChanged(nameof(Filter)); // re-checks the chip even when it was already the filter
-        ApplyFilter();
+        ApplyNewFilter();
     }
 
     /// <summary>The selection left the row it was on (to another row or the add row): the filter applies to that row again.</summary>
@@ -450,7 +450,7 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
         RequestEndEdit();
         StatusFilter = status;
         OnPropertyChanged(nameof(StatusFilter)); // re-checks the chip even when it was already the filter
-        ApplyFilter();
+        ApplyNewFilter();
     }
 
     public override void RefreshStatuses()
@@ -459,9 +459,19 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
         ApplyFilter();
     }
 
-    protected override void ReapplyFilters() => ApplyFilter();
+    protected override void ReapplyFilters() => ApplyNewFilter();
 
-    protected override void OnSearchChanged() => ApplyFilter();
+    protected override void OnSearchChanged() => ApplyNewFilter();
+
+    /// <summary>
+    /// After the user changed a filter or the search: it applies to every row, the selected one too. (Only a row being
+    /// edited stays visible while the filters no longer match it, until the selection leaves it.)
+    /// </summary>
+    private void ApplyNewFilter()
+    {
+        _stickyRow = null;
+        ApplyFilter();
+    }
 
     protected override IEnumerable<FilterChipViewModel> SheetFilterChips()
     {
@@ -486,6 +496,7 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
             RowsView.Refresh();
         }
 
+        ForgetHiddenCurrentCell(RowsView); // hidden by the filter, or gone (deleted, or replaced by an import)
         UpdateStatus();
         UpdateActiveFilters(Rows.Count(r => !r.IsPending && IsShown(r)), Rows.Count(r => !r.IsPending));
     }

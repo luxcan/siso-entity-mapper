@@ -214,6 +214,7 @@ public sealed partial class SisoMappingSheetViewModel : SheetViewModel
     private void ApplyFilter()
     {
         RowsView.Refresh();
+        ForgetHiddenCurrentCell(RowsView);
         int shown = Rows.Count(IsShown);
         SearchCountText = SearchCount(shown, Rows.Count);
         UpdateStatus();
@@ -256,6 +257,7 @@ public sealed partial class SisoMappingSheetViewModel : SheetViewModel
 
         Rows = new ObservableCollection<MappingRowViewModel>(rows);
         RowsView = new ListCollectionView(Rows) { Filter = IsShown };
+        ForgetHiddenCurrentCell(RowsView); // the rows are new: the old current row is not among them
         HasNoMappedTypes = rows.Count == 0;
         CodeFilter.Refresh();
 

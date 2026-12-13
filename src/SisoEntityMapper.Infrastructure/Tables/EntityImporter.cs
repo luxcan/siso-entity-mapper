@@ -19,7 +19,7 @@ public static class EntityImporter
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(workbook);
         SimulationSystem system = workbook.FindSystem(systemId) ?? throw new ArgumentException("The System No Longer Exists.", nameof(systemId));
-        string where = format == TableFileFormat.Xlsx ? "Row" : "Line";
+        string where = format == TableFileFormat.Xlsx ? "Excel Row" : "Line"; // the file's own numbering, header included: not a sheet row
 
         List<TableRecord> records;
         try
@@ -33,7 +33,7 @@ public static class EntityImporter
 
         if (records.Count == 0)
         {
-            return Failed("The File Is Empty; The First Line Must Be The Column Headers.");
+            return Failed($"The File Is Empty; The First {(format == TableFileFormat.Xlsx ? "Row" : "Line")} Must Be The Column Headers.");
         }
 
         var errors = new List<string>();

@@ -6,7 +6,7 @@ namespace SisoEntityMapper.Core.Checks;
 /// <param name="Sheet">Which kind of sheet it is on.</param>
 /// <param name="SystemId">The system, for system sheets; null on the SISO Entity List.</param>
 /// <param name="SheetName">The tab name.</param>
-/// <param name="RowIndex">0-based data row in the unfiltered sheet (sheet row = index + 2).</param>
+/// <param name="RowIndex">0-based data row in the unfiltered sheet (its row number is index + 1).</param>
 /// <param name="Column">0-based column of the cell.</param>
 /// <param name="Cell">The cell, named by row and column, e.g. "Row 7 · SISO Entity Type".</param>
 /// <param name="Text">The Check text, e.g. "No SISO Type".</param>
