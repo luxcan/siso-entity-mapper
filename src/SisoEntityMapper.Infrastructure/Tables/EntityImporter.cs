@@ -88,11 +88,6 @@ public static class EntityImporter
         for (int i = 0; i < headers.Count; i++)
         {
             string header = Normalize(headers[i]);
-            if (EntityColumns.Ignored.Any(c => Same(c, header)))
-            {
-                continue;
-            }
-
             List<CustomColumnDefinition> customMatches = customColumns.Where(c => Same(c.Name, header) || Same(c.HeaderText, header)).ToList();
             if (customMatches.Count > 1)
             {
@@ -100,7 +95,13 @@ public static class EntityImporter
                 continue;
             }
 
+            // A custom column wins over a skipped header of the same name ("Check", "SISO Status"…), so its values are kept.
             Column? column = MatchFixed(header) ?? (customMatches.Count == 1 ? new Column(null, customMatches[0]) : null);
+            if (column is null && EntityColumns.Ignored.Any(c => Same(c, header)))
+            {
+                continue;
+            }
+
             if (column is null)
             {
                 unknown.Add(header.Length == 0 ? "(Blank)" : header);
@@ -109,6 +110,11 @@ public static class EntityImporter
 
             if (!seen.TryAdd(column, header))
             {
+                if (EntityColumns.Ignored.Any(c => Same(c, header)))
+                {
+                    continue; // the export's own calculated column, after a custom column of the same name
+                }
+
                 errors.Add($"Headers \"{seen[column]}\" And \"{header}\" Are The Same Column.");
                 continue;
             }

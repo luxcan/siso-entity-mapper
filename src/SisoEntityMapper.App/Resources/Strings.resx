@@ -340,20 +340,17 @@
   <data name="ColumnNameLabel" xml:space="preserve">
     <value>Column Name</value>
   </data>
-  <data name="CsvImportFailedTitle" xml:space="preserve">
+  <data name="EntityImportFailedTitle" xml:space="preserve">
     <value>Nothing Was Imported</value>
   </data>
-  <data name="CsvImportFailedMessage" xml:space="preserve">
+  <data name="EntityImportFailedMessage" xml:space="preserve">
     <value>{0} has problems. Fix them and import again; nothing was changed.</value>
   </data>
-  <data name="CsvImportedMessage" xml:space="preserve">
+  <data name="EntityImportedMessage" xml:space="preserve">
     <value>Imported {0:N0} entities.</value>
   </data>
-  <data name="CsvTemplateFileName" xml:space="preserve">
+  <data name="TemplateFileName" xml:space="preserve">
     <value>Entity Import Template</value>
-  </data>
-  <data name="CsvTemplateSavedMessage" xml:space="preserve">
-    <value>The template has the column headers only. In Excel, format the Entity Type and SISO Entity Type columns as text before typing codes, so leading zeros are kept.</value>
   </data>
   <data name="DeleteCustomEntry" xml:space="preserve">
     <value>Delete Custom Entity</value>
@@ -843,7 +840,7 @@ Added: {1:N0} · Removed: {2:N0} · Unchanged: {3:N0}</value>
     <value>In how many systems some entity maps to this type.</value>
   </data>
   <data name="MappingSystemTip" xml:space="preserve">
-    <value>The entities of this system that map to the type. Click one to go to its row.</value>
+    <value>The entities of this system that map to the type. Click one, or select the cell and press Enter, to go to its row.</value>
   </data>
   <data name="GoToEntityRow" xml:space="preserve">
     <value>Go to this entity's row</value>
@@ -1012,5 +1009,14 @@ Added: {1:N0} · Removed: {2:N0} · Unchanged: {3:N0}</value>
   </data>
   <data name="MenuThemeDark" xml:space="preserve">
     <value>Dark Theme</value>
+  </data>
+  <data name="PreferenceNotSavedTitle" xml:space="preserve">
+    <value>Setting Not Remembered</value>
+  </data>
+  <data name="PreferenceNotSavedMessage" xml:space="preserve">
+    <value>The change applies now, but it won't be remembered next time: {0}</value>
+  </data>
+  <data name="TemplateSavedMessage" xml:space="preserve">
+    <value>The template has the column headers only. Excel templates keep Entity Type and SISO Entity Type as text; if you fill in a CSV template in Excel, format those two columns as text first, so codes stay as typed.</value>
   </data>
 </root>

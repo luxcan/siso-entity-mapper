@@ -26,10 +26,20 @@ public sealed class CustomColumnDefinition
 
     /// <summary>
     /// Whether <paramref name="value"/> may be stored in a column of <paramref name="type"/>:
-    /// Text takes anything; Number takes blank or an invariant-culture number ("12.5", "-10", "1e3").
+    /// Text takes anything; Number takes blank or a finite invariant-culture number ("12.5", "-10", "1e3").
     /// </summary>
     public static bool IsValidValue(CustomColumnType type, string? value) =>
-        type == CustomColumnType.Text
-        || string.IsNullOrWhiteSpace(value)
-        || double.TryParse(value.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out _);
+        type == CustomColumnType.Text || string.IsNullOrWhiteSpace(value) || TryParseNumber(value, out _);
+
+    /// <summary>
+    /// Reads a finite invariant-culture number. "NaN", "Infinity" and values too large for a double (e.g. "1e400")
+    /// are refused: they are not numbers anyone measures, and spreadsheet files cannot store them.
+    /// </summary>
+    public static bool TryParseNumber(string? value, out double number)
+    {
+        number = 0;
+        return value is not null
+            && double.TryParse(value.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out number)
+            && double.IsFinite(number);
+    }
 }

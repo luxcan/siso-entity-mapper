@@ -105,6 +105,22 @@ public sealed partial class SisoMappingSheetViewModel : SheetViewModel
         };
     }
 
+    /// <summary>
+    /// Enter on a system's cell: opens the first entity it lists on its system sheet (the keyboard way to the links).
+    /// False when the selected cell is not a system cell or lists none.
+    /// </summary>
+    public bool OpenEntityInCurrentCell()
+    {
+        int system = CurrentColumn - FirstSystemColumn;
+        if (CurrentItem is not MappingRowViewModel row || system < 0 || system >= row.Entities.Count || row.Entities[system].Count == 0)
+        {
+            return false;
+        }
+
+        row.Entities[system][0].RevealCommand.Execute(null);
+        return true;
+    }
+
     public override SisoEntityType? CurrentSisoType => (CurrentItem as MappingRowViewModel)?.Code;
 
     public override SisoEntry? CurrentSisoEntry => (CurrentItem as MappingRowViewModel)?.Entry;
@@ -225,7 +241,7 @@ public sealed partial class SisoMappingSheetViewModel : SheetViewModel
             _ => true,
         }
         && CodeFilter.Matches(row.Code)
-        && row.MatchesSearch(SearchQuery);
+        && row.MatchesSearch(SearchQuery, SearchTerm);
 
     // ---- Rows ----
 

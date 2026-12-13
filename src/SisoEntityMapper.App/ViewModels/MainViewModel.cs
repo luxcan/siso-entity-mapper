@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -27,6 +28,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
 
     private readonly IDialogService _dialogs;
     private readonly AppSettingsStore _settings;
+    private bool _restoringPreferences;
     private readonly string _bundledSisoPath;
     private readonly string _defaultFolder;
     private CancellationTokenSource? _problemsRefresh;
@@ -46,8 +48,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
         _defaultFolder = defaultFolder;
         Details = new SisoTypeDetailsViewModel(this);
         AppSettings saved = settings.Load();
+        _restoringPreferences = true; // what was saved is applied, not saved again
         IsDetailsOpen = saved.IsDetailsOpen;
         IsDarkTheme = saved.IsDarkTheme;
+        _restoringPreferences = false;
     }
 
     /// <summary>The details pane: the SISO entity type of the selected row.</summary>
@@ -430,29 +434,33 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
     [RelayCommand]
     private void UseDarkTheme() => IsDarkTheme = true;
 
-    partial void OnIsDarkThemeChanged(bool value)
+    partial void OnIsDarkThemeChanged(bool value) => RememberPreference(() => _settings.RecordDarkTheme(value));
+
+    /// <summary>
+    /// Saves a preference (theme, details pane). The change itself has already happened, so a failed save only means
+    /// it won't be remembered: the user is told so, and nothing else is undone.
+    /// </summary>
+    private void RememberPreference(Action save)
     {
+        if (_restoringPreferences)
+        {
+            return;
+        }
+
         try
         {
-            _settings.RecordDarkTheme(value);
+            save();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // Only a preference: the theme still changes now; it just won't be remembered next time.
+            _dialogs.ShowMessage(Strings.PreferenceNotSavedTitle, string.Format(CultureInfo.CurrentCulture, Strings.PreferenceNotSavedMessage, ex.Message));
         }
     }
 
     partial void OnIsDetailsOpenChanged(bool value)
     {
         ShowDetails();
-        try
-        {
-            _settings.RecordDetailsOpen(value);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            // Only a preference: the pane still opens and closes; it just won't be remembered next time.
-        }
+        RememberPreference(() => _settings.RecordDetailsOpen(value));
     }
 
     partial void OnSessionChanged(WorkbookSession? value)
@@ -536,8 +544,23 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
         ((SisoListSheetViewModel)ActiveSheet!).SelectEntry(entry);
     }
 
-    /// <summary>Goes to the entity's row on its system's sheet (staying on it when it is already open).</summary>
-    public IReadOnlyList<string>? RememberedExportColumns => _settings.Load().ExportColumns;
+    /// <summary>The Export dialog's remembered columns; none when the settings file cannot be read just now.</summary>
+    public IReadOnlyList<string>? RememberedExportColumns
+    {
+        get
+        {
+            try
+            {
+                return _settings.Load().ExportColumns;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // The dialog still opens, with the default columns; saying why would only interrupt the export.
+                Trace.TraceWarning("Could not read the remembered export columns: {0}", ex.Message);
+                return null;
+            }
+        }
+    }
 
     public void RememberExportColumns(IReadOnlyList<string>? headers)
     {
@@ -551,6 +574,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
         }
     }
 
+    /// <summary>Goes to the entity's row on its system's sheet (staying on it when it is already open).</summary>
     public void RevealEntity(long systemId, long entityId)
     {
         ActiveSheet?.RequestEndEdit();

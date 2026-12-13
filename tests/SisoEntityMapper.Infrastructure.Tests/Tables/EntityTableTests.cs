@@ -210,6 +210,68 @@ public class EntityTableTests
     }
 
     [Fact]
+    public void Excel_WithAMissingSheetPart_IsAnError_NotACrash()
+    {
+        using var stream = new MemoryStream();
+        XlsxFixture.WriteWithMissingSheetPart(stream);
+        stream.Position = 0;
+
+        EntityImportResult result = EntityImporter.Read(stream, TableFileFormat.Xlsx, _sample.Workbook, _target.Id);
+
+        Assert.Contains("Excel", Assert.Single(result.Errors), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Excel_CellsListedOutOfOrder_GoUnderTheirOwnHeaders()
+    {
+        using var stream = new MemoryStream();
+        XlsxFixture.WriteCellsOutOfOrder(stream);
+        stream.Position = 0;
+
+        EntityImportResult result = EntityImporter.Read(stream, TableFileFormat.Xlsx, _sample.Workbook, _target.Id);
+
+        EntityImportRow row = Assert.Single(result.Rows);
+        Assert.Equal(("Reordered_E", string.Empty, "1:2:222:1:3:0:0"), (row.Name, row.EntityType, row.SisoText));
+    }
+
+    [Fact]
+    public void Excel_KeepsCodeColumnsAsText_AndWritesNumbersExactly()
+    {
+        _sample.Workbook.SetCustomValue(_sample.System("System B").Id, _sample.Entity("System B", "Fighter_Gen4_A").Id, _sample.Rcs.Id, "1e3");
+        ExportTable table = Everything(_sample.System("System B").Id);
+
+        using MemoryStream file = Write(table, TableFileFormat.Xlsx);
+        using var document = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(file, isEditable: false);
+        var sheet = document.WorkbookPart!.WorksheetParts.Single().Worksheet!;
+        var columns = sheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Column>().ToList();
+
+        Assert.Equal([1u, 5u], columns.Where(c => c.Style?.Value == 2).Select(c => c.Min!.Value - 1));
+        Assert.Equal("1000", sheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>().Single(c => c.CellReference == "C2").CellValue!.Text);
+        Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(document));
+    }
+
+    [Fact]
+    public void Template_ForExcel_KeepsItsCodeColumnsAsText()
+    {
+        Assert.Equal([1, 5], EntityExporter.Template(_sample.Workbook).TextColumns!.Order());
+    }
+
+    [Fact]
+    public void ACustomColumnNamedLikeACalculatedOne_IsImported_AndTheCalculatedOneSkipped()
+    {
+        CustomColumnDefinition check = _sample.Workbook.AddCustomColumn("Check", null, CustomColumnType.Text);
+        SimulationSystem systemB = _sample.System("System B");
+        _sample.Workbook.SetCustomValue(systemB.Id, systemB.Entities[0].Id, check.Id, "Reviewed");
+
+        ExportTable table = Everything(systemB.Id);
+        Assert.Equal(2, table.Headers.Count(h => h == "Check"));
+        EntityImportResult result = EntityImporter.Read(Write(table, TableFileFormat.Csv), TableFileFormat.Csv, _sample.Workbook, _target.Id);
+
+        Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Errors));
+        Assert.Equal("Reviewed", result.Rows[0].CustomValues[check.Id]);
+    }
+
+    [Fact]
     public void Template_IsTheImportHeaderOnly_AndImportsAsNothing()
     {
         ExportTable template = EntityExporter.Template(_sample.Workbook);

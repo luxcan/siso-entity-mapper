@@ -376,7 +376,7 @@ public sealed class SystemSheetViewModelTests : IDisposable
         _sheet.ExportTemplateCommand.Execute(null);
 
         Assert.Equal("Entity Name,Entity Type,RCS (dBsm),IR (W/sr),ABC,SISO Entity Type\r\n", File.ReadAllText(file).TrimStart('\uFEFF'));
-        Assert.Contains("format the Entity Type and SISO Entity Type columns as text", Assert.Single(_host.FakeDialogs.Messages).Message, StringComparison.Ordinal);
+        Assert.Contains("format those two columns as text first", Assert.Single(_host.FakeDialogs.Messages).Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -426,6 +426,9 @@ public sealed class SystemSheetViewModelTests : IDisposable
         _sheet.SearchText = "20:150";
         Assert.Equal(["UAV_Recon_B"], ShownNames());
         Assert.True(_sheet.IsFiltered);
+
+        _sheet.SearchText = "20:110:007"; // leading zeros as typed in the entity type
+        Assert.Equal(["Fighter_Gen4_A", "Fighter_Gen4_A_Late"], ShownNames());
     }
 
     [Fact]

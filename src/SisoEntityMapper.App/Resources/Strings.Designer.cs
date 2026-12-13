@@ -120,11 +120,10 @@ namespace SisoEntityMapper.App.Resources
         public static string ChangeToNumberTitle => ResourceManager.GetString("ChangeToNumberTitle", Culture)!;
         public static string ChangeToNumberMessage => ResourceManager.GetString("ChangeToNumberMessage", Culture)!;
         public static string ColumnNameLabel => ResourceManager.GetString("ColumnNameLabel", Culture)!;
-        public static string CsvImportFailedTitle => ResourceManager.GetString("CsvImportFailedTitle", Culture)!;
-        public static string CsvImportFailedMessage => ResourceManager.GetString("CsvImportFailedMessage", Culture)!;
-        public static string CsvImportedMessage => ResourceManager.GetString("CsvImportedMessage", Culture)!;
-        public static string CsvTemplateFileName => ResourceManager.GetString("CsvTemplateFileName", Culture)!;
-        public static string CsvTemplateSavedMessage => ResourceManager.GetString("CsvTemplateSavedMessage", Culture)!;
+        public static string EntityImportFailedTitle => ResourceManager.GetString("EntityImportFailedTitle", Culture)!;
+        public static string EntityImportFailedMessage => ResourceManager.GetString("EntityImportFailedMessage", Culture)!;
+        public static string EntityImportedMessage => ResourceManager.GetString("EntityImportedMessage", Culture)!;
+        public static string TemplateFileName => ResourceManager.GetString("TemplateFileName", Culture)!;
         public static string DeleteCustomEntry => ResourceManager.GetString("DeleteCustomEntry", Culture)!;
         public static string DeleteCustomEntryTitle => ResourceManager.GetString("DeleteCustomEntryTitle", Culture)!;
         public static string DeleteCustomEntriesTitle => ResourceManager.GetString("DeleteCustomEntriesTitle", Culture)!;
@@ -443,5 +442,8 @@ namespace SisoEntityMapper.App.Resources
         public static string ExportWarningMark => ResourceManager.GetString("ExportWarningMark", Culture)!;
         public static string MenuThemeLight => ResourceManager.GetString("MenuThemeLight", Culture)!;
         public static string MenuThemeDark => ResourceManager.GetString("MenuThemeDark", Culture)!;
+        public static string PreferenceNotSavedTitle => ResourceManager.GetString("PreferenceNotSavedTitle", Culture)!;
+        public static string PreferenceNotSavedMessage => ResourceManager.GetString("PreferenceNotSavedMessage", Culture)!;
+        public static string TemplateSavedMessage => ResourceManager.GetString("TemplateSavedMessage", Culture)!;
     }
 }

@@ -118,6 +118,34 @@ public sealed class SisoMappingSheetViewModelTests
     }
 
     [Fact]
+    public void Search_FindsEntityNamesAsTyped_DotsIncluded()
+    {
+        _sample.Workbook.RenameEntity(_sample.System("System A").Id, _sample.Entity("System A", "Tank_MBT_01").Id, "MBT.01");
+        var sheet = new SisoMappingSheetViewModel(_host);
+
+        sheet.SearchText = "mbt.01";
+
+        Assert.Equal(["1:1:222:1:1:0:0"], sheet.RowsView.Cast<MappingRowViewModel>().Select(r => r.CodeText));
+    }
+
+    [Fact]
+    public void Enter_OnASystemCell_OpensItsFirstEntity_ElsewhereDoesNothing()
+    {
+        MappingRowViewModel fighter = Row("1:2:222:1:3:0:0");
+
+        _sheet.OnCurrentCellChanged(fighter, SisoMappingSheetViewModel.CodeColumn);
+        Assert.False(_sheet.OpenEntityInCurrentCell());
+
+        _sheet.OnCurrentCellChanged(Row("1:2:222:21:1:0:0"), SisoMappingSheetViewModel.FirstSystemColumn + SystemA);
+        Assert.False(_sheet.OpenEntityInCurrentCell()); // System A has none
+        Assert.Null(_host.RevealedEntity);
+
+        _sheet.OnCurrentCellChanged(fighter, SisoMappingSheetViewModel.FirstSystemColumn + SystemB);
+        Assert.True(_sheet.OpenEntityInCurrentCell());
+        Assert.Equal(_sample.Entity("System B", "Fighter_Gen4_A").Id, _host.RevealedEntity!.Value.EntityId);
+    }
+
+    [Fact]
     public void TheSheetIsReadOnly_PastingChangesNothing()
     {
         MappingRowViewModel fighter = Row("1:2:222:1:3:0:0");

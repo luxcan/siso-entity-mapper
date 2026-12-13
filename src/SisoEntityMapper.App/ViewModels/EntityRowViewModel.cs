@@ -107,13 +107,14 @@ public sealed partial class EntityRowViewModel : ObservableObject, ICellTextChec
     internal void Attach(NativeEntity entity) => Entity = entity;
 
     /// <summary>
-    /// Whether the row matches a <see cref="Core.Search.SisoSuggestionService.Normalize"/>d search: its name or own entity
-    /// type contains it, or its SISO entity type starts with it or its SISO name contains it.
+    /// Whether the row matches a search: its name or own entity type contains the text as typed
+    /// (<paramref name="term"/>, so "01:002" finds "01:002:045:…"), or its SISO entity type starts with, or its SISO
+    /// name contains, the <see cref="Core.Search.SisoSuggestionService.Normalize"/>d query.
     /// </summary>
-    internal bool MatchesSearch(string normalizedQuery) =>
+    internal bool MatchesSearch(string normalizedQuery, string term) =>
         normalizedQuery.Length == 0
-        || Name.Contains(normalizedQuery, StringComparison.OrdinalIgnoreCase)
-        || EntityType.Contains(normalizedQuery, StringComparison.OrdinalIgnoreCase)
+        || Name.Contains(term, StringComparison.OrdinalIgnoreCase)
+        || EntityType.Contains(term, StringComparison.OrdinalIgnoreCase)
         || Core.Search.SisoSuggestionService.Matches(normalizedQuery, Entity?.SisoType?.ToString() ?? string.Empty, SisoFullName.ToLowerInvariant());
 
     /// <summary>Updates the calculated cells and raises change notifications for every cell.</summary>

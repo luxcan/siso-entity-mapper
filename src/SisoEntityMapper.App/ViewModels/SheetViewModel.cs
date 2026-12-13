@@ -176,6 +176,12 @@ public abstract partial class SheetViewModel : ObservableObject
     /// <summary>The search, normalized for matching (<see cref="SisoSuggestionService.Normalize"/>); empty when not searching.</summary>
     protected string SearchQuery { get; private set; } = string.Empty;
 
+    /// <summary>
+    /// The search as typed, trimmed: for names and entity types, which normalizing would change ("F.15" → "f:15",
+    /// "01:002" → "1:2"). Empty when not searching.
+    /// </summary>
+    protected string SearchTerm { get; private set; } = string.Empty;
+
     protected Workbook Workbook => Host.Workbook;
 
     /// <summary>Called by the view when the current cell changes; a null item or a negative column means none.</summary>
@@ -243,6 +249,7 @@ public abstract partial class SheetViewModel : ObservableObject
     partial void OnSearchTextChanged(string value)
     {
         SearchQuery = SisoSuggestionService.Normalize(value);
+        SearchTerm = value.Trim();
         OnSearchChanged();
     }
 
