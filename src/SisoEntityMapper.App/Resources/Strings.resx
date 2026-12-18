@@ -349,6 +349,12 @@
   <data name="EntityImportedMessage" xml:space="preserve">
     <value>Imported {0:N0} entities.</value>
   </data>
+  <data name="EntityImportedMessageOne" xml:space="preserve">
+    <value>Imported 1 entity.</value>
+  </data>
+  <data name="EntityImportSkippedColumns" xml:space="preserve">
+    <value>These columns were not imported because the system has no column by that name: {0}.</value>
+  </data>
   <data name="TemplateFileName" xml:space="preserve">
     <value>Entity Import Template</value>
   </data>
@@ -698,6 +704,9 @@ Added: {1:N0} · Removed: {2:N0} · Unchanged: {3:N0}</value>
   <data name="DetailsNoType" xml:space="preserve">
     <value>This row has no valid SISO entity type.</value>
   </data>
+  <data name="DetailsNotMapped" xml:space="preserve">
+    <value>This row isn't mapped to a SISO entity type yet. Type one in its SISO Entity Type cell.</value>
+  </data>
   <data name="MenuDetails" xml:space="preserve">
     <value>_Details</value>
   </data>
@@ -936,10 +945,10 @@ Added: {1:N0} · Removed: {2:N0} · Unchanged: {3:N0}</value>
     <value>Preview · first lines of the file</value>
   </data>
   <data name="ExportCanImportBack" xml:space="preserve">
-    <value>This file can be imported back into a system: it has Entity Name, Entity Type and SISO Entity Type. SISO Name, SISO Status and Check are skipped on import.</value>
+    <value>This file can be imported back into a system: it has Entity Name and Entity Type. SISO Name, SISO Status and Check are skipped on import.</value>
   </data>
   <data name="ExportCannotImportBack" xml:space="preserve">
-    <value>This file can’t be imported back. Tick Entity Type and SISO Entity Type to keep that.</value>
+    <value>This file can’t be imported back. Tick Entity Type to keep that.</value>
   </data>
   <data name="ExportRemember" xml:space="preserve">
     <value>Remember these columns</value>
@@ -1021,5 +1030,74 @@ Added: {1:N0} · Removed: {2:N0} · Unchanged: {3:N0}</value>
   </data>
   <data name="CopyFailedMessage" xml:space="preserve">
     <value>The clipboard is in use by another program, so nothing was copied. Try again.</value>
+  </data>
+  <data name="AboutTitle" xml:space="preserve">
+    <value>About SISO Entity Mapper</value>
+  </data>
+  <data name="OpenFailedTitle" xml:space="preserve">
+    <value>Could Not Open</value>
+  </data>
+  <data name="OpenFailedMessage" xml:space="preserve">
+    <value>{0} could not be opened: {1}</value>
+  </data>
+  <data name="AboutUpdates" xml:space="preserve">
+    <value>Updates</value>
+  </data>
+  <data name="AboutUpdatesText" xml:space="preserve">
+    <value>Releases are published on GitHub. Open the page below to see whether a newer version is available and what changed in it.</value>
+  </data>
+  <data name="AboutOpenReleases" xml:space="preserve">
+    <value>Open Releases Page</value>
+  </data>
+  <data name="AboutCopyLink" xml:space="preserve">
+    <value>Copy Link</value>
+  </data>
+  <data name="AboutCopied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
+  <data name="AboutCopyFailed" xml:space="preserve">
+    <value>Copy Failed</value>
+  </data>
+  <data name="AboutDownloadNote" xml:space="preserve">
+    <value>Downloads are a single SisoEntityMapper.exe: nothing to install. The file is not code-signed, so Windows SmartScreen may warn you the first time you run a new build.</value>
+  </data>
+  <data name="AboutSisoPermission" xml:space="preserve">
+    <value>SISO-REF-010 is reprinted with permission from SISO Inc. Free, not for commercial use.</value>
+  </data>
+  <data name="AboutReportIssue" xml:space="preserve">
+    <value>Report an Issue</value>
+  </data>
+  <data name="AboutViewSource" xml:space="preserve">
+    <value>View Source</value>
+  </data>
+  <data name="AboutThirdPartyNotices" xml:space="preserve">
+    <value>Third-Party Notices</value>
+  </data>
+  <data name="AboutVersion" xml:space="preserve">
+    <value>Version {0}</value>
+  </data>
+  <data name="AboutVersionWithCommit" xml:space="preserve">
+    <value>Version {0} ({1})</value>
+  </data>
+  <data name="AboutBuilt" xml:space="preserve">
+    <value>{0} · Built {1}</value>
+  </data>
+  <data name="MenuHelp" xml:space="preserve">
+    <value>_Help</value>
+  </data>
+  <data name="MenuAbout" xml:space="preserve">
+    <value>_About</value>
+  </data>
+  <data name="BundledSisoInsideApp" xml:space="preserve">
+    <value>The Copy Inside SisoEntityMapper.exe</value>
+  </data>
+  <data name="BundledSisoMissing" xml:space="preserve">
+    <value>The SISO entity list is missing ({0}).</value>
+  </data>
+  <data name="NoticesTitle" xml:space="preserve">
+    <value>Third-Party Notices</value>
+  </data>
+  <data name="NoticesIntro" xml:space="preserve">
+    <value>The licences of the software included in SisoEntityMapper.exe, and SISO's notice for SISO-REF-010.</value>
   </data>
 </root>

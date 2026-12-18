@@ -123,6 +123,8 @@ namespace SisoEntityMapper.App.Resources
         public static string EntityImportFailedTitle => ResourceManager.GetString("EntityImportFailedTitle", Culture)!;
         public static string EntityImportFailedMessage => ResourceManager.GetString("EntityImportFailedMessage", Culture)!;
         public static string EntityImportedMessage => ResourceManager.GetString("EntityImportedMessage", Culture)!;
+        public static string EntityImportedMessageOne => ResourceManager.GetString("EntityImportedMessageOne", Culture)!;
+        public static string EntityImportSkippedColumns => ResourceManager.GetString("EntityImportSkippedColumns", Culture)!;
         public static string TemplateFileName => ResourceManager.GetString("TemplateFileName", Culture)!;
         public static string DeleteCustomEntry => ResourceManager.GetString("DeleteCustomEntry", Culture)!;
         public static string DeleteCustomEntryTitle => ResourceManager.GetString("DeleteCustomEntryTitle", Culture)!;
@@ -251,6 +253,7 @@ namespace SisoEntityMapper.App.Resources
 
         public static string DetailsGroupSiblingsFormat => ResourceManager.GetString("DetailsGroupSiblingsFormat", Culture)!;
 
+        public static string DetailsNotMapped => ResourceManager.GetString("DetailsNotMapped", Culture)!;
         public static string DetailsNoType => ResourceManager.GetString("DetailsNoType", Culture)!;
 
         public static string MenuDetails => ResourceManager.GetString("MenuDetails", Culture)!;
@@ -446,5 +449,28 @@ namespace SisoEntityMapper.App.Resources
         public static string PreferenceNotSavedMessage => ResourceManager.GetString("PreferenceNotSavedMessage", Culture)!;
         public static string TemplateSavedMessage => ResourceManager.GetString("TemplateSavedMessage", Culture)!;
         public static string CopyFailedMessage => ResourceManager.GetString("CopyFailedMessage", Culture)!;
+        public static string AboutTitle => ResourceManager.GetString("AboutTitle", Culture)!;
+        public static string OpenFailedTitle => ResourceManager.GetString("OpenFailedTitle", Culture)!;
+        public static string OpenFailedMessage => ResourceManager.GetString("OpenFailedMessage", Culture)!;
+        public static string AboutUpdates => ResourceManager.GetString("AboutUpdates", Culture)!;
+        public static string AboutUpdatesText => ResourceManager.GetString("AboutUpdatesText", Culture)!;
+        public static string AboutOpenReleases => ResourceManager.GetString("AboutOpenReleases", Culture)!;
+        public static string AboutCopyLink => ResourceManager.GetString("AboutCopyLink", Culture)!;
+        public static string AboutCopied => ResourceManager.GetString("AboutCopied", Culture)!;
+        public static string AboutCopyFailed => ResourceManager.GetString("AboutCopyFailed", Culture)!;
+        public static string AboutDownloadNote => ResourceManager.GetString("AboutDownloadNote", Culture)!;
+        public static string AboutSisoPermission => ResourceManager.GetString("AboutSisoPermission", Culture)!;
+        public static string AboutReportIssue => ResourceManager.GetString("AboutReportIssue", Culture)!;
+        public static string AboutViewSource => ResourceManager.GetString("AboutViewSource", Culture)!;
+        public static string AboutThirdPartyNotices => ResourceManager.GetString("AboutThirdPartyNotices", Culture)!;
+        public static string AboutVersion => ResourceManager.GetString("AboutVersion", Culture)!;
+        public static string AboutVersionWithCommit => ResourceManager.GetString("AboutVersionWithCommit", Culture)!;
+        public static string AboutBuilt => ResourceManager.GetString("AboutBuilt", Culture)!;
+        public static string MenuHelp => ResourceManager.GetString("MenuHelp", Culture)!;
+        public static string MenuAbout => ResourceManager.GetString("MenuAbout", Culture)!;
+        public static string BundledSisoInsideApp => ResourceManager.GetString("BundledSisoInsideApp", Culture)!;
+        public static string BundledSisoMissing => ResourceManager.GetString("BundledSisoMissing", Culture)!;
+        public static string NoticesTitle => ResourceManager.GetString("NoticesTitle", Culture)!;
+        public static string NoticesIntro => ResourceManager.GetString("NoticesIntro", Culture)!;
     }
 }

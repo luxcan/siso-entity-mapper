@@ -6,7 +6,7 @@
   <!-- A sheet's search (DataContext: the sheet): the box, a hint while it is empty, a clear button while it is not; Esc clears. -->
   <Grid>
     <TextBox x:Name="Input" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=250}" Padding="24,0,26,0"
-             AutomationProperties.Name="{Binding Placeholder, ElementName=Root}">
+             AutomationProperties.Name="{Binding Placeholder, ElementName=Root}" GotKeyboardFocus="OnInputGotKeyboardFocus">
       <TextBox.InputBindings>
         <KeyBinding Key="Escape" Command="{Binding ClearSearchCommand}" />
       </TextBox.InputBindings>

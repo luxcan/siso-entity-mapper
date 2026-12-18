@@ -24,6 +24,8 @@ public partial class MainWindow : Window
         InitializeComponent();
         _details = new SlidingPane(DetailsHost, DetailsPane, DetailsWidth);
         DataContextChanged += OnDataContextChanged;
+        // A cell still being edited is saved, not dropped; one that refused its value keeps the window open, showing why.
+        Closing += (_, e) => e.Cancel = _viewModel?.EndActiveEdit() == false;
     }
 
     // A toolbar button with a menu (e.g. CSV): a click opens its menu under it, with the sheet's commands.
@@ -38,6 +40,9 @@ public partial class MainWindow : Window
             menu.IsOpen = true;
         }
     }
+
+    // Help › About: the version and where new versions are published; it needs no workbook.
+    private void OnAbout(object sender, RoutedEventArgs e) => new AboutDialog { Owner = this }.ShowDialog();
 
     // Ctrl+F: the search box of the current sheet's toolbar, when it has one.
     private void OnFind(object sender, ExecutedRoutedEventArgs e) => FindSearchBox(this)?.FocusInput();

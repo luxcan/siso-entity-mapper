@@ -47,8 +47,8 @@ public readonly struct NativeEntityType : IEquatable<NativeEntityType>
 
         int parts = CodeText.Split(text, allowDot: false)!.Length;
         return parts == CodeText.FieldCount
-            ? "Every Part Of An Entity Type Must Be A Whole Number, E.G. 20:110:007:003:000:000:000."
-            : $"An Entity Type Needs 7 Numeric Parts Separated By ':', E.G. 20:110:007:003:000:000:000. This Has {parts}.";
+            ? "Each of an entity type's 7 parts must be a whole number, e.g. 20:110:007:003:000:000:000."
+            : $"An entity type needs 7 numbers separated by ':', e.g. 20:110:007:003:000:000:000, but this has {parts} {(parts == 1 ? "part" : "parts")}.";
     }
 
     /// <summary>

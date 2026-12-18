@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+using System.Globalization;
 using SisoEntityMapper.Core.Mapping;
 
 namespace SisoEntityMapper.Core.Search;
@@ -32,9 +32,7 @@ public sealed class SisoSuggestionService
         EnsureIndex();
 
         string normalized = Normalize(query);
-        Regex wordStart = new(@"\b" + Regex.Escape(normalized), RegexOptions.CultureInvariant);
         string typed = query?.Trim() ?? string.Empty;
-        Regex? typedWordStart = typed.Length == 0 ? null : new(@"\b" + Regex.Escape(typed), RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
         bool queryEndsField = normalized.EndsWith(':');
 
         var scored = new List<(IndexedEntry Item, int Score)>();
@@ -56,7 +54,9 @@ public sealed class SisoSuggestionService
             int score = (users.Count == 0 ? (item.Entry.IsDeprecated ? 24 : 8) : 0)
                 + (usedHere ? 1 : 0)
                 + (codeHit ? (wholeField ? 0 : 2) : 4)
-                + (codeHit || wordStart.IsMatch(item.Name) || typedWordStart?.IsMatch(item.Name) == true ? 0 : 1);
+                + (codeHit
+                    || ContainsAtWordStart(item.Name, normalized, StringComparison.Ordinal)
+                    || ContainsAtWordStart(item.Name, typed, StringComparison.OrdinalIgnoreCase) ? 0 : 1);
             scored.Add((item, score));
         }
 
@@ -93,6 +93,43 @@ public sealed class SisoSuggestionService
         return (normalizedQuery.Length > 0 && lowerCaseName.Contains(normalizedQuery, StringComparison.Ordinal))
             || (typed.Length > 0 && lowerCaseName.Contains(typed, StringComparison.OrdinalIgnoreCase));
     }
+
+    /// <summary>
+    /// Whether <paramref name="value"/> occurs in <paramref name="text"/> where a word starts, as the regex <c>\b</c> + value
+    /// finds it: "fight" in "air fighter" but not in "dogfight". A word is letters, digits, marks and '_'; a value that
+    /// starts with another character, like "(jsf", must follow a word character instead ("f-35 (jsf)"). Empty never matches.
+    /// </summary>
+    public static bool ContainsAtWordStart(string text, string value, StringComparison comparison)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(value);
+        if (value.Length == 0)
+        {
+            return false;
+        }
+
+        bool valueStartsWord = IsWordChar(value[0]);
+        for (int at = text.IndexOf(value, comparison); at >= 0; at = text.IndexOf(value, at + 1, comparison))
+        {
+            bool afterWordChar = at > 0 && IsWordChar(text[at - 1]);
+            if (afterWordChar != valueStartsWord)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>A character of a word, as the regex <c>\w</c> counts it.</summary>
+    // As the regex \b sees it: \w plus the zero-width joiner and non-joiner.
+    private static bool IsWordChar(char c) => c is '_' or '‌' or '‍' || CharUnicodeInfo.GetUnicodeCategory(c) switch
+    {
+        UnicodeCategory.UppercaseLetter or UnicodeCategory.LowercaseLetter or UnicodeCategory.TitlecaseLetter
+            or UnicodeCategory.ModifierLetter or UnicodeCategory.OtherLetter or UnicodeCategory.NonSpacingMark
+            or UnicodeCategory.DecimalDigitNumber or UnicodeCategory.ConnectorPunctuation => true,
+        _ => false,
+    };
 
     /// <summary>Lower case, '.' to ':', trimmed, leading zeros removed from every field ("01:002:" → "1:2:").</summary>
     public static string Normalize(string? query)

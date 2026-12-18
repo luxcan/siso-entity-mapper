@@ -1,4 +1,5 @@
 using Microsoft.Data.Sqlite;
+using SisoEntityMapper.App.Services;
 using SisoEntityMapper.App.ViewModels;
 using SisoEntityMapper.Core.Sheets;
 using SisoEntityMapper.Infrastructure.Settings;
@@ -20,7 +21,7 @@ public sealed class MainViewModelTests : IDisposable
         Directory.CreateDirectory(_folder);
         _settings = new AppSettingsStore(Path.Combine(_folder, "settings.json"));
         string bundled = Path.Combine(AppContext.BaseDirectory, "Fixtures", "siso-ref-010-excerpt.xml");
-        _shell = new MainViewModel(_dialogs, _settings, bundled, _folder);
+        _shell = new MainViewModel(_dialogs, _settings, BundledSisoList.FromFile(bundled), _folder);
     }
 
     private string DbPath => Path.Combine(_folder, "Exercise.db");
@@ -132,6 +133,48 @@ public sealed class MainViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task LeavingASheet_SwitchingTabOrClosingTheWorkbook_EndsItsCellEditFirst()
+    {
+        await NewPlainWorkbookAsync();
+        var asked = new List<SheetViewModel>();
+        _shell.ActiveSheet!.EndEditRequested += (sheet, _) => asked.Add((SheetViewModel)sheet!);
+        SheetViewModel list = _shell.ActiveSheet;
+
+        _shell.ReferenceTabs.Single(t => t.Kind == SheetKind.SisoMapping).SelectCommand.Execute(null);
+        Assert.Contains(list, asked);
+        Assert.Equal(SheetKind.SisoMapping, _shell.ActiveSheet!.Kind);
+
+        SheetViewModel mapping = _shell.ActiveSheet;
+        _shell.ActiveSheet.EndEditRequested += (sheet, _) => asked.Add((SheetViewModel)sheet!);
+        _shell.CloseWorkbookCommand.Execute(null);
+        Assert.Contains(mapping, asked);
+        Assert.False(_shell.HasWorkbook);
+    }
+
+    [Fact]
+    public async Task ACellThatRefusesItsValue_KeepsTheSheetAndTheWorkbookOpen()
+    {
+        await NewPlainWorkbookAsync();
+        var list = (SisoListSheetViewModel)_shell.ActiveSheet!;
+        list.RowsView.EditItem(list.Rows[0]); // the grid keeps the edit: the cell refused what was typed
+
+        _shell.ReferenceTabs.Single(t => t.Kind == SheetKind.SisoMapping).SelectCommand.Execute(null);
+        Assert.Same(list, _shell.ActiveSheet);
+
+        _shell.CloseWorkbookCommand.Execute(null);
+        Assert.True(_shell.HasWorkbook);
+        Assert.False(_shell.EndActiveEdit());
+
+        _dialogs.Texts.Enqueue("System C");
+        _shell.AddSystemCommand.Execute(null);
+        Assert.Empty(_shell.SystemTabs);
+        Assert.Same(list, _shell.ActiveSheet);
+
+        list.RowsView.CommitEdit(); // the user fixed the value, or pressed Esc
+        Assert.True(_shell.EndActiveEdit());
+    }
+
+    [Fact]
     public async Task NewWorkbook_WithoutPassword_OpensWithoutAPromptNextTime()
     {
         _dialogs.NewWorkbookPaths.Enqueue(DbPath);
@@ -161,7 +204,7 @@ public sealed class MainViewModelTests : IDisposable
     [Fact]
     public async Task NewWorkbook_MissingBundledList_StillCreatesTheWorkbookAndSaysWhy()
     {
-        using var shell = new MainViewModel(_dialogs, _settings, Path.Combine(_folder, "missing.xml"), _folder);
+        using var shell = new MainViewModel(_dialogs, _settings, BundledSisoList.FromFile(Path.Combine(_folder, "missing.xml")), _folder);
         _dialogs.NewWorkbookPaths.Enqueue(DbPath);
         _dialogs.NewPasswords.Enqueue((null, null));
 
@@ -265,7 +308,7 @@ public sealed class MainViewModelTests : IDisposable
         File.SetAttributes(_settings.FilePath, FileAttributes.ReadOnly);
         try
         {
-            using var next = new MainViewModel(_dialogs, _settings, Path.Combine(_folder, "missing.xml"), _folder);
+            using var next = new MainViewModel(_dialogs, _settings, BundledSisoList.FromFile(Path.Combine(_folder, "missing.xml")), _folder);
 
             Assert.True(next.IsDarkTheme);
             Assert.Empty(_dialogs.Messages);
@@ -286,7 +329,7 @@ public sealed class MainViewModelTests : IDisposable
 
         Assert.Equal((true, false), (_shell.IsDarkTheme, _shell.IsLightTheme));
         Assert.True(_settings.Load().IsDarkTheme);
-        using var next = new MainViewModel(_dialogs, _settings, Path.Combine(_folder, "missing.xml"), _folder);
+        using var next = new MainViewModel(_dialogs, _settings, BundledSisoList.FromFile(Path.Combine(_folder, "missing.xml")), _folder);
         Assert.True(next.IsDarkTheme);
 
         _shell.UseLightThemeCommand.Execute(null);
@@ -314,6 +357,12 @@ public sealed class MainViewModelTests : IDisposable
         Assert.True(problem.IsError);
 
         _shell.ReferenceTabs[0].SelectCommand.Execute(null);
+        var mapping = (SisoMappingSheetViewModel)_shell.ActiveSheet!;
+        mapping.RowsView.EditItem(mapping.RowsView.GetItemAt(0)); // a cell that refused its value keeps the sheet
+        problem.GoCommand.Execute(null);
+        Assert.Same(mapping, _shell.ActiveSheet);
+
+        mapping.RowsView.CommitEdit();
         problem.GoCommand.Execute(null);
 
         Assert.True(_shell.SystemTabs[0].IsActive);

@@ -62,18 +62,18 @@ internal static class XlsxTable
         catch (Exception ex) when (ex is OpenXmlPackageException or InvalidDataException or IOException or FileFormatException or XmlException
             or InvalidOperationException or ArgumentException or KeyNotFoundException)
         {
-            throw new FormatException("The File Is Not An Excel Workbook (.xlsx), Or It Is Damaged.", ex);
+            throw new FormatException("The file is not an Excel workbook (.xlsx), or it is damaged.", ex);
         }
     }
 
     private static List<TableRecord> ReadFirstSheet(SpreadsheetDocument document)
     {
-        WorkbookPart workbookPart = document.WorkbookPart ?? throw new FormatException("The Excel File Has No Workbook.");
-        Sheet sheet = workbookPart.Workbook?.Sheets?.Elements<Sheet>().FirstOrDefault() ?? throw new FormatException("The Excel File Has No Worksheet.");
-        string relationshipId = sheet.Id?.Value ?? throw new FormatException("The Excel File's First Sheet Has No Content.");
+        WorkbookPart workbookPart = document.WorkbookPart ?? throw new FormatException("The Excel file has no workbook in it.");
+        Sheet sheet = workbookPart.Workbook?.Sheets?.Elements<Sheet>().FirstOrDefault() ?? throw new FormatException("The Excel file has no worksheet.");
+        string relationshipId = sheet.Id?.Value ?? throw new FormatException("The Excel file's first sheet has no content.");
         if (workbookPart.GetPartById(relationshipId) is not WorksheetPart sheetPart)
         {
-            throw new FormatException("The First Sheet Of The Excel File Is Not A Worksheet (It May Be A Chart). Move The Data To The First Sheet.");
+            throw new FormatException("The first sheet of the Excel file is not a worksheet (it may be a chart). Move the data to the first sheet.");
         }
 
         SharedStringTable? shared = workbookPart.SharedStringTablePart?.SharedStringTable;
@@ -89,7 +89,7 @@ internal static class XlsxTable
                 int column = ColumnIndex(cell.CellReference?.Value) ?? fields.Count;
                 if (column >= MaxColumns)
                 {
-                    throw new FormatException($"Excel Row {rowNumber}: A Cell Is Past Excel's Last Column, So The File Is Damaged.");
+                    throw new FormatException($"Excel row {rowNumber}: a cell is past Excel's last column, so the file is damaged.");
                 }
 
                 while (fields.Count <= column)

@@ -31,6 +31,9 @@ public class SisoTypeDetailsViewModelTests
 
         _details.Show(_sample.Workbook, null, hasRow: true);
         Assert.Equal("This row has no valid SISO entity type.", _details.EmptyText);
+
+        _details.Show(_sample.Workbook, null, hasRow: true, isUnmapped: true);
+        Assert.Equal("This row isn't mapped to a SISO entity type yet. Type one in its SISO Entity Type cell.", _details.EmptyText);
     }
 
     [Fact]

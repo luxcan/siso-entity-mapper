@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.RegularExpressions;
 using SisoEntityMapper.Core.Mapping;
 using SisoEntityMapper.Core.Search;
 
@@ -20,6 +21,38 @@ public class SisoSuggestionServiceTests
     public void Matches_ByCodePrefixOrPartOfTheName(string normalizedQuery, bool expected)
     {
         Assert.Equal(expected, SisoSuggestionService.Matches(normalizedQuery, "1:2:222:1:3:0:0", "fighter, type 1"));
+    }
+
+    [Theory]
+    [InlineData("air fighter", "fight", true)]
+    [InlineData("dogfight", "fight", false)]
+    [InlineData("dogfight fighter", "fight", true)]          // the first hit is inside a word, a later one starts one
+    [InlineData("fighter/air defense", "air", true)]         // after '/'
+    [InlineData("f-35 joint strike fighter (jsf)", "(jsf", false)] // a non-word char after a space: no boundary, as in the regex
+    [InlineData("f-35(jsf)", "(jsf", true)]                  // a non-word char right after a word char
+    [InlineData("mk_2 trainer", "2", false)]                 // '_' is a word char
+    [InlineData("type 1", "1", true)]
+    [InlineData("type 1", "", false)]
+    [InlineData("", "a", false)]
+    [InlineData("baaa", "aa", false)]                        // overlapping hits, all inside the word
+    [InlineData("é-fighter", "fighter", true)]
+    [InlineData("éfighter", "fighter", false)]               // é is a letter
+    [InlineData("a‍fighter", "fighter", false)]         // the regex treats zero-width joiners as word chars at a boundary
+    [InlineData("a‌fighter", "fighter", false)]
+    [InlineData("aःfighter", "fighter", true)]          // a spacing combining mark (Mc) is not a word char
+    public void ContainsAtWordStart_AgreesWithTheRegexWordBoundary(string text, string value, bool expected)
+    {
+        bool viaRegex = value.Length > 0 && Regex.IsMatch(text, @"\b" + Regex.Escape(value), RegexOptions.CultureInvariant);
+
+        Assert.Equal(expected, SisoSuggestionService.ContainsAtWordStart(text, value, StringComparison.Ordinal));
+        Assert.Equal(viaRegex, expected);
+    }
+
+    [Fact]
+    public void ContainsAtWordStart_IgnoresCaseWhenAsked()
+    {
+        Assert.True(SisoSuggestionService.ContainsAtWordStart("f-35 lightning ii", "Lightning", StringComparison.OrdinalIgnoreCase));
+        Assert.False(SisoSuggestionService.ContainsAtWordStart("f-35 lightning ii", "Lightning", StringComparison.Ordinal));
     }
 
     [Theory]

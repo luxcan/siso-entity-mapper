@@ -33,9 +33,9 @@ public class NativeEntityTypeTests
     }
 
     [Theory]
-    [InlineData("1:", "An Entity Type Needs 7 Numeric Parts Separated By ':', E.G. 20:110:007:003:000:000:000. This Has 2.")]
-    [InlineData("20.110.007.003.000.000.000", "An Entity Type Needs 7 Numeric Parts Separated By ':', E.G. 20:110:007:003:000:000:000. This Has 1.")]
-    [InlineData("20:110:00A:003:000:000:000", "Every Part Of An Entity Type Must Be A Whole Number, E.G. 20:110:007:003:000:000:000.")]
+    [InlineData("1:", "An entity type needs 7 numbers separated by ':', e.g. 20:110:007:003:000:000:000, but this has 2 parts.")]
+    [InlineData("20.110.007.003.000.000.000", "An entity type needs 7 numbers separated by ':', e.g. 20:110:007:003:000:000:000, but this has 1 part.")]
+    [InlineData("20:110:00A:003:000:000:000", "Each of an entity type's 7 parts must be a whole number, e.g. 20:110:007:003:000:000:000.")]
     [InlineData("20:110:007:003:000:000:000", null)]
     [InlineData("  ", null)]
     public void Problem_SaysHowTheTextIsWrong_WithAnExample(string text, string? problem)

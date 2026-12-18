@@ -1,0 +1,20 @@
+<Window x:Class="SisoEntityMapper.App.Views.NoticesDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:res="clr-namespace:SisoEntityMapper.App.Resources"
+        Style="{StaticResource DialogWindow}" SizeToContent="Manual" Width="760" Height="600" ResizeMode="CanResize"
+        WindowStartupLocation="CenterOwner" Title="{x:Static res:Strings.NoticesTitle}">
+  <!-- The licence texts shipped inside the exe, read-only and selectable, so they can be read and copied offline. -->
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Style="{StaticResource DialogFooter}">
+      <Button Content="{x:Static res:Strings.Close}" Style="{StaticResource PrimaryButton}" MinWidth="84" HorizontalAlignment="Right"
+              IsDefault="True" IsCancel="True" />
+    </Border>
+    <TextBlock DockPanel.Dock="Top" Text="{x:Static res:Strings.NoticesIntro}" TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}"
+               Margin="20,16,20,10" />
+    <!-- The app's TextBox style is a one-line field (32 px, text centred): this one fills the window and reads from the top. -->
+    <TextBox x:Name="NoticesText" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Margin="20,0,20,16"
+             Height="Auto" VerticalContentAlignment="Top"
+             FontFamily="Cascadia Mono, Consolas" FontSize="12" Padding="8" />
+  </DockPanel>
+</Window>

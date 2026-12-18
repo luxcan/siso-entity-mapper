@@ -130,3 +130,11 @@ Manual walkthrough (state the result of each step):
 4. Custom + Used → that one entry; Imported + Used → the three mapped SISO entries; row numbers keep their sheet positions.
 5. Re-import of the same file → "Added: 0 · Removed: 0 · Unchanged: 27,301", "Custom Entities Are Always Kept.", 2 importer warnings → Apply → custom entries still there.
 6. Filter switches over the full list were instant.
+
+## As Built (2026-12-18, version 0.2.2)
+
+- **Columns:** SISO Entity Type, SISO Name (the own name), Parent (grey: the levels above it, the whole name on hover), Source, Status (`Current`, `Deprecated`, or which of Kind, Domain or Country SISO deprecated), Kind … Extra, Used By Systems, Check. Rows are numbered from 1.
+- **Adding a custom entry:** right-click a row → Add Custom Entity opens a new row just below it, its code cell ready to type, with the grey `:0` fill while the code can still be valid. The code is saved once it is valid and new; an invalid or already-listed code keeps the cursor and a card under the cell says why (an existing entry's row is highlighted). Esc, or leaving it empty, removes the row. The hint row and the Add Custom Entity dialog are gone (`CanUserAddRows` is off).
+- **Changing a custom code:** type the whole code in its SISO Entity Type cell, with the same fill and card, while no system uses it.
+- **Toolbar:** search box and Filters (Source, Usage, Status, then by code). `Import From SISO-REF-010 XML` moved to the File menu. Status bar: "N Imported · N Custom · N Used By Any System".
+- **Search** finds codes by field prefix (`1.1.0.81` or `1:1:0:81`) and any part of the own name or the parent path, and highlights what it matched.
