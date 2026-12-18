@@ -150,7 +150,26 @@ public sealed class SystemSheetViewModelTests : IDisposable
         SisoAutocompleteViewModel popup = _sheet.CreateAutocomplete();
         popup.Update("trainer");
         SuggestionItemViewModel item = Assert.Single(popup.Items, i => i.Code == "1:2:222:1:3:0:202");
-        Assert.Equal(("Trainer", "Fighter, Type 1"), (item.OwnName, item.ParentName));
+        Assert.Equal(("Trainer", "Fighter, Type 1"), (item.OwnName, item.ContextLine)); // no country names read yet
+    }
+
+    [Fact]
+    public void Suggestions_LeadTheGreyLineWithTheCountry_AndCountryZeroReadsNoCountry()
+    {
+        _sample.Workbook.SetSisoFieldNames(new SisoFieldNames(
+            new Dictionary<int, string>(), [], new Dictionary<int, string> { [0] = "Other", [222] = "Russia (RUS)" }));
+        _sample.Workbook.AddCustomEntry(SisoEntityType.Parse("1:2:222:1:3:0:202"), "Fighter › Type 1 › Trainer");
+        _sample.Workbook.AddCustomEntry(SisoEntityType.Parse("1:2:0:1:0:0:0"), "Fighter");
+        SisoAutocompleteViewModel popup = _sheet.CreateAutocomplete();
+
+        popup.Update("1:2:222:1:3:0:202");
+        SuggestionItemViewModel trainer = Assert.Single(popup.Items, i => i.Code == "1:2:222:1:3:0:202");
+        Assert.Equal("Russia (RUS) · Fighter, Type 1", trainer.ContextLine);
+        Assert.Equal("Russia (RUS) · Fighter, Type 1 › Trainer", trainer.HoverText);
+
+        popup.Update("1:2:0:1");
+        SuggestionItemViewModel noCountry = Assert.Single(popup.Items, i => i.Code == "1:2:0:1:0:0:0");
+        Assert.Equal(("Fighter", "No country"), (noCountry.OwnName, noCountry.ContextLine));
     }
 
     [Fact]
@@ -408,6 +427,24 @@ public sealed class SystemSheetViewModelTests : IDisposable
     }
 
     [Fact]
+    public void ImportCsv_WithExtraColumnsAndNoSisoEntityType_ImportsAndNamesTheSkippedColumns()
+    {
+        SimulationSystem copy = _sample.Workbook.AddSystem("System E");
+        var target = new SystemSheetViewModel(_host, copy);
+        string file = Path.Combine(_folder, "extra.csv");
+        File.WriteAllText(file, "Entity Name,Owner,Entity Type,Notes\r\nFighter_E,Team 1,20:110:007:003:000:000:000,spare\r\n");
+        _host.FakeDialogs.FilesToOpen.Enqueue(file);
+
+        target.ImportCommand.Execute(null);
+
+        Assert.Single(target.Rows);
+        Assert.Equal(
+            "Imported 1 entity." + Environment.NewLine + Environment.NewLine
+                + "These columns were not imported because the system has no column by that name: \"Owner\", \"Notes\".",
+            _host.FakeDialogs.Messages.Last().Message);
+    }
+
+    [Fact]
     public void ExportTemplate_SavesHeadersAndExplainsTextColumns()
     {
         string file = Path.Combine(_folder, "template.csv");
@@ -452,6 +489,60 @@ public sealed class SystemSheetViewModelTests : IDisposable
         Assert.Null(pending.CheckCellText(0, string.Empty));
         Assert.Equal(Resources.Strings.TypeNameFirst, pending.CheckCellText(1, "1:2")?.Reason);
         Assert.Null(pending.CheckCellText(1, string.Empty));
+    }
+
+    [Fact]
+    public void Search_WhileACellIsBeingEdited_EndsTheEditFirst_SoTheSearchAppliesAtOnce()
+    {
+        _sheet.RowsView.EditItem(_sheet.Rows.First(r => r.Name == "Fighter_Gen4_C"));
+        int endEditRequests = 0;
+        _sheet.EndEditRequested += (_, _) =>
+        {
+            endEditRequests++;
+            _sheet.RowsView.CommitEdit();
+        };
+
+        _sheet.SearchText = "helo";
+
+        Assert.Equal(1, endEditRequests);
+        Assert.Equal(["Helo_Attack_B", "Helo_Utility_B"], ShownNames());
+    }
+
+    [Fact]
+    public void IsCurrentRowUnmapped_OnlyForABlankSisoEntityType_NotAnInvalidOne()
+    {
+        _sheet.OnCurrentCellChanged(Row("Truck_Cargo_B"), 0); // left blank
+        Assert.True(_sheet.IsCurrentRowUnmapped);
+
+        _sheet.OnCurrentCellChanged(Row("Fighter_Gen4_A"), 0); // mapped
+        Assert.False(_sheet.IsCurrentRowUnmapped);
+
+        _sheet.SetSisoText(Row("Fighter_Gen4_A"), "9:9");     // not a valid code
+        Assert.False(_sheet.IsCurrentRowUnmapped);
+    }
+
+    [Fact]
+    public void Import_EndsTheCellEditFirst_BecauseItReloadsEveryRow()
+    {
+        int requests = 0;
+        _sheet.EndEditRequested += (_, _) => requests++;
+        _host.FakeDialogs.FilesToOpen.Enqueue(null); // the Open dialog is cancelled
+
+        _sheet.ImportCommand.Execute(null);
+
+        Assert.Equal(1, requests);
+    }
+
+    [Fact]
+    public void Import_WhileACellRefusesItsValue_DoesNotStart()
+    {
+        _sheet.RowsView.EditItem(Row("Fighter_Gen4_A")); // the grid keeps the edit: the cell refused what was typed
+        _host.FakeDialogs.FilesToOpen.Enqueue("never asked for");
+
+        _sheet.ImportCommand.Execute(null);
+
+        Assert.Single(_host.FakeDialogs.FilesToOpen);
+        Assert.True(_sheet.RowsView.IsEditingItem);
     }
 
     [Fact]

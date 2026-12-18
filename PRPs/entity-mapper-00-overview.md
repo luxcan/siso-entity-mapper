@@ -26,13 +26,13 @@ They type mappings with autocomplete and see at a glance what is untagged, colli
 | PRP | Title | Depends on | Delivers |
 |---|---|---|---|
 | [01](entity-mapper-01-foundation.md) | Foundation: solution and core model | — | Solution skeleton, value objects, workbook aggregate |
-| [02](entity-mapper-02-domain-rules.md) | Domain rules | 01 | Checks, usage index, mapping resolver, autocomplete search |
+| [02](entity-mapper-02-domain-rules.md) | Domain rules | 01 | Checks, usage index, mapping resolver (removed, see As built), autocomplete search |
 | [03](entity-mapper-03-encrypted-storage.md) | Encrypted SQLite storage | 01 | Workbook database, optionally password-encrypted; settings (last opened) |
 | [04](entity-mapper-04-importers.md) | Importers and export | 01 | SISO-REF-010 XML import, entity CSV import, neutral CSV export |
 | [05](entity-mapper-05-app-shell.md) | App shell | 01, 03 | Start screen, password dialogs, main window chrome, sheet tabs |
 | [06](entity-mapper-06-system-sheet.md) | System sheet | 02, 04, 05 | Per-system grid, custom columns, SISO Tag filter, autocomplete |
 | [07](entity-mapper-07-siso-entity-list.md) | SISO Entity List sheet | 02, 04, 05 | Imported + custom list, filters, import UI |
-| [08](entity-mapper-08-siso-mapping.md) | SISO Mapping sheet | 02, 05 | Cross-system mapping view, overrides, fallback rules |
+| [08](entity-mapper-08-siso-mapping.md) | SISO Mapping sheet | 02, 05 | Cross-system mapping view (built as a read-only coverage view; overrides and fallback rules removed) |
 
 PRPs 02, 03 and 04 can be done in parallel after 01, and so can 06, 07 and 08 after 05. Each PRP ends with its own validation gates. Do not start a PRP until its dependencies pass theirs.
 
@@ -47,10 +47,11 @@ PRPs 02, 03 and 04 can be done in parallel after 01, and so can 06, 07 and 08 af
 | SISO Entity Type | SISO-REF-010 7-tuple `kind:domain:country:category:subcategory:specific:extra`, e.g. `1:2:222:1:3:0:0` |
 | Imported / Custom entry | A SISO Entity List row from the SISO-REF-010 import / added by the user |
 | Tagged | The entity's SISO Entity Type exists in the SISO Entity List |
-| Fallback Target | A receive-only generic entity (e.g. `Generic_Land`); needs no SISO type |
-| Fallback Rule | A wildcard SISO pattern (trailing `*` only) mapped to one entity per system |
-| Override | The user's explicit choice of entity for a (SISO type, system) cell on the SISO Mapping sheet |
-| Collision | Two or more entities of one system share a SISO Entity Type |
+| Fallback Target | **Removed.** A receive-only generic entity (e.g. `Generic_Land`); needs no SISO type |
+| Fallback Rule | **Removed.** A wildcard SISO pattern (trailing `*` only) mapped to one entity per system |
+| Override | **Removed.** The user's explicit choice of entity for a (SISO type, system) cell on the SISO Mapping sheet |
+| Collision | **No longer a warning.** Two or more entities of one system share a SISO Entity Type; this is allowed (many to one) |
+| Not Mapped | An entity with a blank SISO Entity Type: a choice, not a problem |
 
 ## Target solution layout (filled in by PRPs 01–08)
 
@@ -100,7 +101,7 @@ No ORM (EF Core, Dapper). Do not reference the plain `Microsoft.Data.Sqlite` met
 - **Spreadsheet chrome everywhere:**
   - a toolbar
   - a **formula bar**: the name box shows the selected cell by row and column name (e.g. `Row 7 · SISO Entity Type`), then `fx`, then the cell value
-  - column names only (no A, B, … letters; decided 2026-12-10) and row numbers; the header row is sheet row 1, so data starts at row 2
+  - column names only (no A, B, … letters; decided 2026-12-10) and row numbers; the header row is sheet row 1, so data starts at row 2 (as built: data rows are numbered from 1, the header has no number)
   - sheet tabs at the bottom and a status bar
 - **Title Case:** every word in UI labels starts with a capital letter (headers, tabs, buttons, status and check values). Longer help sentences may use sentence case. Keep all UI strings in one resources file.
 - **Editable vs read-only must be visible:** read-only columns have a grey fill and a lock icon in the header; editable cells are white. Status colours override the grey.
@@ -155,3 +156,17 @@ Fix the code, not the tests, unless a test contradicts a PRP.
 7. **Deployment:** portable folder (default workbook writable next to the exe) or installer (Program Files is read-only)? [portable] → PRP 03, 05
 8. **Password policy:** longer minimum, complexity, auto-lock? [8 characters minimum, no auto-lock] → PRP 03, 05
 9. **Nearest SISO parent** for custom codes: needed in v1? [no] → PRP 07
+
+## As built (2026-12-18, version 0.2.2)
+
+The plan above is kept as written; where the product changed, the feature PRPs' "As built" sections say how. In short:
+
+- **Removed:** fallback targets, fallback rules, SISO Mapping overrides and collision warnings. An entity is mapped to one SISO type or not mapped; several entities may share a type. Old workbooks still open; their rules and overrides are dropped on the next save.
+- **SISO Mapping** is a read-only coverage view (PRP 08). **SISO Entity List** adds custom entries through an inline row from the right-click menu; the Add Custom Entity dialog is gone (PRP 07).
+- **Every sheet:** a search box (Ctrl+F) that highlights its matches; one Filters button with the sheet's filters plus a by-code filter (Kind, Domain, Country, Category), combined with AND and shown as chips with Clear All; a Details pane (F4) for the selected row's SISO entity type; Ctrl+C copies cells to Excel as a table.
+- **Rows are numbered from 1**; the header row has no number (was: header = row 1).
+- **Casing:** Title Case for titles, menus, buttons, headers and check values; sentence case for hints, cards and messages.
+- **Fonts:** Segoe UI Variable everywhere, codes with tabular digits (no Cascadia Mono in the grid).
+- **Theme:** View › Theme › Light / Dark (dark: neutral greys, Windows blue accent).
+- **Menus:** File, View, Help (Help › About, PRP 05).
+- **Releases:** GitHub releases of `luxcan/siso-entity-mapper`; the app never goes online. From 0.2.2 a release is one `SisoEntityMapper.exe` with the .NET runtime, the SISO-REF-010 list and the licence texts inside it (`scripts/Publish-Release.ps1`); earlier releases were a zip.

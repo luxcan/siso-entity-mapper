@@ -27,10 +27,10 @@
                       <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="{Binding Code}" Style="{StaticResource CodeText}" VerticalAlignment="Center" />
-                    <!-- Own name first (never cut off by a long path), the levels above it in grey underneath. -->
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="6,0" ToolTip="{Binding Name}">
+                    <!-- Own name first (never cut off by a long path), the country and the levels above it in grey underneath. -->
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="6,0" ToolTip="{Binding HoverText}">
                       <TextBlock Text="{Binding OwnName}" TextTrimming="CharacterEllipsis" />
-                      <TextBlock x:Name="ParentLine" Text="{Binding ParentName}" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}"
+                      <TextBlock x:Name="ParentLine" Text="{Binding ContextLine}" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}"
                                  TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
@@ -46,7 +46,7 @@
                   <DataTrigger Binding="{Binding IsHighlighted}" Value="True">
                     <Setter TargetName="Item" Property="Background" Value="{DynamicResource SelectedRowBrush}" />
                   </DataTrigger>
-                  <DataTrigger Binding="{Binding ParentName}" Value="">
+                  <DataTrigger Binding="{Binding ContextLine}" Value="">
                     <Setter TargetName="ParentLine" Property="Visibility" Value="Collapsed" />
                   </DataTrigger>
                   <DataTrigger Binding="{Binding IsCustom}" Value="True">

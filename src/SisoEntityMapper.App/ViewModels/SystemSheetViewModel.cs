@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Windows.Data;
@@ -48,6 +49,8 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
 
     /// <summary>The rows the grid shows (SISO Tag filter applied); the grid adds new rows through it.</summary>
     public ListCollectionView RowsView { get; }
+
+    protected override IEditableCollectionView EditableRows => RowsView;
 
     public ObservableCollection<CustomColumnViewModel> Columns { get; } = [];
 
@@ -380,6 +383,8 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
 
     public override SisoEntityType? CurrentSisoType => (CurrentItem as EntityRowViewModel)?.Entity?.SisoType;
 
+    public override bool IsCurrentRowUnmapped => CurrentItem is EntityRowViewModel row && string.IsNullOrWhiteSpace(row.Entity?.SisoText);
+
     /// <summary>Selects the entity's name cell, clearing a filter that hides it; false when the system has no such entity.</summary>
     public bool SelectEntity(long entityId)
     {
@@ -593,6 +598,11 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
     [RelayCommand]
     private void Import()
     {
+        if (!RequestEndEdit())
+        {
+            return; // the import reloads every row: a cell that refused its value would lose it
+        }
+
         string? path = Host.Dialogs.ChooseFileToOpen(Strings.ImportTitle, Strings.TableFileFilter);
         if (path is null)
         {
@@ -622,7 +632,16 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
         if (TryChange(() => EntityImporter.Apply(Workbook, _system.Id, result)))
         {
             ReloadRows();
-            Host.Dialogs.ShowMessage(Strings.ImportTitle, string.Format(CultureInfo.CurrentCulture, Strings.EntityImportedMessage, result.Rows.Count));
+            string message = result.Rows.Count == 1
+                ? Strings.EntityImportedMessageOne
+                : string.Format(CultureInfo.CurrentCulture, Strings.EntityImportedMessage, result.Rows.Count);
+            if (result.SkippedHeaders.Count > 0)
+            {
+                string skipped = string.Join(", ", result.SkippedHeaders.Select(h => $"\"{h}\""));
+                message += Environment.NewLine + Environment.NewLine + string.Format(CultureInfo.CurrentCulture, Strings.EntityImportSkippedColumns, skipped);
+            }
+
+            Host.Dialogs.ShowMessage(Strings.ImportTitle, message);
         }
     }
 

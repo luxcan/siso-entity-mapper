@@ -1,10 +1,10 @@
 <#
 .SYNOPSIS
-    Builds the standalone release of SISO Entity Mapper: tests, publishes, checks the files, and zips them.
+    Builds the standalone release of SISO Entity Mapper: tests, publishes, and checks it is one file.
 
 .DESCRIPTION
-    Output: artifacts\release\SisoEntityMapper-<version>-win-x64.zip with SisoEntityMapper.exe (the .NET runtime
-    inside), Data\, Licenses\, THIRD-PARTY-NOTICES.md and ReadMe.txt. The version comes from the App project.
+    Output: artifacts\release\<version>\SisoEntityMapper.exe, the whole app in one file: the .NET runtime, the
+    SISO-REF-010 list and the licence texts are inside it. The version comes from the App project.
 
 .PARAMETER SkipTests
     Publish without running the test suite first.
@@ -43,33 +43,22 @@ if (Test-Path $publishDir) {
 
 Invoke-Step "Publish $version" { dotnet publish $project -p:PublishProfile=Standalone-win-x64 --nologo }
 
-$expected = @(
-    'SisoEntityMapper.exe',
-    'Data\SISO-REF-010.xml',
-    'Licenses\SQLite3MultipleCiphers\LICENSE',
-    'Licenses\DocumentFormat.OpenXml\LICENSE',
-    'Licenses\dotnet-runtime\THIRD-PARTY-NOTICES.TXT',
-    'THIRD-PARTY-NOTICES.md',
-    'ReadMe.txt'
-)
-$missing = $expected | Where-Object { -not (Test-Path (Join-Path $publishDir $_)) }
-if ($missing) {
-    throw "The release is missing: $($missing -join ', ')"
+$exe = Join-Path $publishDir 'SisoEntityMapper.exe'
+if (-not (Test-Path $exe)) {
+    throw 'The release has no SisoEntityMapper.exe.'
 }
 
-$unexpected = Get-ChildItem $publishDir -File | Where-Object { $_.Extension -in '.pdb', '.xml', '.dll' }
-if ($unexpected) {
-    throw "Unexpected files next to the exe: $($unexpected.Name -join ', ')"
+# One file is the point: anything beside the exe would be left behind by someone who downloads only the exe.
+$extra = Get-ChildItem $publishDir -Recurse -File | Where-Object { $_.FullName -ne $exe }
+if ($extra) {
+    throw "Unexpected files next to the exe: $($extra.Name -join ', ')"
 }
 
-New-Item -ItemType Directory -Force $releaseDir | Out-Null
-$zip = Join-Path $releaseDir "SisoEntityMapper-$version-win-x64.zip"
-if (Test-Path $zip) {
-    Remove-Item $zip -Force
-}
-
-Compress-Archive -Path (Join-Path $publishDir '*') -DestinationPath $zip -CompressionLevel Optimal
-$hash = (Get-FileHash $zip -Algorithm SHA256).Hash
-$sizeMb = (Get-Item $zip).Length / 1MB
-Write-Host ("== Done: {0} ({1:N1} MB)" -f $zip, $sizeMb)
+$versionDir = Join-Path $releaseDir $version
+New-Item -ItemType Directory -Force $versionDir | Out-Null
+$release = Join-Path $versionDir 'SisoEntityMapper.exe'
+Copy-Item $exe $release -Force
+$hash = (Get-FileHash $release -Algorithm SHA256).Hash
+$sizeMb = (Get-Item $release).Length / 1MB
+Write-Host ("== Done: {0} ({1:N1} MB)" -f $release, $sizeMb)
 Write-Host "   SHA-256: $hash"

@@ -159,3 +159,14 @@ Manual walkthrough (state the result of each step):
 5. Columns… → two columns renamed "ABC" (Text) and "RCS" (Number, dBsm) → headers "ABC" and "RCS (dBsm)", tinted; "abc" in RCS → "RCS Needs A Number."; "5" accepted, right-aligned. Add Column now puts the cursor in the new name.
 6. Remove Column on ABC → red confirmation "(1 Values)", Cancel default → Esc kept it; confirming removed it.
 7. Not Tagged filter, tagging the selected row → it stays ("Not Tagged (0)") until the selection moves to another row or the add row. **Found and fixed:** moving to the add row did not hide it; a toolbar click cleared the selected cell.
+
+## As Built (2026-12-18, version 0.2.2)
+
+- **Removed:** fallback targets (`Mark As Fallback Target`) and collision checks. Several entities may share a SISO type; the walkthrough's step 3 (`Collision (Row 2)`) no longer applies. Deleting rows asks with a red confirmation ("This Deletes …"), with no override or rule to name.
+- **Columns:** Entity Name, Entity Type, custom columns, SISO Entity Type, SISO Name (the type's own name; the whole name on hover and in the search), SISO Status, Check. Rows are numbered from 1.
+- **Toolbar:** search box, Filters (SISO Tag, SISO Status, then by code), `Columns…`, and one `Import / Export ▾` button whose menu has Import, Export, Export Template and Export Mapping. The three CSV buttons are gone.
+- **Import:** CSV or Excel (.xlsx), rules in PRP 04. Success says "Imported N entities." ("Imported 1 entity.") and names each column that was skipped, once.
+- **Export dialog:** CSV or Excel; all rows or only those the filters show; columns ticked in groups, kept in the sheet's order, with quick picks For re-import, Everything and Clear (Entity Name is always in); a preview; a note saying whether the file can be imported back; "Remember these columns" (an app setting, by column name).
+- **Export Mapping dialog:** one system's mapping file (Entity Name, Entity Type, SISO Entity Type; SISO Name optional; unmapped entities optional), CSV or Excel. Export is off while a SISO type is not in the SISO Entity List.
+- **Autocomplete rows:** code, then the own name, then a grey line with the country and the levels above it, e.g. "Australia (AUS) · Fighter/Air Defense"; country 0 reads "No country". Until the Country names are read (in the background at start-up) the line shows the parent path alone. Hover shows the country and the whole name. Matching and ranking are unchanged.
+- **Open edits:** a cell still being edited is applied before a search, before an import, and when the search box takes the focus (as clicking another cell would); a value the cell refuses keeps the cursor there with its reason, and the import does not start (`RequestEndEdit` returns false).

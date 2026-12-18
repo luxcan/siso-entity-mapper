@@ -1,5 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using SisoEntityMapper.App.ViewModels;
 
 namespace SisoEntityMapper.App.Views;
 
@@ -20,6 +22,11 @@ public partial class SearchBox : UserControl
         get => (string)GetValue(PlaceholderProperty);
         set => SetValue(PlaceholderProperty, value);
     }
+
+    // Leaving a cell for the search box ends its edit, like clicking another cell: the edit is applied, or, if the cell
+    // refuses its value, the cursor goes back to it with the reason. Otherwise the search would wait for the open edit.
+    private void OnInputGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e) =>
+        (DataContext as SheetViewModel)?.RequestEndEdit();
 
     /// <summary>Ctrl+F: puts the cursor in the box with its text selected.</summary>
     public void FocusInput()

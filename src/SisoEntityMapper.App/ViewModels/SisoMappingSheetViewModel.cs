@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Windows.Data;
@@ -39,6 +40,8 @@ public sealed partial class SisoMappingSheetViewModel : SheetViewModel
 
     [ObservableProperty]
     public partial ListCollectionView RowsView { get; private set; }
+
+    protected override IEditableCollectionView EditableRows => RowsView;
 
     [ObservableProperty]
     public partial SourceFilter Source { get; private set; }

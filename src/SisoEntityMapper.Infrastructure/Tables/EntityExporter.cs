@@ -26,16 +26,15 @@ public static class EntityExporter
         ];
     }
 
-    /// <summary>The columns an import needs: Entity Name, Entity Type, the custom columns, SISO Entity Type.</summary>
+    /// <summary>The columns an import reads: Entity Name, Entity Type, the custom columns, SISO Entity Type.</summary>
     public static IReadOnlyList<EntityExportColumn> ImportColumns(Workbook workbook) => Columns(workbook).Where(c => c.IsImported).ToList();
 
-    /// <summary>Whether a file with these columns can be imported back (it has Entity Name, Entity Type and SISO Entity Type).</summary>
+    /// <summary>Whether a file with these columns can be imported back (it has Entity Name and Entity Type).</summary>
     public static bool CanImport(IEnumerable<EntityExportColumn> columns)
     {
         ArgumentNullException.ThrowIfNull(columns);
         var kinds = columns.Select(c => c.Kind).ToHashSet();
-        return kinds.Contains(EntityExportColumnKind.EntityName) && kinds.Contains(EntityExportColumnKind.EntityType)
-            && kinds.Contains(EntityExportColumnKind.SisoEntityType);
+        return kinds.Contains(EntityExportColumnKind.EntityName) && kinds.Contains(EntityExportColumnKind.EntityType);
     }
 
     /// <summary>

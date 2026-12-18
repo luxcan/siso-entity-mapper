@@ -1,5 +1,7 @@
 # PRP 08: SISO Mapping Sheet — Cross-System View, Overrides, Fallback Rules
 
+> **Superseded (2026-12):** the sheet is now a read-only coverage view; overrides, fallback rules and collisions were removed. The plan below is kept for history; see "As Built (2026-12-18)" at the end for what is built.
+
 > Depends on: [PRP 02](entity-mapper-02-domain-rules.md), [PRP 05](entity-mapper-05-app-shell.md). Read [PRP 00](entity-mapper-00-overview.md) for the UI rules and colours.
 
 ## Goal
@@ -122,3 +124,14 @@ Manual walkthrough (state the result of each step):
 3. Rule `1:1:*` typed in the hint row → System B target chosen → System B's unmapped land rows show amber "Generic_Land (rule 1:1:*)" with that entity's number.
 4. Source → Custom → the custom row plus the rule rows; status "1 Mapped SISO Types · 0 Fallback Cells · 1 Not Mapped · 0 Overridden".
 5. Entity renamed on System B → the Mapping sheet shows the new name. After a restart the rule, its target and the rename were all still there.
+
+## As Built (2026-12-18, version 0.2.2)
+
+The sections, overrides, fallback rules and their paste support described above were **removed**: each entity maps to one SISO type or none, and several may share one. Old workbooks still open; their rules and overrides are dropped on the next save. The sheet is now a **read-only coverage view** (`SisoMappingSheetViewModel`, `MappingRowViewModel`, `MappedEntityViewModel`, built from `MappingCoverage` in Core):
+
+- **Rows:** one per SISO type that at least one entity maps to, by code. A code that is not in the SISO Entity List keeps its row, with "Not In SISO Entity List" as its SISO Name. Rows are numbered from 1.
+- **Columns:** SISO Entity Type, SISO Name, Source, SISO Status, Coverage ("N of M" systems; amber when some system has none), then one column per system in tab order. Each system cell lists every entity of that system that maps to the type, with its own Entity Type; `—` when none.
+- **Mappings are made on the system sheets.** Clicking an entity, or Enter on a system cell (its first entity), opens that entity's row on its system sheet. Paste is refused here.
+- **Filters panel:** Source, SISO Status, Coverage (All / In Every System / Missing In Some), then by code.
+- **Status bar:** "N SISO Types In Use · N In Every System · N Missing In Some". Empty workbook: "Nothing Is Mapped Yet", with where mappings come from.
+- The Details pane follows the selected row's type.

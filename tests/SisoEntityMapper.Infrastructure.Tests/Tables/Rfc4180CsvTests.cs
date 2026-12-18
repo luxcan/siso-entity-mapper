@@ -19,9 +19,9 @@ public class Rfc4180CsvTests
     }
 
     [Theory]
-    [InlineData("a,\"open\nb,c", "Not Closed")]
-    [InlineData("a,b\"c", "Quote Must Start")]
-    [InlineData("a,\"b\"c", "After A Closing Quote")]
+    [InlineData("a,\"open\nb,c", "no closing quote")]
+    [InlineData("a,b\"c", "can only start a value")]
+    [InlineData("a,\"b\"c", "after a closing quote")]
     public void Read_RejectsMalformedQuotes(string text, string expected)
     {
         FormatException ex = Assert.Throws<FormatException>(() => Rfc4180Csv.Read(new StringReader(text)));

@@ -71,6 +71,17 @@ Sheets (PRPs 06–08) plug into one consistent frame. The password flow must be 
 - **Strings:** `Resources/Strings.resx` with a checked-in `Strings.Designer.cs` (Visual Studio regenerates it); the build-time generated class is invisible to the XAML compiler.
 - **Build output:** one `artifacts/` folder (`UseArtifactsOutput`); the app builds for `win-x64` so only one native `sqlite3mc.dll` ships.
 
+### As built (2026-12-18, version 0.2.2)
+
+- **Menus:** File (New Workbook…, Open Workbook…, Import From SISO-REF-010 XML, the password commands, Close Workbook, Exit), View (Details F4; Theme › Light / Dark, remembered) and Help › About.
+- **Help › About**, like PDF Tool's (`AboutDialog`, `AboutInfo`): icon, name, "Version 0.2.2 (commit) · Built <day>" read from the build (the App project stamps `BuildDate`), the one-line description and the SISO permission line. An Updates card opens or copies `github.com/luxcan/siso-entity-mapper/releases/latest`; footer links Report an Issue, View Source, Third-Party Notices. **The app never goes online:** links are handed to the browser. Third-Party Notices opens `NoticesDialog`, a read-only window with `THIRD-PARTY-NOTICES.md` and every licence text, all embedded in the exe (`ThirdPartyNotices`).
+- **Toolbar:** per sheet, a search box (Ctrl+F), one Filters button (the sheet's filters, then by code) and the sheet's commands; on the right Validate and Details. While anything is filtered, a strip shows each filter as a chip with ×, plus Clear All.
+- **Details pane (F4, or the Details button):** slides in from the right for the selected row's SISO entity type; F6 moves into it and back; open or closed is remembered. Below 1200 px window width only one of Details and Problems stays open. A row with a blank SISO Entity Type reads "This row isn't mapped to a SISO entity type yet. Type one in its SISO Entity Type cell."; an invalid one "This row has no valid SISO entity type."
+- **Problems panel:** lists what `WorkbookValidator` returns (PRP 02): SISO types not in the list (errors), Number values that are not numbers and custom-entry issues (warnings). There is no collision or fallback entry any more.
+- **Status bar:** `Ready` and the sheet's status on the left; the SISO-REF-010 version and the workbook file name (full path on hover) on the right.
+- **An open cell edit is applied, not dropped,** before switching sheets, New/Open/Close Workbook, Import From SISO-REF-010 XML, Exit, closing the window, adding, renaming, deleting or moving a system, and going to a row from Problems or Details, as clicking another cell would (`MainViewModel.EndActiveEdit`). If the cell refuses its value, the action does not go ahead: the cell keeps the cursor and its reason, and nothing typed is lost.
+- **Theme:** `ThemeResources` swaps `Themes/Light.xaml` and `Themes/Dark.xaml` and gives every window a dark title bar in the dark theme.
+
 ## All Needed Context
 
 ```yaml

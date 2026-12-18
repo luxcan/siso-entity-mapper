@@ -1,16 +1,30 @@
 # SISO Entity Mapper
 
-A Windows (WPF) workbook for tracking how each simulation system's entity types map to SISO entity types.
+A Windows app that helps you keep track of different simulation systems against SISO entity types (SISO-REF-010).
 Free to download; not for commercial use.
 
-One sheet per system (its entities, your custom columns, and each entity's SISO entity type with ranked autocomplete),
-a SISO Entity List sheet (all of SISO-REF-010 plus your custom entries) and a read-only SISO Mapping sheet (for each SISO
-type in use, which entities of every system map to it). Each entity maps to one SISO type or none; several may share one.
-Systems import and export as CSV or Excel, and Export Mapping writes the file a simulation loads. Validate lists every
-problem and jumps to its cell.
-The app icon is the "Bridge" design: your entity (white) mapped to a SISO entity type (amber).
+## What It Does
+
+- **Map each system's entities.** One sheet per system lists its entities. Type a SISO entity type and autocomplete
+  suggests matches from the full SISO-REF-010 list, with the country on each.
+- **See where systems disagree.** The SISO Mapping sheet shows, for every SISO type in use, which entities of each system
+  maps to it and which systems have none. Validate lists every problem and jumps to it.
+- **Bring systems in and hand mappings out.** Import a system's entities from CSV or Excel; Export Mapping writes the file
+  a simulation loads.
+- **Add what SISO doesn't list.** Custom entries sit beside the SISO list and can be mapped like any other.
+
+Each workbook is one file on your computer, with an optional password that encrypts it. The app never goes online.
+
+## Download
+
+Get `SisoEntityMapper.exe` from the [latest release](https://github.com/luxcan/siso-entity-mapper/releases/latest) and run it:
+one file, nothing to install, on 64-bit Windows 10 or 11 (.NET, the SISO entity list and the licence texts are inside). It is
+not code-signed, so Windows SmartScreen may say "Windows protected your PC": choose More info, then Run anyway. Help › About
+links to the releases page, so you can check for a newer version.
 
 ## Build And Test
+
+Needs the .NET 10 SDK.
 
 ```powershell
 dotnet build SisoEntityMapper.sln -warnaserror
@@ -23,23 +37,28 @@ dotnet test SisoEntityMapper.sln
 .\scripts\Publish-Release.ps1
 ```
 
-Runs the tests, publishes with `src/SisoEntityMapper.App/Properties/PublishProfiles/Standalone-win-x64.pubxml`, checks the
-files and writes `artifacts/release/SisoEntityMapper-<version>-win-x64.zip`. The zip holds `SisoEntityMapper.exe` (one file
-with the .NET runtime inside: runs on 64-bit Windows 10/11 without installing .NET), `Data/SISO-REF-010.xml`,
-`Licenses/`, `THIRD-PARTY-NOTICES.md` and `ReadMe.txt` (instructions for users). Set the version in the App project
-(`<Version>`). When the .NET SDK brings a newer runtime, refresh `Licenses/dotnet-*` from its runtime packs and the version
-in the notices. The exe is not code-signed, so Windows SmartScreen asks users to confirm on first start.
+Runs the tests, publishes with `src/SisoEntityMapper.App/Properties/PublishProfiles/Standalone-win-x64.pubxml`, checks that
+nothing but the exe was published, and writes `artifacts/release/<version>/SisoEntityMapper.exe` with its SHA-256. That one
+file is the whole release: the .NET runtime (runs on 64-bit Windows 10/11 without installing .NET), the SISO-REF-010 list and
+the licence texts are inside it. Upload it as the GitHub release's only asset; the release notes carry the user instructions.
+Set the version in the App project (`<Version>`). When the .NET SDK brings a newer runtime, refresh `Licenses/dotnet-*` from
+its runtime packs and the version in the notices. The exe is not code-signed, so Windows SmartScreen asks users to confirm on
+first start.
 
 ## Workbook Files
 
-Each workbook is one SQLite file encrypted with **SQLite3 Multiple Ciphers** (`SQLite3MC.PCLRaw.bundle` 2.7.1, MIT licence,
-free for commercial and non-commercial use), default cipher ChaCha20-Poly1305. It was chosen over the SQLitePCLRaw-hosted
-encryption bundles, which are deprecated from SQLitePCLRaw 3.0. The password is optional per workbook; when set, it is asked on every open and is never stored.
-Settings (the last opened workbook, no password) are in `%LOCALAPPDATA%\SisoEntityMapper\settings.json`.
+Each workbook is one SQLite file, saved wherever you choose. The password is optional per workbook. With one, the file is
+encrypted with **SQLite3 Multiple Ciphers** (`SQLite3MC.PCLRaw.bundle` 2.7.1, MIT licence, free for commercial and
+non-commercial use), default cipher ChaCha20-Poly1305, and the password is asked on every open and never stored; without one,
+it is a plain SQLite file. SQLite3 Multiple Ciphers was chosen over the SQLitePCLRaw-hosted encryption bundles, which are
+deprecated from SQLitePCLRaw 3.0.
+Settings are in `%LOCALAPPDATA%\SisoEntityMapper\settings.json`: the last opened workbook, whether the Details pane was open,
+the dark theme, and the Export dialog's columns when "Remember These Columns" is ticked. Never a password.
 
 ## Bundled SISO Entity List
 
-The app ships `src/SisoEntityMapper.App/Data/SISO-REF-010.xml`, copied next to the executable. New workbooks import it.
+The app ships `src/SisoEntityMapper.App/Data/SISO-REF-010.xml` inside the executable, and new workbooks import it. To use a
+newer list in a workbook, choose File › Import From SISO-REF-010 XML.
 
 | Version | Date | Entity types imported |
 |---|---|---|
@@ -52,5 +71,5 @@ SISO-REF-010 is reprinted with permission from SISO Inc. See [THIRD-PARTY-NOTICE
 ## Licences Of Shipped Libraries
 
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) holds the full licence texts; the same files are in
-`src/SisoEntityMapper.App/Licenses` and are copied next to the executable with the notices. When a package is updated,
+`src/SisoEntityMapper.App/Licenses`. Both are embedded in the executable and shown by Help › About › Third-Party Notices. When a package is updated,
 replace its licence files from the new package (or its source at the matching release tag) and update the notices.

@@ -16,26 +16,30 @@
     <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
     <!-- What users see: SisoEntityMapper.exe, and the version and names in its Properties > Details. -->
     <AssemblyName>SisoEntityMapper</AssemblyName>
-    <Version>0.2.1</Version>
+    <Version>0.2.2</Version>
     <Product>SISO Entity Mapper</Product>
     <AssemblyTitle>SISO Entity Mapper</AssemblyTitle>
-    <Description>Maps each simulation system's entity types to SISO-REF-010 entity types. Free, not for commercial use.</Description>
+    <Description>Maps your simulation entities to SISO entity types.</Description>
     <!-- Only English UI: leave out the localized WPF resource folders in a self-contained publish. -->
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Help › About shows the day the build was made, next to its version. -->
+    <AssemblyMetadata Include="BuildDate" Value="$([System.DateTime]::UtcNow.ToString('yyyy-MM-dd'))" />
+  </ItemGroup>
 
   <ItemGroup>
     <Resource Include="Assets\AppIcon.ico" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Bundled SISO-REF-010 (Reprinted with permission from SISO Inc.). Copied, not embedded, so it can be replaced without a rebuild. -->
-    <None Include="Data\SISO-REF-010.xml" CopyToOutputDirectory="PreserveNewest" />
-    <!-- Licence texts of the shipped libraries; THIRD-PARTY-NOTICES.md lists them all. -->
-    <None Include="Licenses\**\*" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" />
-    <!-- For people who download the release: requirements, first start, where data lives. -->
-    <None Include="ReadMe.txt" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The release is one exe, so these go inside it (names read by BundledSisoList and ThirdPartyNotices).
+         SISO-REF-010 is reprinted with permission from SISO Inc. -->
+    <EmbeddedResource Include="Data\SISO-REF-010.xml" LogicalName="SISO-REF-010.xml" />
+    <!-- Licence texts of the shipped libraries; THIRD-PARTY-NOTICES.md lists them all. Shown by About › Third-Party Notices. -->
+    <EmbeddedResource Include="..\..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" LogicalName="THIRD-PARTY-NOTICES.md" />
+    <EmbeddedResource Include="Licenses\**\*" LogicalName="Licenses/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

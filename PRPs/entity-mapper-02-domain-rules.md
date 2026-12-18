@@ -158,3 +158,14 @@ Run the shared gates from PRP 00. Required tests, using the prototype's sample d
 ## Done
 
 - [ ] All services are pure, with no WPF or I/O. Every rule in this PRP has a test.
+
+## As built (2026-12-18)
+
+- **Removed:** fallback targets, fallback rules, overrides and collision warnings, so `MappingResolver`, `MappingKind` and `SisoPattern` are gone. The SISO Mapping sheet uses `MappingCoverage.Build(Workbook)` instead: one row per SISO type some entity maps to, with every entity of each system that maps to it (several are fine) and in how many systems it is mapped.
+- **`EntityCheck`** (first match wins): blank SISO text → `Not Mapped` (`NotMapped`: a choice, not a problem); not parseable or not in the list → `Not In SISO Entity List`; custom entry → `OK (Custom Entity)`; otherwise `OK`. Rows are numbered from 1 (`EntityCheck.FirstDataRow`).
+- **Tag state:** `Untagged` for Not Mapped and Not In SISO Entity List, otherwise `Tagged`. No third state.
+- **`CustomEntryCheck`:** `Conflicts With SISO`, `Outside Custom Range` or `OK`. `Field Out Of Range` cannot occur: an invalid code is refused when it is typed.
+- **`WorkbookValidator`** lists, per system in tab order, SISO types not in the list (errors) and Number-column values that are not numbers (warnings), then custom entries with a non-OK check (warnings). Not Mapped is not listed.
+- **Search:**
+  - `Matches(normalizedQuery, code, lowerCaseName, typedQuery)` also matches the name against the query as typed, so "Mk.2" finds names with dots (normalising turns dots into colons). The same rule drives every sheet's search box, not only the autocomplete.
+  - The word-start rule (+1 when the name hit is not at a word start) uses `ContainsAtWordStart`, a plain scan that agrees with the regex `\b` + value (tests cross-check it against `Regex`), instead of building two `Regex` objects per keystroke. Same results, about twice as fast on the full 27,301-entry list.

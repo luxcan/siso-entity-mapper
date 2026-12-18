@@ -24,6 +24,7 @@ public sealed partial class SisoTypeDetailsViewModel(ISisoTypeNavigator navigato
     private Workbook? _workbook;
     private SisoEntry? _shownEntry;
     private bool _hasRow;
+    private bool _isUnmapped;
 
     /// <summary>The type shown, or null (nothing selected, or the row has no SISO entity type).</summary>
     public SisoEntityType? Code { get; private set; }
@@ -97,14 +98,16 @@ public sealed partial class SisoTypeDetailsViewModel(ISisoTypeNavigator navigato
     /// <summary>
     /// Shows <paramref name="code"/> from <paramref name="workbook"/>. <paramref name="entry"/> is the selected row's own
     /// entry when the row is one (a custom entry can share an imported one's code); <paramref name="hasRow"/> says a row
-    /// is selected, so a row without a type is told apart from no selection. A null workbook lets go of the last one.
+    /// is selected, so a row without a type is told apart from no selection; <paramref name="isUnmapped"/> says the row's
+    /// SISO entity type is left blank on purpose, rather than not valid. A null workbook lets go of the last one.
     /// </summary>
-    public void Show(Workbook? workbook, SisoEntityType? code, SisoEntry? entry = null, bool hasRow = false)
+    public void Show(Workbook? workbook, SisoEntityType? code, SisoEntry? entry = null, bool hasRow = false, bool isUnmapped = false)
     {
         _workbook = workbook;
         Code = workbook is null ? null : entry?.Code ?? code;
         _shownEntry = workbook is null ? null : entry;
         _hasRow = workbook is not null && hasRow;
+        _isUnmapped = isUnmapped;
         Refresh();
     }
 
@@ -157,7 +160,7 @@ public sealed partial class SisoTypeDetailsViewModel(ISisoTypeNavigator navigato
     private void Clear()
     {
         HasType = false;
-        EmptyText = _hasRow ? Strings.DetailsNoType : Strings.DetailsEmpty;
+        EmptyText = !_hasRow ? Strings.DetailsEmpty : _isUnmapped ? Strings.DetailsNotMapped : Strings.DetailsNoType;
         IsInList = false;
         IsDeprecated = false;
         Title = CodeText = SourceText = StatusText = StatusTip = UsedByText = ChildrenText = SiblingsText = ChildrenMoreText = SiblingsMoreText = string.Empty;
@@ -178,7 +181,7 @@ public sealed partial class SisoTypeDetailsViewModel(ISisoTypeNavigator navigato
     private List<string> GroupNames(SisoEntityType code)
     {
         SisoFieldNames names = _workbook!.SisoFieldNames;
-        string? country = code.Country == 0 && names.CountryName(0) is not null ? Strings.DetailsNoCountry : names.CountryName(code.Country);
+        string? country = SisoFieldTexts.CountryOf(names, code.Country);
         return new[] { names.KindName(code.Kind), names.DomainName(code.Kind, code.Domain), country }.OfType<string>().ToList();
     }
 

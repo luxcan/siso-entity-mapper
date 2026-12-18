@@ -29,22 +29,23 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
     private readonly IDialogService _dialogs;
     private readonly AppSettingsStore _settings;
     private bool _restoringPreferences;
-    private readonly string _bundledSisoPath;
+    private readonly BundledSisoList _bundledSiso;
     private readonly string _defaultFolder;
     private CancellationTokenSource? _problemsRefresh;
     private CancellationTokenSource? _detailsRefresh;
 
     /// <param name="dialogs">Every dialog the shell shows.</param>
     /// <param name="settings">Where the last opened workbook is remembered.</param>
-    /// <param name="bundledSisoPath">The SISO-REF-010 XML that new workbooks import.</param>
+    /// <param name="bundledSiso">The SISO-REF-010 XML that new workbooks import.</param>
     /// <param name="defaultFolder">Where New Workbook suggests saving (the app folder).</param>
-    public MainViewModel(IDialogService dialogs, AppSettingsStore settings, string bundledSisoPath, string defaultFolder)
+    public MainViewModel(IDialogService dialogs, AppSettingsStore settings, BundledSisoList bundledSiso, string defaultFolder)
     {
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(bundledSiso);
         _dialogs = dialogs;
         _settings = settings;
-        _bundledSisoPath = bundledSisoPath;
+        _bundledSiso = bundledSiso;
         _defaultFolder = defaultFolder;
         Details = new SisoTypeDetailsViewModel(this);
         AppSettings saved = settings.Load();
@@ -188,6 +189,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
     [RelayCommand]
     private async Task NewWorkbookAsync()
     {
+        if (!EndActiveEdit())
+        {
+            return;
+        }
+
         while (true)
         {
             string? path = _dialogs.ChooseNewWorkbookPath(_defaultFolder, WorkbookDatabase.DefaultFileName);
@@ -232,7 +238,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
             {
                 _dialogs.ShowMessage(
                     Strings.BundledSisoFailedTitle,
-                    string.Format(CultureInfo.CurrentCulture, Strings.BundledSisoFailedMessage, _bundledSisoPath, importError));
+                    string.Format(CultureInfo.CurrentCulture, Strings.BundledSisoFailedMessage, _bundledSiso.Where, importError));
             }
 
             return;
@@ -242,6 +248,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
     [RelayCommand]
     private async Task OpenWorkbookAsync()
     {
+        if (!EndActiveEdit())
+        {
+            return;
+        }
+
         string? path = _dialogs.ChooseWorkbookToOpen(Session is null ? null : Path.GetDirectoryName(Session.Path));
         if (path is not null)
         {
@@ -288,6 +299,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
     [RelayCommand(CanExecute = nameof(HasWorkbook))]
     private async Task ImportSisoXmlAsync()
     {
+        if (!EndActiveEdit())
+        {
+            return;
+        }
+
         ActivateTab(ReferenceTabs.Single(t => t.Kind == SheetKind.SisoEntityList));
         await ((SisoListSheetViewModel)ActiveSheet!).ImportXmlCommand.ExecuteAsync(null);
     }
@@ -295,6 +311,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
     [RelayCommand(CanExecute = nameof(HasWorkbook))]
     private void CloseWorkbook()
     {
+        if (!EndActiveEdit())
+        {
+            return;
+        }
+
         Session?.Dispose();
         Session = null;
         SystemTabs.Clear();
@@ -305,13 +326,24 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
     }
 
     [RelayCommand]
-    private void Exit() => _dialogs.ExitApplication();
+    private void Exit()
+    {
+        if (EndActiveEdit()) // shutting down skips the window's Closing, where this happens otherwise
+        {
+            _dialogs.ExitApplication();
+        }
+    }
 
     // ---- Systems and tabs ----
 
     [RelayCommand(CanExecute = nameof(HasWorkbook))]
     private void AddSystem()
     {
+        if (!EndActiveEdit())
+        {
+            return; // the tabs are rebuilt next: a cell that refused its value would lose it
+        }
+
         Workbook workbook = Session!.Workbook;
         SimulationSystem? added = null;
         bool accepted = _dialogs.PromptText(Strings.NewSystem, Strings.SystemName, Strings.SystemNameHint, string.Empty, Strings.AddSystem, name =>
@@ -334,7 +366,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
 
     internal void RenameSystem(SheetTabViewModel tab)
     {
-        if (Session is not { } session || tab.SystemId is not long systemId)
+        if (Session is not { } session || tab.SystemId is not long systemId || !EndActiveEdit())
         {
             return;
         }
@@ -359,7 +391,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
 
     internal void DeleteSystem(SheetTabViewModel tab)
     {
-        if (Session is not { } session || tab.SystemId is not long systemId || session.Workbook.FindSystem(systemId) is not { } system)
+        if (Session is not { } session || tab.SystemId is not long systemId || session.Workbook.FindSystem(systemId) is not { } system
+            || !EndActiveEdit())
         {
             return;
         }
@@ -387,13 +420,28 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
 
         Workbook workbook = session.Workbook;
         int target = workbook.Systems.ToList().FindIndex(s => s.Id == systemId) + delta;
-        if (target < 0 || target >= workbook.Systems.Count)
+        if (target < 0 || target >= workbook.Systems.Count || !EndActiveEdit())
         {
             return;
         }
 
         workbook.MoveSystem(systemId, target);
         SaveAndRefresh(activateSystemId: ActiveSheet?.SystemId);
+    }
+
+    /// <summary>
+    /// Applies a cell still being edited, as clicking another cell would. False when the cell refused its value: it keeps
+    /// the cursor and shows why, and the action asked for (leave the sheet, close, import) should not go ahead and lose it.
+    /// </summary>
+    public bool EndActiveEdit() => ActiveSheet?.RequestEndEdit() != false;
+
+    /// <summary>A click on a sheet tab: switches unless the current sheet has a cell that refused its value.</summary>
+    internal void SelectTab(SheetTabViewModel tab)
+    {
+        if (EndActiveEdit())
+        {
+            ActivateTab(tab);
+        }
     }
 
     internal void ActivateTab(SheetTabViewModel tab)
@@ -403,6 +451,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
             return;
         }
 
+        ActiveSheet?.RequestEndEdit(); // the sheet being left applies a cell still being edited, rather than dropping it
         foreach (SheetTabViewModel other in SystemTabs.Concat(ReferenceTabs))
         {
             other.IsActive = ReferenceEquals(other, tab);
@@ -500,7 +549,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
         _detailsRefresh?.Cancel();
         if (IsDetailsOpen)
         {
-            Details.Show(Session?.Workbook, ActiveSheet?.CurrentSisoType, ActiveSheet?.CurrentSisoEntry, ActiveSheet?.HasCurrentRow == true);
+            Details.Show(Session?.Workbook, ActiveSheet?.CurrentSisoType, ActiveSheet?.CurrentSisoEntry, ActiveSheet?.HasCurrentRow == true, ActiveSheet?.IsCurrentRowUnmapped == true);
         }
     }
 
@@ -535,7 +584,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
     /// <summary>Goes to the entry's row in the SISO Entity List (staying on it, with its search, when it is already open).</summary>
     public void RevealSisoEntry(SisoEntry entry)
     {
-        ActiveSheet?.RequestEndEdit();
+        if (!EndActiveEdit())
+        {
+            return;
+        }
+
         if (ActiveSheet is not SisoListSheetViewModel)
         {
             ActivateTab(ReferenceTabs.Single(t => t.Kind == SheetKind.SisoEntityList));
@@ -577,7 +630,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
     /// <summary>Goes to the entity's row on its system's sheet (staying on it when it is already open).</summary>
     public void RevealEntity(long systemId, long entityId)
     {
-        ActiveSheet?.RequestEndEdit();
+        if (!EndActiveEdit())
+        {
+            return;
+        }
+
         if (ActiveSheet is not SystemSheetViewModel { SystemId: var current } || current != systemId)
         {
             if (SystemTabs.FirstOrDefault(t => t.SystemId == systemId) is not { } tab)
@@ -613,7 +670,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
     /// </summary>
     private async Task LoadBundledFieldNamesAsync(WorkbookSession session)
     {
-        if (!session.Workbook.SisoFieldNames.IsEmpty || !File.Exists(_bundledSisoPath))
+        if (!session.Workbook.SisoFieldNames.IsEmpty || !_bundledSiso.Exists)
         {
             return;
         }
@@ -623,8 +680,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
         {
             names = await Task.Run(() =>
             {
-                using FileStream xml = File.OpenRead(_bundledSisoPath);
-                return SisoFieldNamesReader.Read(xml, Path.GetFileName(_bundledSisoPath));
+                using Stream xml = _bundledSiso.Open();
+                return SisoFieldNamesReader.Read(xml, _bundledSiso.FileName);
             });
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SisoImportException)
@@ -651,7 +708,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
         SheetTabViewModel? tab = problem.Sheet == SheetKind.System
             ? SystemTabs.FirstOrDefault(t => t.SystemId == problem.SystemId)
             : ReferenceTabs.FirstOrDefault(t => t.Kind == problem.Sheet);
-        if (tab is null || Session is null)
+        if (tab is null || Session is null || !EndActiveEdit())
         {
             return;
         }
@@ -733,8 +790,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
 
         try
         {
-            using FileStream xml = File.OpenRead(_bundledSisoPath);
-            SisoImportResult import = SisoRef010XmlImporter.Import(xml, Path.GetFileName(_bundledSisoPath));
+            using Stream xml = _bundledSiso.Open();
+            SisoImportResult import = SisoRef010XmlImporter.Import(xml, _bundledSiso.FileName);
             session.Workbook.ReplaceImported(import.Entries, import.Version);
             session.Workbook.SetSisoFieldNames(import.FieldNames);
             session.SaveSisoImport();
@@ -748,6 +805,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
 
     private void Attach(WorkbookSession session)
     {
+        ActiveSheet?.RequestEndEdit(); // into the workbook being closed, before it is
         Session?.Dispose();
         Session = session;
         try

@@ -43,14 +43,74 @@ public class EntityTableTests
     }
 
     [Fact]
-    public void Import_UnknownHeaders_OneErrorListingAll()
+    public void Import_UnknownHeaders_AreSkippedAndListed_AndBlankHeadersSkippedQuietly()
     {
-        EntityImportResult result = Read("Entity Name,Entity Type,SISO Entity Type,Radar X,RCS (W/sr),Colour", "a,,,1,2,3");
+        EntityImportResult result = Read("Entity Name,Radar X,Entity Type,,RCS (W/sr),SISO Entity Type,Colour", "a,1,,x,2,1:2:222:1:3:0:0,3");
 
-        string error = Assert.Single(result.Errors);
-        Assert.Contains("\"Radar X\", \"RCS (W/sr)\", \"Colour\"", error, StringComparison.Ordinal);
-        Assert.Contains("Valid Headers Are", error, StringComparison.Ordinal);
-        Assert.Empty(result.Rows);
+        Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Errors));
+        Assert.Equal(["Radar X", "RCS (W/sr)", "Colour"], result.SkippedHeaders);
+        EntityImportRow row = Assert.Single(result.Rows);
+        Assert.Equal(("a", "1:2:222:1:3:0:0"), (row.Name, row.SisoText));
+        Assert.Empty(row.CustomValues);
+    }
+
+    [Theory]
+    [InlineData("Entity Note")] // two letters from "Entity Name": a column of its own
+    [InlineData("Entity Date")]
+    [InlineData("Notes")]
+    public void Import_AColumnOfItsOwnNearAKnownName_IsSkippedNotAnError(string header)
+    {
+        EntityImportResult result = Read($"Entity Name,Entity Type,{header}", "a,,x");
+
+        Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Errors));
+        Assert.Equal([header], result.SkippedHeaders);
+    }
+
+    [Fact]
+    public void Import_ANumberedColumnNextToACustomOne_IsSkippedNotAnError()
+    {
+        _sample.Workbook.AddCustomColumn("Weapon 1", null, CustomColumnType.Text);
+
+        EntityImportResult result = Read("Entity Name,Entity Type,Weapon 1,Weapon 2", "a,,x,y");
+
+        Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Errors));
+        Assert.Equal(["Weapon 2"], result.SkippedHeaders);
+    }
+
+    [Fact]
+    public void Import_UnknownHeaderRepeated_IsListedOnce()
+    {
+        EntityImportResult result = Read("Entity Name,Notes,Entity Type,notes", "a,x,,y");
+
+        Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Errors));
+        Assert.Equal(["Notes"], result.SkippedHeaders);
+    }
+
+    [Theory]
+    [InlineData("SISO Entity Types", "SISO Entity Type")]
+    [InlineData("SISO-Entity-Type", "SISO Entity Type")]
+    [InlineData("RCS [dBsm]", "RCS (dBsm)")]
+    [InlineData("Entity Nme", "Entity Name")]
+    public void Import_HeaderThatLooksLikeAKnownColumn_IsAnError(string header, string known)
+    {
+        EntityImportResult result = Read($"Entity Name,Entity Type,{header}", "a,,1");
+
+        Assert.Equal(
+            $"The column \"{header}\" is not a known column, but it looks like \"{known}\". Rename it to \"{known}\" to import its values, or remove it.",
+            result.Errors[0]);
+    }
+
+    [Fact]
+    public void Import_WithoutSisoEntityType_ImportsTheEntitiesUnmapped()
+    {
+        EntityImportResult result = Read("Entity Name,Entity Type,RCS", "Fighter_E,20:110:007:003:000:000:000,5");
+
+        Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Errors));
+        Assert.Empty(result.SkippedHeaders);
+        EntityImporter.Apply(_sample.Workbook, _target.Id, result);
+        NativeEntity fighter = Assert.Single(_target.Entities);
+        Assert.Equal((string.Empty, (SisoEntityType?)null), (fighter.SisoText, fighter.SisoType));
+        Assert.Equal("5", fighter.CustomValues[_sample.Rcs.Id]);
     }
 
     [Fact]
@@ -58,9 +118,29 @@ public class EntityTableTests
     {
         EntityImportResult result = Read("Entity Name,RCS,RCS (dBsm)", "a,1,2");
 
-        Assert.Contains(result.Errors, e => e.Contains("\"RCS\" And \"RCS (dBsm)\" Are The Same Column", StringComparison.Ordinal));
-        Assert.Contains(result.Errors, e => e.Contains("\"Entity Type\" Is Missing", StringComparison.Ordinal));
-        Assert.Contains(result.Errors, e => e.Contains("\"SISO Entity Type\" Is Missing", StringComparison.Ordinal));
+        Assert.Contains("The columns \"RCS\" and \"RCS (dBsm)\" both go into the RCS (dBsm) column. Remove one of them.", result.Errors);
+        Assert.Contains(
+            "The file has no \"Entity Type\" column. Every import needs Entity Name and Entity Type; SISO Entity Type and custom columns are optional.",
+            result.Errors);
+        Assert.Equal(2, result.Errors.Count);
+    }
+
+    [Fact]
+    public void Import_MissingBothRequiredHeaders_NamesBothInOneSentence()
+    {
+        EntityImportResult result = Read("SISO Entity Type,Notes", "1:2:222:1:3:0:0,x");
+
+        Assert.StartsWith("The file has no \"Entity Name\" and \"Entity Type\" column.", Assert.Single(result.Errors), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Import_InvalidEntityType_SaysWhatIsWrongInOneSentence()
+    {
+        EntityImportResult result = Read("Entity Name,Entity Type", "Bad_E,1:2:3");
+
+        Assert.Equal(
+            "Line 2: Entity Type \"1:2:3\" is not valid. An entity type needs 7 numbers separated by ':', e.g. 20:110:007:003:000:000:000, but this has 3 parts.",
+            Assert.Single(result.Errors));
     }
 
     [Fact]
@@ -77,11 +157,11 @@ public class EntityTableTests
 
         Assert.False(result.IsValid);
         Assert.Empty(result.Rows);
-        Assert.Contains("Line 3: RCS (dBsm) Needs A Number, Not \"big\".", result.Errors);
-        Assert.Contains("Line 4: Entity Name \"good\" Is Already On Line 2.", result.Errors);
+        Assert.Contains("Line 3: RCS (dBsm) must be a number, but it is \"big\".", result.Errors);
+        Assert.Contains("Line 4: the name \"good\" is already used on line 2. Entity names must be unique.", result.Errors);
         Assert.Contains(result.Errors, e => e.StartsWith("Line 5: Entity Type", StringComparison.Ordinal));
-        Assert.Contains("Line 6: Entity Name Is Required.", result.Errors);
-        Assert.Contains("Line 7: Has 5 Values But There Are Only 4 Headers.", result.Errors);
+        Assert.Contains("Line 6: Entity Name is empty. Every entity needs a name.", result.Errors);
+        Assert.Contains("Line 7 has 5 values, but the header line has only 4. Put any value that contains a comma in quotes.", result.Errors);
         Assert.Throws<InvalidOperationException>(() => EntityImporter.Apply(_sample.Workbook, _target.Id, result));
         Assert.Empty(_target.Entities);
     }
@@ -93,7 +173,7 @@ public class EntityTableTests
 
         EntityImportResult result = Read(systemB.Id, "Entity Name,Entity Type,SISO Entity Type", "fighter_gen4_a,,");
 
-        Assert.Equal("Line 2: System B Already Has An Entity Named \"fighter_gen4_a\".", Assert.Single(result.Errors));
+        Assert.Equal("Line 2: System B already has an entity named \"fighter_gen4_a\".", Assert.Single(result.Errors));
     }
 
     [Theory]
@@ -101,13 +181,13 @@ public class EntityTableTests
     [InlineData("\r\n\r\n")]
     public void Import_EmptyFile_IsAnError(string text)
     {
-        Assert.Contains("Empty", Assert.Single(Read(text).Errors), StringComparison.Ordinal);
+        Assert.StartsWith("The file is empty.", Assert.Single(Read(text).Errors), StringComparison.Ordinal);
     }
 
     [Fact]
     public void Import_MalformedCsv_IsAnError()
     {
-        Assert.Contains("Not Closed", Assert.Single(Read("Entity Name,Entity Type,SISO Entity Type", "\"open,,").Errors), StringComparison.Ordinal);
+        Assert.Contains("no closing quote", Assert.Single(Read("Entity Name,Entity Type,SISO Entity Type", "\"open,,").Errors), StringComparison.Ordinal);
     }
 
     [Theory]
@@ -202,6 +282,19 @@ public class EntityTableTests
     }
 
     [Fact]
+    public void Excel_CellsRightOfTheLastHeader_AreIgnored()
+    {
+        using var stream = new MemoryStream();
+        XlsxFixture.WriteWithSharedStrings(stream, ["Entity Name", "Entity Type"], ["Extra_E", "20:110:007:003:000:000:000", "a note"]);
+        stream.Position = 0;
+
+        EntityImportResult result = EntityImporter.Read(stream, TableFileFormat.Xlsx, _sample.Workbook, _target.Id);
+
+        Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Errors));
+        Assert.Equal("Extra_E", Assert.Single(result.Rows).Name);
+    }
+
+    [Fact]
     public void Excel_RowErrors_NameTheExcelRow_NotASheetRow()
     {
         using var stream = new MemoryStream();
@@ -210,7 +303,7 @@ public class EntityTableTests
 
         EntityImportResult result = EntityImporter.Read(stream, TableFileFormat.Xlsx, _sample.Workbook, _target.Id);
 
-        Assert.Equal("Excel Row 2: Entity Name Is Required.", Assert.Single(result.Errors));
+        Assert.Equal("Excel row 2: Entity Name is empty. Every entity needs a name.", Assert.Single(result.Errors));
     }
 
     [Fact]
@@ -222,7 +315,7 @@ public class EntityTableTests
 
         EntityImportResult result = EntityImporter.Read(stream, TableFileFormat.Xlsx, _sample.Workbook, _target.Id);
 
-        Assert.Equal("Excel Row 6: Entity Name \"Five_E\" Is Already On Excel Row 5.", Assert.Single(result.Errors));
+        Assert.Equal("Excel row 6: the name \"Five_E\" is already used on Excel row 5. Entity names must be unique.", Assert.Single(result.Errors));
     }
 
     [Fact]
@@ -234,7 +327,7 @@ public class EntityTableTests
 
         EntityImportResult result = EntityImporter.Read(stream, TableFileFormat.Xlsx, _sample.Workbook, _target.Id);
 
-        Assert.StartsWith("Excel Row 3: A Cell Is Past Excel's Last Column", Assert.Single(result.Errors), StringComparison.Ordinal);
+        Assert.StartsWith("Excel row 3: a cell is past Excel's last column", Assert.Single(result.Errors), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -246,7 +339,7 @@ public class EntityTableTests
 
         EntityImportResult result = EntityImporter.Read(stream, TableFileFormat.Xlsx, _sample.Workbook, _target.Id);
 
-        Assert.Equal("The File Is Empty; The First Row Must Be The Column Headers.", Assert.Single(result.Errors));
+        Assert.Equal("The file is empty. Its first row must hold the column headers, e.g. Entity Name, Entity Type.", Assert.Single(result.Errors));
     }
 
     [Fact]
@@ -254,7 +347,7 @@ public class EntityTableTests
     {
         EntityImportResult result = EntityImporter.Read(new MemoryStream("not a zip"u8.ToArray()), TableFileFormat.Xlsx, _sample.Workbook, _target.Id);
 
-        Assert.Contains("Not An Excel Workbook", Assert.Single(result.Errors), StringComparison.Ordinal);
+        Assert.Contains("not an Excel workbook", Assert.Single(result.Errors), StringComparison.Ordinal);
     }
 
     [Fact]

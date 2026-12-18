@@ -130,6 +130,9 @@ public abstract partial class SheetViewModel : ObservableObject
     /// <summary>The entry's whole name; a custom entry's comes from its code (<see cref="SisoHierarchy.PathOf"/>).</summary>
     internal string SisoPathOf(SisoEntry entry) => SisoHierarchy.PathOf(Workbook.SisoList, entry);
 
+    /// <summary>The entry's country name (<see cref="SisoFieldTexts.CountryOf"/>), or null while it is not known.</summary>
+    internal string? SisoCountryOf(SisoEntry entry) => SisoFieldTexts.CountryOf(Workbook.SisoFieldNames, entry.Code.Country);
+
     /// <summary>Whether SISO-REF-010 still stands behind an entry (the type, or its Kind, Domain or Country value).</summary>
     internal SisoStatus SisoStatusOf(SisoEntry entry) => Workbook.SisoFieldNames.StatusOf(entry.Code, entry.IsDeprecated);
 
@@ -143,6 +146,9 @@ public abstract partial class SheetViewModel : ObservableObject
 
     /// <summary>A data row is selected (the details pane then says when it has no SISO entity type).</summary>
     public bool HasCurrentRow => CurrentItem is not null;
+
+    /// <summary>The selected row's SISO entity type is left blank (not mapped yet), as opposed to not valid.</summary>
+    public virtual bool IsCurrentRowUnmapped => false;
 
     /// <summary>Asks the view to commit the cell or row being edited, as clicking another cell would.</summary>
     public event EventHandler? EndEditRequested;
@@ -273,6 +279,7 @@ public abstract partial class SheetViewModel : ObservableObject
     {
         SearchQuery = SisoSuggestionService.Normalize(value);
         SearchTerm = value.Trim();
+        RequestEndEdit(); // as the filters do: an open cell edit would hold the search back until it ends
         OnSearchChanged();
     }
 
@@ -284,7 +291,16 @@ public abstract partial class SheetViewModel : ObservableObject
     /// Asks the grid to commit the cell being edited, if any: before a filter applies (the chips keep the grid's focus, so
     /// the grid would otherwise stay in its edit and the filter wait for it), or before leaving for a row elsewhere.
     /// </summary>
-    public void RequestEndEdit() => EndEditRequested?.Invoke(this, EventArgs.Empty);
+    /// <returns>False when the cell refused its value and is still being edited (the reason shows beside it): an action
+    /// that would replace or leave the rows should then stop, or the typed text would be lost without a word.</returns>
+    public bool RequestEndEdit()
+    {
+        EndEditRequested?.Invoke(this, EventArgs.Empty);
+        return !IsEditingRow(EditableRows);
+    }
+
+    /// <summary>The rows the grid edits (the sheet's RowsView).</summary>
+    protected abstract IEditableCollectionView EditableRows { get; }
 
     /// <summary>Whether the grid is adding or editing a row of <paramref name="view"/>; until that ends, refreshing the view throws.</summary>
     protected static bool IsEditingRow(IEditableCollectionView view)

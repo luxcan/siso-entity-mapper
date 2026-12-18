@@ -228,6 +228,9 @@
           <MenuItem Header="{x:Static res:Strings.MenuThemeDark}" Command="{Binding UseDarkThemeCommand}" IsCheckable="False"
                     IsChecked="{Binding IsDarkTheme, Mode=OneWay}" />
         </MenuItem>
+        <MenuItem Header="{x:Static res:Strings.MenuHelp}">
+          <MenuItem Header="{x:Static res:Strings.MenuAbout}" Click="OnAbout" />
+        </MenuItem>
       </Menu>
 
       <!-- Status bar: Ready and the sheet's status; on the right the SISO-REF-010 version and the workbook (full path on hover). -->

@@ -1,4 +1,3 @@
-using System.IO;
 using System.Windows;
 using SisoEntityMapper.App.Services;
 using SisoEntityMapper.App.ViewModels;
@@ -14,7 +13,7 @@ public partial class App : Application
         var shell = new MainViewModel(
             new DialogService(),
             new AppSettingsStore(AppSettingsStore.DefaultFilePath),
-            Path.Combine(AppContext.BaseDirectory, "Data", "SISO-REF-010.xml"),
+            BundledSisoList.Embedded(),
             AppContext.BaseDirectory);
         Exit += (_, _) => shell.Dispose();
         ThemeResources.Apply(shell.IsDarkTheme);

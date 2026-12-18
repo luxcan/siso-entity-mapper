@@ -33,6 +33,8 @@ public class ViewSmokeTests(WpfApp app)
             new MessageDialog("Delete?", "Message", "Delete System", isDanger: true),
             new ExportDialog(new ExportDialogViewModel(exportSample.Workbook, exportSample.System("System B"), exportSample.System("System B").Entities, null)),
             new MappingExportDialog(new MappingExportDialogViewModel(exportSample.Workbook, exportSample.System("System B"))),
+            new AboutDialog(),
+            new NoticesDialog("Notices"),
         ];
         foreach (Window window in windows)
         {

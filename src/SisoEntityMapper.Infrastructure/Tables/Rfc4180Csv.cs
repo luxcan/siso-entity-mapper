@@ -62,7 +62,7 @@ internal static class Rfc4180Csv
                     fieldWasQuoted = true;
                     break;
                 case '"':
-                    throw new FormatException($"Line {line}: A Quote Must Start The Value, Or Be Doubled Inside A Quoted Value.");
+                    throw new FormatException($"Line {line}: a quote (\") can only start a value. Inside a quoted value, write it twice (\"\").");
                 case var s when s == separator:
                     fields.Add(field.ToString());
                     field.Clear();
@@ -78,7 +78,7 @@ internal static class Rfc4180Csv
                 default:
                     if (fieldWasQuoted)
                     {
-                        throw new FormatException($"Line {line}: Text After A Closing Quote; Put The Whole Value In Quotes.");
+                        throw new FormatException($"Line {line}: there is text after a closing quote. Put the whole value in quotes.");
                     }
 
                     field.Append(c);
@@ -88,7 +88,7 @@ internal static class Rfc4180Csv
 
         if (inQuotes)
         {
-            throw new FormatException($"Line {recordLine}: A Quoted Value Is Not Closed.");
+            throw new FormatException($"Line {recordLine}: a quoted value has no closing quote.");
         }
 
         EndRecord(atEnd: true);

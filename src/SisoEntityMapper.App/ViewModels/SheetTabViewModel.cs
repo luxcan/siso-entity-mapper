@@ -29,7 +29,7 @@ public sealed partial class SheetTabViewModel : ObservableObject
     public partial bool IsActive { get; set; }
 
     [RelayCommand]
-    private void Select() => _owner.ActivateTab(this);
+    private void Select() => _owner.SelectTab(this);
 
     [RelayCommand]
     private void Rename() => _owner.RenameSystem(this);
