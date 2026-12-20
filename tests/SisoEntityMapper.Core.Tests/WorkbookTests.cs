@@ -11,7 +11,7 @@ public class WorkbookTests
         workbook.AddSystem("System A");
 
         DomainRuleException error = Assert.Throws<DomainRuleException>(() => workbook.AddSystem(" system a "));
-        Assert.Contains("Already Exists", error.Message, StringComparison.Ordinal);
+        Assert.Contains("already exists", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -90,7 +90,7 @@ public class WorkbookTests
 
         DomainRuleException error = Assert.Throws<DomainRuleException>(() =>
             sample.Workbook.SetCustomValue(systemId, entity.Id, sample.Rcs.Id, "abc"));
-        Assert.Contains("RCS Needs A Number", error.Message, StringComparison.Ordinal);
+        Assert.Contains("RCS must be a number", error.Message, StringComparison.Ordinal);
 
         sample.Workbook.SetCustomValue(systemId, entity.Id, sample.Rcs.Id, "-10.5");
         Assert.Equal("-10.5", entity.CustomValues[sample.Rcs.Id]);

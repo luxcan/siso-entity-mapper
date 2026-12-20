@@ -12,7 +12,7 @@ public static class PasswordPolicy
     {
         if (!IsAcceptable(password))
         {
-            throw new ArgumentException($"A Password Needs At Least {MinimumLength} Characters.", parameterName);
+            throw new ArgumentException($"A password needs at least {MinimumLength} characters.", parameterName);
         }
     }
 }

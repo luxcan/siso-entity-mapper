@@ -31,7 +31,7 @@ public static class EntityCheck
 
         if (entity.SisoType is not SisoEntityType code || !sisoList.TryGet(code, out SisoEntry entry))
         {
-            return new CheckResult(CheckKind.NotInList, "Not In SISO Entity List");
+            return new CheckResult(CheckKind.NotInList, "Not in SISO Entity List");
         }
 
         return entry.IsCustom

@@ -4,7 +4,7 @@ namespace SisoEntityMapper.Infrastructure.Storage;
 internal sealed class WrongPasswordException : Exception
 {
     public WrongPasswordException()
-        : base("Wrong Password, Or Not A SISO Entity Mapper Workbook.")
+        : base("Wrong password, or this isn't a SISO Entity Mapper workbook.")
     {
     }
 
@@ -14,7 +14,7 @@ internal sealed class WrongPasswordException : Exception
     }
 
     public WrongPasswordException(Exception innerException)
-        : base("Wrong Password, Or Not A SISO Entity Mapper Workbook.", innerException)
+        : base("Wrong password, or this isn't a SISO Entity Mapper workbook.", innerException)
     {
     }
 

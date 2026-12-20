@@ -49,9 +49,11 @@ first start.
 
 Each workbook is one SQLite file, saved wherever you choose. The password is optional per workbook. With one, the file is
 encrypted with **SQLite3 Multiple Ciphers** (`SQLite3MC.PCLRaw.bundle` 2.7.1, MIT licence, free for commercial and
-non-commercial use), default cipher ChaCha20-Poly1305, and the password is asked on every open and never stored; without one,
-it is a plain SQLite file. SQLite3 Multiple Ciphers was chosen over the SQLitePCLRaw-hosted encryption bundles, which are
-deprecated from SQLitePCLRaw 3.0.
+non-commercial use), cipher AEGIS-256 with an Argon2id key (19 MiB, 2 passes), and the password is asked on every open
+and never stored; without one, it is a plain SQLite file. SQLite3 Multiple Ciphers was chosen over the SQLitePCLRaw-hosted
+encryption bundles, which are deprecated from SQLitePCLRaw 3.0.
+Workbooks protected with version 0.2.2 or earlier (ChaCha20-Poly1305) do not open: remove their password in that version
+first, then add it again after upgrading.
 Settings are in `%LOCALAPPDATA%\SisoEntityMapper\settings.json`: the last opened workbook, whether the Details pane was open,
 the dark theme, and the Export dialog's columns when "Remember These Columns" is ticked. Never a password.
 

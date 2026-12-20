@@ -92,9 +92,7 @@ public sealed partial class MappingExportDialogViewModel : ObservableObject
             return;
         }
 
-        string summary = export.Problems.Count == 1
-            ? Strings.MappingExportProblemOne
-            : string.Format(CultureInfo.CurrentCulture, Strings.MappingExportProblemMany, export.Problems.Count);
+        string summary = string.Format(CultureInfo.CurrentCulture, CountText.Choose(export.Problems.Count, Strings.MappingExportProblemOne, Strings.MappingExportProblemMany), export.Problems.Count);
         ProblemText = summary + Environment.NewLine + string.Join(Environment.NewLine, export.Problems);
     }
 }

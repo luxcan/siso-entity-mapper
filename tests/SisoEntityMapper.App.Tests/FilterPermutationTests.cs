@@ -405,7 +405,7 @@ public sealed class FilterPermutationTests
             CoverageFilter.MissingInSome => mappedIn < systems.Count,
             _ => true,
         };
-        string name = entry is null ? "Not In SISO Entity List" : SisoHierarchy.PathOf(List, entry);
+        string name = entry is null ? "Not in SISO Entity List" : SisoHierarchy.PathOf(List, entry);
         bool searchOk = SisoMatches(code.ToString(), name, search)
             || systems.SelectMany(s => s.Entities).Any(e => e.SisoType == code && e.Name.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase));
         return sourceOk && PassesStatus(entry, status, rowNeedsAnEntry: true) && coverageOk && PassesCode(code, chosen) && searchOk;
@@ -480,7 +480,7 @@ public sealed class FilterPermutationTests
             failures.Add($"{what}: expected [{string.Join(", ", expected)}] but shown [{string.Join(", ", shown)}]");
         }
 
-        string count = string.Format(CultureInfo.CurrentCulture, "{0:N0} Of {1:N0}", shown.Count, total);
+        string count = string.Format(CultureInfo.CurrentCulture, "{0:N0} of {1:N0}", shown.Count, total);
         bool filtered = filters > 0 || search.Length > 0;
         if (sheet.ActiveFilterCount != filters || sheet.ShownCountText != count || sheet.IsFiltered != filtered)
         {

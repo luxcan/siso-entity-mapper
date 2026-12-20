@@ -4,7 +4,7 @@ namespace SisoEntityMapper.App.Services;
 /// <param name="Title">Dialog title.</param>
 /// <param name="FilePath">The workbook file.</param>
 /// <param name="AskCurrentPassword">Change Password: also ask for the current one.</param>
-/// <param name="OfferNoPassword">New Workbook: offer "No Password" as well as "Protect With A Password".</param>
+/// <param name="OfferNoPassword">New Workbook: offer "No Password" as well as "Protect with a Password".</param>
 /// <param name="ConfirmText">The primary button.</param>
 public sealed record NewPasswordPrompt(
     string Title,

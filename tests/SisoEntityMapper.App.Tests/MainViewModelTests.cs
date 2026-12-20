@@ -80,7 +80,7 @@ public sealed class MainViewModelTests : IDisposable
         await _shell.StartAsync();
 
         Assert.Equal(["Enter Password"], _dialogs.PasswordPromptTitles);
-        Assert.Contains("Wrong Password", Assert.Single(_dialogs.PasswordErrors), StringComparison.Ordinal);
+        Assert.Contains("Wrong password", Assert.Single(_dialogs.PasswordErrors), StringComparison.Ordinal);
         Assert.True(_shell.HasWorkbook);
         Assert.True(_shell.IsPasswordProtected);
     }
@@ -224,7 +224,7 @@ public sealed class MainViewModelTests : IDisposable
         _dialogs.Texts.Enqueue("System C");
         _shell.AddSystemCommand.Execute(null);
         Assert.Equal(["System A", "System B", "System C"], _shell.SystemTabs.Select(t => t.Title));
-        Assert.Contains("Already Exists", Assert.Single(_dialogs.TextErrors), StringComparison.Ordinal);
+        Assert.Contains("already exists", Assert.Single(_dialogs.TextErrors), StringComparison.Ordinal);
         Assert.True(_shell.SystemTabs[2].IsActive);
 
         _dialogs.Texts.Enqueue("System Bravo");
@@ -237,7 +237,7 @@ public sealed class MainViewModelTests : IDisposable
         _shell.SystemTabs[0].DeleteCommand.Execute(null);
         (string title, string message, bool isDanger) = Assert.Single(_dialogs.ConfirmRequests);
         Assert.Equal("Delete “System Bravo”?", title);
-        Assert.Contains("With Its 0 Entities", message, StringComparison.Ordinal);
+        Assert.Contains("and its 0 entities", message, StringComparison.Ordinal);
         Assert.True(isDanger);
 
         _shell.CloseWorkbookCommand.Execute(null);
@@ -353,7 +353,7 @@ public sealed class MainViewModelTests : IDisposable
 
         ProblemItemViewModel problem = Assert.Single(_shell.Problems);
         Assert.Equal("Problems (1)", _shell.ProblemsTitle);
-        Assert.Equal(("Row 2 · SISO Entity Type", "Not In SISO Entity List", "Truck_A"), (problem.Problem.Cell, problem.Problem.Text, problem.Problem.Subject));
+        Assert.Equal(("Row 2 · SISO Entity Type", "Not in SISO Entity List", "Truck_A"), (problem.Problem.Cell, problem.Problem.Text, problem.Problem.Subject));
         Assert.True(problem.IsError);
 
         _shell.ReferenceTabs[0].SelectCommand.Execute(null);
@@ -384,12 +384,12 @@ public sealed class MainViewModelTests : IDisposable
         _dialogs.NewPasswords.Enqueue(("not it", "battery staple"));
         _dialogs.NewPasswords.Enqueue((Password, "battery staple"));
         _shell.ChangePasswordCommand.Execute(null);
-        Assert.Equal("The Current Password Is Wrong.", Assert.Single(_dialogs.PasswordErrors));
+        Assert.Equal("The current password is wrong. Please try again.", Assert.Single(_dialogs.PasswordErrors));
 
         _dialogs.Passwords.Enqueue("battery staple");
         _shell.RemovePasswordCommand.Execute(null);
         Assert.True(_shell.IsUnprotected);
-        Assert.Equal("Remove The Password?", _dialogs.PasswordPromptTitles.Last());
+        Assert.Equal("Remove the Password?", _dialogs.PasswordPromptTitles.Last());
     }
 
     private void CreateWorkbook(string? password)

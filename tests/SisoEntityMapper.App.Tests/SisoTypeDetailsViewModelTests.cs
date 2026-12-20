@@ -143,7 +143,7 @@ public class SisoTypeDetailsViewModelTests
 
         Assert.Equal("1 under it:", _details.ChildrenText);
         Assert.Equal(["Fighter, Type 1 (Training Variant)"], _details.Children.Select(c => c.Text));
-        Assert.Equal("1 others under Fighter:", _details.SiblingsText);
+        Assert.Equal("1 other under Fighter:", _details.SiblingsText);
         Assert.Equal(["Fighter, Type 2"], _details.Siblings.Select(c => c.Text));
     }
 
@@ -162,7 +162,7 @@ public class SisoTypeDetailsViewModelTests
         Show("1:2:222:1:9:0:0");
 
         Assert.False(_details.IsInList);
-        Assert.Equal(("Unknown SISO Entity Type", "Not In SISO Entity List"), (_details.Title, _details.SourceText));
+        Assert.Equal(("Unknown SISO Entity Type", "Not in SISO Entity List"), (_details.Title, _details.SourceText));
         Assert.Equal("Not in the list", _details.Fields[4].Meaning);
         Assert.Equal("Fighter", _details.Fields[3].Meaning);
     }

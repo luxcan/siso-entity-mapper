@@ -79,7 +79,7 @@ public class SisoSuggestionServiceTests
             ],
             result.Items.Select(s => s.Entry.Code.ToString()));
         Assert.Equal(8, result.Total);
-        Assert.Equal("Showing 7 Of 8 · Keep Typing To Narrow", result.HeaderText);
+        Assert.Equal("Showing 7 of 8 · keep typing to narrow", result.HeaderText);
     }
 
     [Fact]
@@ -112,8 +112,8 @@ public class SisoSuggestionServiceTests
 
         Suggestion trainer = result.Items[0];
         Assert.True(trainer.Entry.IsCustom);
-        Assert.Equal("Used By System A", trainer.UsageText);
-        Assert.Equal("Used By System A, System C", result.Items[1].UsageText);
+        Assert.Equal("Used by System A", trainer.UsageText);
+        Assert.Equal("Used by System A, System C", result.Items[1].UsageText);
         Assert.Equal("Used Here", result.Items[3].UsageText);
         Assert.Equal(string.Empty, result.Items[6].UsageText);
     }
@@ -126,7 +126,7 @@ public class SisoSuggestionServiceTests
         Assert.Equal(
             ["1:2:222:20:1:0:0", "1:2:222:21:1:0:0", "1:2:225:20:1:0:0"],
             result.Items.Select(s => s.Entry.Code.ToString()));
-        Assert.Equal("3 Matches", result.HeaderText);
+        Assert.Equal("3 matches", result.HeaderText);
     }
 
     [Fact]
@@ -150,7 +150,7 @@ public class SisoSuggestionServiceTests
     [Fact]
     public void Search_SingleMatchHeader()
     {
-        Assert.Equal("1 Match", Search(new SampleWorkbook(), "submarine").HeaderText);
+        Assert.Equal("1 match", Search(new SampleWorkbook(), "submarine").HeaderText);
     }
 
     [Fact]

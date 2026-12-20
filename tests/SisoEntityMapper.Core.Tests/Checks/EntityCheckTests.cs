@@ -44,7 +44,7 @@ public class EntityCheckTests
         CheckResult check = CheckByName(sample, "System B")["UAV_Recon_B"];
 
         Assert.Equal(CheckKind.NotInList, check.Kind);
-        Assert.Equal("Not In SISO Entity List", check.Text);
+        Assert.Equal("Not in SISO Entity List", check.Text);
     }
 
     [Fact]
@@ -57,8 +57,8 @@ public class EntityCheckTests
 
         Dictionary<string, CheckResult> checks = CheckByName(sample, "System B");
 
-        Assert.Equal("Not In SISO Entity List", checks["Fighter_Gen4_A"].Text);
-        Assert.Equal("Not In SISO Entity List", checks["Helo_Attack_B"].Text);
+        Assert.Equal("Not in SISO Entity List", checks["Fighter_Gen4_A"].Text);
+        Assert.Equal("Not in SISO Entity List", checks["Helo_Attack_B"].Text);
         Assert.Equal("OK", checks["Fighter_Gen4_A_Late"].Text);
     }
 

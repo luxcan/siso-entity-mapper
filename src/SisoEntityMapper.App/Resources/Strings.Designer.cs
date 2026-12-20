@@ -9,7 +9,7 @@
 
 namespace SisoEntityMapper.App.Resources
 {
-    /// <summary>All UI strings, in Title Case.</summary>
+    /// <summary>All UI strings: Title Case for titles, labels and buttons; sentence case for hints and messages.</summary>
     [global::System.CodeDom.Compiler.GeneratedCode("System.Resources.Tools.StronglyTypedResourceBuilder", "17.0.0.0")]
     [global::System.Diagnostics.DebuggerNonUserCode]
     [global::System.Runtime.CompilerServices.CompilerGenerated]
@@ -32,9 +32,7 @@ namespace SisoEntityMapper.App.Resources
         public static string MenuCloseWorkbook => ResourceManager.GetString("MenuCloseWorkbook", Culture)!;
         public static string MenuExit => ResourceManager.GetString("MenuExit", Culture)!;
         public static string StartNewWorkbook => ResourceManager.GetString("StartNewWorkbook", Culture)!;
-        public static string StartNewWorkbookHint => ResourceManager.GetString("StartNewWorkbookHint", Culture)!;
         public static string StartOpenWorkbook => ResourceManager.GetString("StartOpenWorkbook", Culture)!;
-        public static string StartOpenWorkbookHint => ResourceManager.GetString("StartOpenWorkbookHint", Culture)!;
         public static string Validate => ResourceManager.GetString("Validate", Culture)!;
         public static string ProblemsTitle => ResourceManager.GetString("ProblemsTitle", Culture)!;
         public static string ProblemsHelp => ResourceManager.GetString("ProblemsHelp", Culture)!;
@@ -119,11 +117,11 @@ namespace SisoEntityMapper.App.Resources
         public static string ChangeToNumber => ResourceManager.GetString("ChangeToNumber", Culture)!;
         public static string ChangeToNumberTitle => ResourceManager.GetString("ChangeToNumberTitle", Culture)!;
         public static string ChangeToNumberMessage => ResourceManager.GetString("ChangeToNumberMessage", Culture)!;
+        public static string ChangeToNumberMessageOne => ResourceManager.GetString("ChangeToNumberMessageOne", Culture)!;
         public static string ColumnNameLabel => ResourceManager.GetString("ColumnNameLabel", Culture)!;
         public static string EntityImportFailedTitle => ResourceManager.GetString("EntityImportFailedTitle", Culture)!;
         public static string EntityImportFailedMessage => ResourceManager.GetString("EntityImportFailedMessage", Culture)!;
         public static string EntityImportedMessage => ResourceManager.GetString("EntityImportedMessage", Culture)!;
-        public static string EntityImportedMessageOne => ResourceManager.GetString("EntityImportedMessageOne", Culture)!;
         public static string EntityImportSkippedColumns => ResourceManager.GetString("EntityImportSkippedColumns", Culture)!;
         public static string TemplateFileName => ResourceManager.GetString("TemplateFileName", Culture)!;
         public static string DeleteCustomEntry => ResourceManager.GetString("DeleteCustomEntry", Culture)!;
@@ -148,8 +146,27 @@ namespace SisoEntityMapper.App.Resources
         public static string ImportSummaryCounts => ResourceManager.GetString("ImportSummaryCounts", Culture)!;
         public static string ImportKeepsCustom => ResourceManager.GetString("ImportKeepsCustom", Culture)!;
         public static string ImportRemovedButUsed => ResourceManager.GetString("ImportRemovedButUsed", Culture)!;
+        public static string ImportRemovedButUsedOne => ResourceManager.GetString("ImportRemovedButUsedOne", Culture)!;
         public static string ImportNowConflicting => ResourceManager.GetString("ImportNowConflicting", Culture)!;
+        public static string ImportNowConflictingOne => ResourceManager.GetString("ImportNowConflictingOne", Culture)!;
         public static string ImportWarnings => ResourceManager.GetString("ImportWarnings", Culture)!;
+        public static string AndMore => ResourceManager.GetString("AndMore", Culture)!;
+        public static string CountEntity => ResourceManager.GetString("CountEntity", Culture)!;
+        public static string CountEntities => ResourceManager.GetString("CountEntities", Culture)!;
+        public static string CountEntityTitle => ResourceManager.GetString("CountEntityTitle", Culture)!;
+        public static string CountEntitiesTitle => ResourceManager.GetString("CountEntitiesTitle", Culture)!;
+        public static string CountCustomColumn => ResourceManager.GetString("CountCustomColumn", Culture)!;
+        public static string CountCustomColumns => ResourceManager.GetString("CountCustomColumns", Culture)!;
+        public static string CountValue => ResourceManager.GetString("CountValue", Culture)!;
+        public static string CountValues => ResourceManager.GetString("CountValues", Culture)!;
+        public static string CountCell => ResourceManager.GetString("CountCell", Culture)!;
+        public static string CountCells => ResourceManager.GetString("CountCells", Culture)!;
+        public static string CountOther => ResourceManager.GetString("CountOther", Culture)!;
+        public static string CountOthers => ResourceManager.GetString("CountOthers", Culture)!;
+        public static string CountSisoType => ResourceManager.GetString("CountSisoType", Culture)!;
+        public static string CountSisoTypes => ResourceManager.GetString("CountSisoTypes", Culture)!;
+        public static string CountWarning => ResourceManager.GetString("CountWarning", Culture)!;
+        public static string CountWarnings => ResourceManager.GetString("CountWarnings", Culture)!;
         public static string ImportedCannotBeDeleted => ResourceManager.GetString("ImportedCannotBeDeleted", Culture)!;
         public static string NewColumnName => ResourceManager.GetString("NewColumnName", Culture)!;
         public static string NewCustomEntityName => ResourceManager.GetString("NewCustomEntityName", Culture)!;
@@ -378,8 +395,11 @@ namespace SisoEntityMapper.App.Resources
         public static string PasteUnreadable => ResourceManager.GetString("PasteUnreadable", Culture)!;
         public static string PasteSummary => ResourceManager.GetString("PasteSummary", Culture)!;
         public static string PasteNotPasted => ResourceManager.GetString("PasteNotPasted", Culture)!;
+        public static string PasteNotPastedOne => ResourceManager.GetString("PasteNotPastedOne", Culture)!;
         public static string PasteReadOnlySkipped => ResourceManager.GetString("PasteReadOnlySkipped", Culture)!;
+        public static string PasteReadOnlySkippedOne => ResourceManager.GetString("PasteReadOnlySkippedOne", Culture)!;
         public static string PasteOutside => ResourceManager.GetString("PasteOutside", Culture)!;
+        public static string PasteOutsideOne => ResourceManager.GetString("PasteOutsideOne", Culture)!;
         public static string PasteNameNeeded => ResourceManager.GetString("PasteNameNeeded", Culture)!;
         public static string CoverageHeader => ResourceManager.GetString("CoverageHeader", Culture)!;
         public static string CoverageFormat => ResourceManager.GetString("CoverageFormat", Culture)!;
@@ -439,8 +459,7 @@ namespace SisoEntityMapper.App.Resources
         public static string MappingExportProblemMany => ResourceManager.GetString("MappingExportProblemMany", Culture)!;
         public static string MappingFileName => ResourceManager.GetString("MappingFileName", Culture)!;
         public static string ExportPreview => ResourceManager.GetString("ExportPreview", Culture)!;
-        public static string ExportAllRowsOne => ResourceManager.GetString("ExportAllRowsOne", Culture)!;
-        public static string ExportAllRowsMany => ResourceManager.GetString("ExportAllRowsMany", Culture)!;
+        public static string ExportAllRows => ResourceManager.GetString("ExportAllRows", Culture)!;
         public static string ExportOkMark => ResourceManager.GetString("ExportOkMark", Culture)!;
         public static string ExportWarningMark => ResourceManager.GetString("ExportWarningMark", Culture)!;
         public static string MenuThemeLight => ResourceManager.GetString("MenuThemeLight", Culture)!;
@@ -468,7 +487,6 @@ namespace SisoEntityMapper.App.Resources
         public static string AboutBuilt => ResourceManager.GetString("AboutBuilt", Culture)!;
         public static string MenuHelp => ResourceManager.GetString("MenuHelp", Culture)!;
         public static string MenuAbout => ResourceManager.GetString("MenuAbout", Culture)!;
-        public static string BundledSisoInsideApp => ResourceManager.GetString("BundledSisoInsideApp", Culture)!;
         public static string BundledSisoMissing => ResourceManager.GetString("BundledSisoMissing", Culture)!;
         public static string NoticesTitle => ResourceManager.GetString("NoticesTitle", Culture)!;
         public static string NoticesIntro => ResourceManager.GetString("NoticesIntro", Culture)!;

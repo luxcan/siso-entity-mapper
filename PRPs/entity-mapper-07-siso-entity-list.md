@@ -27,7 +27,7 @@ The sheet that holds **every SISO-REF-010 entity type** (imported) plus the user
 | SISO Name | custom rows only | Imported: grey. Custom: bold blue `#0F4C81`. |
 | Source | no | `Imported` or `Custom` (blue) |
 | Kind, Domain, Country, Category, Subcategory, Specific, Extra | no | Split from the code |
-| Used By Systems | no | e.g. "System A, System C", or "Not Used" (grey). Direct mappings only (`UsageIndex`). |
+| Used by Systems | no | e.g. "System A, System C", or "Not Used" (grey). Direct mappings only (`UsageIndex`). |
 | Check | no | Custom rows only: `CustomEntryCheck` text (PRP 02). Empty for imported rows. |
 
 - Imported rows are fully read-only: grey cells, and the headers carry the lock. The SISO Entity Type and SISO Name headers' tooltip reads "(Editable On Unused Custom Rows Only)".
@@ -37,7 +37,7 @@ The sheet that holds **every SISO-REF-010 entity type** (imported) plus the user
 - **Add:** the empty last row shows "Type A New SISO Entity Type To Add A Custom Entity…". Entering a code creates a custom entry named "New Custom Entity", and the focus moves to its name. Entries can also arrive from the system sheet's autocomplete (PRP 06).
   - The hint row is shown only when the filters allow custom rows: Source is not `Imported` and Usage is not `Used`.
 - **Remove** (custom only): press Delete or use the row-header context menu.
-  - If systems use the entry, list them and ask for confirmation. Their cells will then show `Not In SISO Entity List`.
+  - If systems use the entry, list them and ask for confirmation. Their cells will then show `Not in SISO Entity List`.
   - Imported rows cannot be deleted.
 
 ### Toolbar
@@ -57,7 +57,7 @@ The sheet that holds **every SISO-REF-010 entity type** (imported) plus the user
 
 ### Status bar
 
-- "<N> Imported · <M> Custom · <K> Used By A System"
+- "<N> Imported · <M> Custom · <K> Used by A System"
 - No legend in the status bar (PRP 05).
 - Row hint: "Right-Click A Row Number Or Press Delete To Remove A Custom Entity"
 
@@ -81,8 +81,8 @@ The sheet that holds **every SISO-REF-010 entity type** (imported) plus the user
 - **"Used" must refresh** whenever a system sheet commits an edit. Subscribe to the workbook-changed message, and rebuild `UsageIndex` once.
 - **Lock rule:** a custom code locks as soon as any system uses it. When the last usage goes away, it unlocks.
 - **Re-import edge cases:**
-  - A removed SISO code that is still used must not crash anything. The affected entities simply show `Not In SISO Entity List`.
-  - A custom code that the new release now contains shows `Conflicts With SISO`.
+  - A removed SISO code that is still used must not crash anything. The affected entities simply show `Not in SISO Entity List`.
+  - A custom code that the new release now contains shows `Conflicts with SISO`.
 - **Sample data:** do not show sample data in the real app. A new workbook has an empty list until the first import, with an empty-state message: "No SISO Entities Yet. Import SISO-REF-010 XML To Begin."
 
 ## Implementation Blueprint
@@ -106,7 +106,7 @@ Run the shared gates from PRP 00. View-model tests for:
 Manual walkthrough (state the result of each step):
 1. A new workbook shows the empty state. Import the XML → the summary → Apply → "<N> Imported · 0 Custom".
 2. Type `1:2:222:1:3:0:200` in the hint row → a custom entry, focus on its name → rename it "Fighter, Type 1 (Training Variant)".
-3. Use it on System A → on the list, its code is now locked and Used By shows "System A".
+3. Use it on System A → on the list, its code is now locked and Used by shows "System A".
 4. Filter Custom + Not Used → only unused custom entries. Filter Imported + Used → only the SISO entries actually mapped.
 5. Re-import the same file → the summary shows 0 added and 0 removed, and the custom entries are still there.
 6. Scroll the full list and switch filters → no visible lag.
@@ -124,7 +124,7 @@ Manual walkthrough (state the result of each step):
 
 ### Walkthrough (2026-12-10, on screen, bundled v37 list)
 
-1. The list opens at once: "27,301 Imported · 1 Custom · 4 Used By A System", info text with the SISO version.
+1. The list opens at once: "27,301 Imported · 1 Custom · 4 Used by A System", info text with the SISO version.
 2. Custom + Not Used → only the hint row → `1:2:222:3:1:0:200` → the entry appears at its sorted row (8369) with its name selected for editing → renamed "Bomber (Decoy)".
 3. The custom code used by System B is locked (F2 does nothing on the code; the name edits).
 4. Custom + Used → that one entry; Imported + Used → the three mapped SISO entries; row numbers keep their sheet positions.
@@ -133,8 +133,8 @@ Manual walkthrough (state the result of each step):
 
 ## As Built (2026-12-18, version 0.2.2)
 
-- **Columns:** SISO Entity Type, SISO Name (the own name), Parent (grey: the levels above it, the whole name on hover), Source, Status (`Current`, `Deprecated`, or which of Kind, Domain or Country SISO deprecated), Kind … Extra, Used By Systems, Check. Rows are numbered from 1.
+- **Columns:** SISO Entity Type, SISO Name (the own name), Parent (grey: the levels above it, the whole name on hover), Source, Status (`Current`, `Deprecated`, or which of Kind, Domain or Country SISO deprecated), Kind … Extra, Used by Systems, Check. Rows are numbered from 1.
 - **Adding a custom entry:** right-click a row → Add Custom Entity opens a new row just below it, its code cell ready to type, with the grey `:0` fill while the code can still be valid. The code is saved once it is valid and new; an invalid or already-listed code keeps the cursor and a card under the cell says why (an existing entry's row is highlighted). Esc, or leaving it empty, removes the row. The hint row and the Add Custom Entity dialog are gone (`CanUserAddRows` is off).
 - **Changing a custom code:** type the whole code in its SISO Entity Type cell, with the same fill and card, while no system uses it.
-- **Toolbar:** search box and Filters (Source, Usage, Status, then by code). `Import From SISO-REF-010 XML` moved to the File menu. Status bar: "N Imported · N Custom · N Used By Any System".
+- **Toolbar:** search box and Filters (Source, Usage, Status, then by code). `Import From SISO-REF-010 XML` moved to the File menu. Status bar: "N Imported · N Custom · N Used by Any System".
 - **Search** finds codes by field prefix (`1.1.0.81` or `1:1:0:81`) and any part of the own name or the parent path, and highlights what it matched.

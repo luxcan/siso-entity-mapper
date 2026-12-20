@@ -5,7 +5,7 @@ namespace SisoEntityMapper.Infrastructure.Storage;
 
 /// <summary>
 /// Creates and opens workbook files. A workbook may have a password: then the file is encrypted
-/// (SQLite3 Multiple Ciphers, default cipher ChaCha20-Poly1305) and the password keys the connection and is not kept.
+/// (SQLite3 Multiple Ciphers, AEGIS-256 with an Argon2id key) and the password keys the connection and is not kept.
 /// Without one it is a plain SQLite file. One workbook = one file.
 /// </summary>
 public static class WorkbookDatabase
@@ -38,7 +38,7 @@ public static class WorkbookDatabase
 
         if (!Directory.Exists(Path.GetDirectoryName(fullPath)))
         {
-            return NotWritable(fullPath, "The Folder Does Not Exist.");
+            return NotWritable(fullPath, "This folder doesn't exist.");
         }
 
         SqliteConnection connection;
@@ -79,7 +79,7 @@ public static class WorkbookDatabase
         string fullPath = Path.GetFullPath(path);
         if (!File.Exists(fullPath))
         {
-            return new WorkbookOpenResult(WorkbookOpenStatus.NotFound, null, $"{fullPath} Was Not Found.");
+            return new WorkbookOpenResult(WorkbookOpenStatus.NotFound, null, $"{fullPath} wasn't found. It may have been moved or deleted.");
         }
 
         SqliteConnection connection;
@@ -90,7 +90,7 @@ public static class WorkbookDatabase
         catch (WrongPasswordException ex)
         {
             return password is null
-                ? new WorkbookOpenResult(WorkbookOpenStatus.PasswordRequired, null, "This Workbook Is Protected With A Password.")
+                ? new WorkbookOpenResult(WorkbookOpenStatus.PasswordRequired, null, "This workbook is protected with a password.")
                 : new WorkbookOpenResult(WorkbookOpenStatus.WrongPasswordOrInvalidFile, null, ex.Message);
         }
 
@@ -100,7 +100,7 @@ public static class WorkbookDatabase
             if (version == 0)
             {
                 connection.Dispose();
-                return new WorkbookOpenResult(WorkbookOpenStatus.WrongPasswordOrInvalidFile, null, "Not A SISO Entity Mapper Workbook.");
+                return new WorkbookOpenResult(WorkbookOpenStatus.WrongPasswordOrInvalidFile, null, "This isn't a SISO Entity Mapper workbook.");
             }
 
             if (version > WorkbookSchema.CurrentVersion)
@@ -109,7 +109,7 @@ public static class WorkbookDatabase
                 return new WorkbookOpenResult(
                     WorkbookOpenStatus.MadeByNewerVersion,
                     null,
-                    $"This Workbook Was Made By A Newer Version Of SISO Entity Mapper (File Version {version}, This App Reads Up To {WorkbookSchema.CurrentVersion}).");
+                    "This workbook was made by a newer version of SISO Entity Mapper. Please update the app to open it.");
             }
 
             WorkbookSchema.Migrate(connection, version);
@@ -139,7 +139,7 @@ public static class WorkbookDatabase
     }
 
     private static WorkbookCreateResult NotWritable(string fullPath, string reason) =>
-        new(WorkbookCreateStatus.FolderNotWritable, null, $"Cannot Create {fullPath}: {reason}");
+        new(WorkbookCreateStatus.FolderNotWritable, null, $"Couldn't create {fullPath}: {reason}");
 
     private static bool IsNotWritable(Exception ex) => ex switch
     {

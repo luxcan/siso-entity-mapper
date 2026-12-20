@@ -41,7 +41,7 @@ public static partial class SisoFieldNamesReader
         }
         catch (XmlException ex)
         {
-            throw new SisoImportException($"{sourceName} Is Not Valid XML: {ex.Message}", ex);
+            throw new SisoImportException($"{sourceName} isn't valid XML: {ex.Message}", ex);
         }
 
         return FromTables(tables);

@@ -25,7 +25,7 @@ public class ViewSmokeTests(WpfApp app)
         [
             new MainWindow(),
             new PasswordDialog(new PasswordPrompt("Enter Password", path, string.Empty, "Open", IsDanger: false, AllowOpenAnother: true), _ => Task.FromResult<string?>(null)),
-            new PasswordDialog(new PasswordPrompt("Remove The Password?", path, "Message", "Remove Password", IsDanger: true, AllowOpenAnother: false), _ => Task.FromResult<string?>(null)),
+            new PasswordDialog(new PasswordPrompt("Remove the Password?", path, "Message", "Remove Password", IsDanger: true, AllowOpenAnother: false), _ => Task.FromResult<string?>(null)),
             new NewPasswordDialog(new NewPasswordPrompt("New Workbook", path, AskCurrentPassword: false, OfferNoPassword: true, "Create Workbook"), (_, _) => Task.FromResult<string?>(null)),
             new NewPasswordDialog(new NewPasswordPrompt("Change Password", path, AskCurrentPassword: true, OfferNoPassword: false, "Change Password"), (_, _) => Task.FromResult<string?>(null)),
             new TextPromptDialog("New System", "System Name", "Hint", string.Empty, "Add System", _ => null),

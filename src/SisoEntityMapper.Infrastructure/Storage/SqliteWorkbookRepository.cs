@@ -52,7 +52,7 @@ internal static class SqliteWorkbookRepository
         }
         catch (Exception ex) when (ex is DomainRuleException or FormatException or OverflowException or ArgumentException)
         {
-            throw new InvalidDataException($"The Workbook Content Is Damaged: {ex.Message}", ex);
+            throw new InvalidDataException("This workbook is damaged and can't be opened.", ex);
         }
     }
 

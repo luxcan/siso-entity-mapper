@@ -10,8 +10,8 @@ namespace SisoEntityMapper.Core;
 /// <param name="Added">Codes in the release that the list does not import yet.</param>
 /// <param name="Removed">Imported codes that the release no longer has.</param>
 /// <param name="Unchanged">Codes in both.</param>
-/// <param name="RemovedButUsed">Removed codes that systems still map, sorted; they will show Not In SISO Entity List.</param>
-/// <param name="NowConflicting">Custom codes that the release now contains; they will show Conflicts With SISO.</param>
+/// <param name="RemovedButUsed">Removed codes that systems still map, sorted; they will show Not in SISO Entity List.</param>
+/// <param name="NowConflicting">Custom codes that the release now contains; they will show Conflicts with SISO.</param>
 public sealed record SisoReimportSummary(
     string Version,
     int Added,

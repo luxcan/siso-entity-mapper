@@ -308,11 +308,11 @@ public sealed partial class SisoMappingSheetViewModel : SheetViewModel
         return row;
     }
 
-    /// <summary>"9 SISO Types In Use · 3 In Every System · 6 Missing In Some", over the rows shown.</summary>
+    /// <summary>"9 SISO Types In Use · 3 In Every System · 6 Missing in Some", over the rows shown.</summary>
     private void UpdateStatus()
     {
         List<MappingRowViewModel> shown = Rows.Where(IsShown).ToList();
         int inEvery = shown.Count(r => !r.IsMissingInSome);
-        StatusText = string.Format(CultureInfo.CurrentCulture, Strings.MappingStatusFormat, shown.Count, inEvery, shown.Count - inEvery);
+        StatusText = string.Format(CultureInfo.CurrentCulture, Strings.MappingStatusFormat, CountText.Plural(shown.Count, Strings.CountSisoType, Strings.CountSisoTypes), inEvery, shown.Count - inEvery);
     }
 }

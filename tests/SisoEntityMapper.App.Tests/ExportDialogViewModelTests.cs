@@ -20,7 +20,7 @@ public sealed class ExportDialogViewModelTests
         ExportDialogViewModel export = Open();
 
         Assert.Equal("Export System B", export.Title);
-        Assert.Equal(["Entity", "Custom columns", "SISO"], export.Groups.Select(g => g.Title));
+        Assert.Equal(["Entity", "Custom Columns", "SISO"], export.Groups.Select(g => g.Title));
         Assert.Equal(["Entity Name", "Entity Type", "RCS (dBsm)", "IR (W/sr)", "ABC", "SISO Entity Type", "SISO Name", "SISO Status"], export.PreviewHeaders);
         Assert.Equal(ExportDialogViewModel.PreviewRowCount, export.PreviewRows.Count);
         Assert.True(export.CanImportBack);
@@ -40,7 +40,7 @@ public sealed class ExportDialogViewModelTests
         Assert.Equal(["Entity Name"], export.PreviewHeaders);
         Assert.True(export.IsClearPicked);
         Assert.False(export.CanImportBack);
-        Assert.StartsWith("This file can’t be imported back.", export.ImportBackText, StringComparison.Ordinal);
+        Assert.StartsWith("Tick Entity Type to import this file back later.", export.ImportBackText, StringComparison.Ordinal);
 
         name.IsChecked = false;
         Assert.True(name.IsChecked);
@@ -69,7 +69,7 @@ public sealed class ExportDialogViewModelTests
     {
         ExportDialogViewModel export = Open(shown: [_systemB.Entities[2]]);
         Assert.True(export.IsFiltered);
-        Assert.Equal("All rows · 9 entities", export.AllRowsText);
+        Assert.Equal("All Rows · 9 Entities", export.AllRowsText);
 
         export.OnlyShownRows = true;
 
@@ -81,11 +81,11 @@ public sealed class ExportDialogViewModelTests
     public void Excel_ShowsTheTablePreview_CsvTheText()
     {
         ExportDialogViewModel export = Open();
-        Assert.Equal(("Preview · first lines of the file", true), (export.PreviewTitle, export.IsCsv));
+        Assert.Equal(("Preview · First Lines", true), (export.PreviewTitle, export.IsCsv));
 
         export.IsExcel = true;
 
-        Assert.Equal(("Preview · first rows of the sheet", false), (export.PreviewTitle, export.IsCsv));
+        Assert.Equal(("Preview · First Rows", false), (export.PreviewTitle, export.IsCsv));
     }
 
     [Fact]

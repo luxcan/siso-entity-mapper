@@ -45,7 +45,7 @@ public static class EntityExporter
     {
         ArgumentNullException.ThrowIfNull(workbook);
         ArgumentNullException.ThrowIfNull(columns);
-        SimulationSystem system = workbook.FindSystem(systemId) ?? throw new ArgumentException("The System No Longer Exists.", nameof(systemId));
+        SimulationSystem system = workbook.FindSystem(systemId) ?? throw new ArgumentException("This system no longer exists.", nameof(systemId));
         IReadOnlyList<EntityExportColumn> all = Columns(workbook);
         List<EntityExportColumn> chosen = all.Where(c => columns.Contains(c)).ToList();
         HashSet<NativeEntity>? only = entities?.ToHashSet();

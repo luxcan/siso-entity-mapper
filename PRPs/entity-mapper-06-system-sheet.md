@@ -68,10 +68,10 @@ SISO Tag: [All (n)] [Tagged (n)] [Not Tagged (n)]   [Columns…]  [Import CSV]  
 - **Header line:** "From SISO Entity List (Imported + Custom) · <N Matches | Showing 7 Of N · Keep Typing To Narrow>".
 - **Rows**, from `SisoSuggestionService` (PRP 02):
   - code (monospace), SISO name
-  - a fixed-width tag slot: `Custom` (blue) and the usage tag, either `Used Here` (amber) or `Used By A, C` (grey)
+  - a fixed-width tag slot: `Custom` (blue) and the usage tag, either `Used Here` (amber) or `Used by A, C` (grey)
   - the first row is highlighted
 - **Keys:** Up/Down move the highlight; Enter or Tab commits the highlighted row; Esc closes the popup but keeps the typed text; clicking a row commits it.
-- **Typed text is the cell value.** An unknown code commits as typed and shows `Not In SISO Entity List`.
+- **Typed text is the cell value.** An unknown code commits as typed and shows `Not in SISO Entity List`.
 - **No match:** show "Not In The SISO Entity List", plus the option `Add "<typed>" As Custom Entity…` when `CanAddAsCustom` is true. It creates a custom entry named "New Custom Entity" and fills the cell. The user renames it on the SISO Entity List sheet.
 - The formula bar shows the selected cell (e.g. `Row 7 · SISO Entity Type`) and its value; while editing, it shows the typed text.
 
@@ -125,7 +125,7 @@ Run the shared gates from PRP 00. View-model tests (no UI) for:
 
 Manual walkthrough (state the result of each step):
 1. Add three entities to System B. Leave one without a SISO type → "Not Tagged (1)".
-2. Type `1:2:222:` → used codes first, with `Used Here` / `Used By …` tags → Enter → SISO Name fills, Check `OK`, Not Tagged (0).
+2. Type `1:2:222:` → used codes first, with `Used Here` / `Used by …` tags → Enter → SISO Name fills, Check `OK`, Not Tagged (0).
 3. Give a second entity the same code → `Collision (Row 2)`.
 4. Type `1:2:222:1:3:0:200` → `Add "…" As Custom Entity…` → `OK (Custom Entity)` in blue.
 5. Columns… → add "ABC" (Text), "RCS" (Number, unit dBsm) → the headers show "ABC" and "RCS (dBsm)". Type "abc" into RCS → rejected.
@@ -147,7 +147,7 @@ Manual walkthrough (state the result of each step):
   - System sheets: rows below the last entity become new entities, when the paste starts in the Entity Name column and each new row has a name.
   - SISO Entity List: custom names and unused custom codes only. SISO Mapping: an entity name sets the override or rule target; blank, "Not Mapped", "(Default)" or "(None)" clears it; text copied from the sheet (with "(Chosen Of 2)" and the like) pastes back without creating overrides.
 - Delete on whole rows deletes them (always a red confirmation, naming overrides and fallback rules that point at them); Delete on cells empties the editable ones (Entity Name is required and stays).
-- Text → Number keeps values that are not numbers; they show red and appear in Problems as "Not A Number".
+- Text → Number keeps values that are not numbers; they show red and appear in Problems as "Not a Number".
 - Toolbar and Custom Columns panel are their own focus scopes, so clicking a command keeps the sheet's selected cell.
 
 ### Walkthrough (2026-12-10, on screen)

@@ -61,17 +61,17 @@ public sealed class SisoMappingSheetViewModelTests
 
         MappingRowViewModel unknown = new SisoMappingSheetViewModel(_host).Rows.Single(r => r.CodeText == "1:9:9:9:9:9:9");
 
-        Assert.Equal(("Not In SISO Entity List", string.Empty, string.Empty, true), (unknown.NameText, unknown.SourceText, unknown.StatusText, unknown.IsUnknown));
+        Assert.Equal(("Not in SISO Entity List", string.Empty, string.Empty, true), (unknown.NameText, unknown.SourceText, unknown.StatusText, unknown.IsUnknown));
     }
 
     [Fact]
     public void TheStatusBar_CountsTheRowsShown()
     {
-        Assert.Equal("10 SISO Types In Use · 3 In Every System · 7 Missing In Some", _sheet.StatusText);
+        Assert.Equal("10 SISO types in use · 3 in every system · 7 missing in some", _sheet.StatusText);
 
         _sheet.SetSourceCommand.Execute(SourceFilter.Custom);
 
-        Assert.Equal("2 SISO Types In Use · 0 In Every System · 2 Missing In Some", _sheet.StatusText);
+        Assert.Equal("2 SISO types in use · 0 in every system · 2 missing in some", _sheet.StatusText);
     }
 
     [Fact]
@@ -82,7 +82,7 @@ public sealed class SisoMappingSheetViewModelTests
         var sheet = new SisoMappingSheetViewModel(_host);
         Assert.Equal(("All (10)", "Imported (8)", "Custom (2)"), (sheet.SourceAllLabel, sheet.ImportedLabel, sheet.CustomLabel));
         Assert.Equal(("Current (9)", "Deprecated (1)"), (sheet.CurrentLabel, sheet.DeprecatedLabel));
-        Assert.Equal(("In Every System (3)", "Missing In Some (7)"), (sheet.InEverySystemLabel, sheet.MissingInSomeLabel));
+        Assert.Equal(("In Every System (3)", "Missing in Some (7)"), (sheet.InEverySystemLabel, sheet.MissingInSomeLabel));
 
         sheet.SetStatusCommand.Execute(StatusFilter.Deprecated);
         Assert.Equal(["1:2:225:1:2:0:0"], Shown(sheet).Select(r => r.CodeText));
@@ -92,7 +92,7 @@ public sealed class SisoMappingSheetViewModelTests
         sheet.CodeFilter.KindFilter = 1;
         sheet.CodeFilter.DomainFilter = 2;
         Assert.Equal(["1:2:222:1:3:0:0", "1:2:222:20:1:0:0", "1:2:225:1:2:0:0"], Shown(sheet).Select(r => r.CodeText));
-        Assert.Equal(("3 Of 10", 3), (sheet.ShownCountText, sheet.ActiveFilterCount));
+        Assert.Equal(("3 of 10", 3), (sheet.ShownCountText, sheet.ActiveFilterCount));
         Assert.Contains("Coverage: In Every System", sheet.ActiveFilters.Select(c => c.Text));
 
         sheet.ActiveFilters.Single(c => c.Text == "Coverage: In Every System").Remove.Execute(null);
@@ -107,7 +107,7 @@ public sealed class SisoMappingSheetViewModelTests
     {
         _sheet.SearchText = "1.2.222.1";
         Assert.All(Shown(_sheet), r => Assert.StartsWith("1:2:222:1", r.CodeText, StringComparison.Ordinal));
-        Assert.Equal($"{Shown(_sheet).Count} Of 10", _sheet.SearchCountText);
+        Assert.Equal($"{Shown(_sheet).Count} of 10", _sheet.SearchCountText);
 
         _sheet.SearchText = "gen4";
         Assert.Equal(["1:2:222:1:3:0:0", "1:2:225:1:2:0:0"], Shown(_sheet).Select(r => r.CodeText));
@@ -152,7 +152,7 @@ public sealed class SisoMappingSheetViewModelTests
 
         _sheet.PasteText("Fighter_RedA", [(fighter, SisoMappingSheetViewModel.FirstSystemColumn + SystemB)]);
 
-        Assert.Contains("1 Read-Only Cells Were Skipped.", Assert.Single(_host.FakeDialogs.Messages).Message, StringComparison.Ordinal);
+        Assert.Contains("1 read-only cell was skipped.", Assert.Single(_host.FakeDialogs.Messages).Message, StringComparison.Ordinal);
         Assert.Equal(2, Row("1:2:222:1:3:0:0").Entities[SystemB].Count);
         Assert.Equal(0, _host.Commits);
     }

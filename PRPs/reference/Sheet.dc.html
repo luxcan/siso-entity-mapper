@@ -252,7 +252,7 @@ const SYS = {
 const MAP_HEADS = ['SISO Entity Type', 'SISO Name'].concat(...['A', 'B', 'C', 'D'].map(k => ['System ' + k + ' Entity Name', 'System ' + k + ' Entity Type']));
 const MAP_COLS = '44px 150px 220px repeat(4, 170px 200px)';
 const MAP_ROWS = [
-  ['Mapped Entity Types (Used By At Least One System)'],
+  ['Mapped Entity Types (Used by At Least One System)'],
   ['1:2:222:1:3:0:0', 'Fighter, Type 1', 'Fighter_RedA', '!Fighter_Gen4_A  (Chosen Of 2)', 'AIR_FTR_01', 'mdl_fighter_a'],
   ['1:2:225:1:2:0:0', 'Fighter (USA)', 'Fighter_BlueA', 'Fighter_Gen4_C', 'AIR_FTR_02', 'mdl_fighter_blue'],
   ['1:2:222:20:1:0:0', 'Attack Helicopter', 'Helo_Attack_01', 'Helo_Attack_B', 'AIR_HEL_01', 'mdl_helo_atk'],
@@ -268,7 +268,7 @@ const MAP_ROWS = [
   ['1:1:*:*:*:*:*', 'Any Land Platform', 'Tank_MBT_01', 'Generic_Land', 'GND_MBT_01', 'mdl_placeholder'],
   ['1:*:*:*:*:*:*', 'Any Platform', '', '', '', 'mdl_placeholder']
 ];
-const LIST_HEADS = ['SISO Entity Type', 'SISO Name', 'Source', 'Kind', 'Domain', 'Country', 'Category', 'Subcategory', 'Specific', 'Extra', 'Used By Systems', 'Check'];
+const LIST_HEADS = ['SISO Entity Type', 'SISO Name', 'Source', 'Kind', 'Domain', 'Country', 'Category', 'Subcategory', 'Specific', 'Extra', 'Used by Systems', 'Check'];
 const LIST_COLS = '44px 150px 250px 90px 56px 66px 72px 76px 90px 70px 56px 170px minmax(150px, 1fr)';
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const MIN_ROWS = 24;
@@ -368,7 +368,7 @@ class Component extends DCLogic {
     if (fallback) return txt('Fallback Target', 'c info ro');
     if (!code) return txt('No SISO Type', 'c miss ro');
     const e = this.entryOf(code);
-    if (!e) return txt('Not In SISO Entity List', 'c warn ro');
+    if (!e) return txt('Not in SISO Entity List', 'c warn ro');
     const first = SYS[sheet].rows.findIndex((r, k) => this.sisoOf(sheet, k) === code);
     if (first !== i) return txt('Collision (Row ' + (first + 2) + ')', 'c warn ro');
     return e[2] === 'Custom' ? txt('OK (Custom Entity)', 'c ok ro srcc') : txt('OK', 'c ok ro');
@@ -432,7 +432,7 @@ class Component extends DCLogic {
   customCheck(code, entries) {
     const parts = code.split(':').map(Number);
     if (parts.length !== 7 || parts.some(n => isNaN(n) || n < 0) || parts[2] > 65535 || parts.some((n, k) => k !== 2 && n > 255)) return txt('Field Out Of Range', 'c warn ro');
-    if (entries.filter(a => a[0] === code).length > 1) return txt('Conflicts With SISO', 'c warn ro');
+    if (entries.filter(a => a[0] === code).length > 1) return txt('Conflicts with SISO', 'c warn ro');
     if (parts[6] < CUSTOM_EXTRA_MIN) return txt('Outside Custom Range', 'c warn ro');
     return txt('OK', 'c ok ro');
   }
@@ -529,7 +529,7 @@ class Component extends DCLogic {
       const n = cls => cells.filter(x => x.cls.indexOf(cls) >= 0).length;
       status = typeRows.length + ' Mapped SISO Types · ' + n(' fb') + ' Fallback Cells · ' + n(' miss') + ' Not Mapped · ' + n(' ovr') + ' Overridden';
     }
-    else if (isList) status = (all.length - nCustom) + ' Imported (Sample) · ' + nCustom + ' Custom · ' + nUsed + ' Used By A System';
+    else if (isList) status = (all.length - nCustom) + ' Imported (Sample) · ' + nCustom + ' Custom · ' + nUsed + ' Used by A System';
     else status = data.length + ' Of ' + sys.rows.length + ' Entities Shown · ' + custom.length + ' Custom Columns';
     const filterBtn = (field, key, label, count) => ({
       label: label + ' (' + count + ')', on: String(this.state[field] === key), pick: () => this.setState(field === 'sysFilter' ? { [field]: key } : { [field]: key, sel: 0 })
@@ -571,7 +571,7 @@ class Component extends DCLogic {
         const here = users.indexOf(sheet) >= 0;
         return {
           code: a[0], desc: a[1], custom: a[2] === 'Custom', first: String(k === 0), cls: k === 0 ? 'opt hi' : 'opt',
-          useText: here ? 'Used Here' : users.length ? 'Used By ' + users.join(', ') : '',
+          useText: here ? 'Used Here' : users.length ? 'Used by ' + users.join(', ') : '',
           useCls: here ? 'uh' : 'ue',
           choose: () => this.commit(a[0])
         };
@@ -580,7 +580,7 @@ class Component extends DCLogic {
       sugOpen: String(isSys && selPos >= 0),
       noMatch: isSys && selPos >= 0 && found.length === 0,
       sheetName: isMap ? 'SISO Mapping' : isList ? 'SISO Entity List' : sys.name,
-      sheetInfo: isMap ? 'Rows: SISO Types Used By At Least One System · Columns: What Each System Shows Them As'
+      sheetInfo: isMap ? 'Rows: SISO Types Used by At Least One System · Columns: What Each System Shows Them As'
         : isList ? 'All Of ' + SISO_VERSION + ' Plus Your Custom Entities · Custom Codes Use Extra ' + CUSTOM_EXTRA_MIN + '–255'
         : sys.name + ' · Own Entity Type → SISO Entity Type (Type To Get Suggestions)',
       cols,

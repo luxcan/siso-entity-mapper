@@ -16,7 +16,7 @@ The federation works through SISO types. The integration engineer needs to see, 
 
 ### Rows (two sections, each with a grey section header row)
 
-1. **Mapped Entity Types (Used By At Least One System)**
+1. **Mapped Entity Types (Used by At Least One System)**
    - one row per SISO code that at least one system maps directly (from `MappingResolver` in PRP 02)
    - sorted numerically by code
 2. **Fallback Rules (Wildcards, Most Specific Wins)**
@@ -50,7 +50,7 @@ The federation works through SISO types. The integration engineer needs to see, 
 
 - **Reset Cell To Default:** removes the override on the selected cell. Disabled when there is none.
 - **Source filter:** filters section 1 rows by whether the SISO code is imported or custom. **Fallback rule rows always show.** Counts are for the whole section.
-- **Info text:** "Rows: SISO Types Used By At Least One System · Columns: What Each System Shows Them As".
+- **Info text:** "Rows: SISO Types Used by At Least One System · Columns: What Each System Shows Them As".
 
 ### Status bar
 
@@ -59,7 +59,7 @@ The federation works through SISO types. The integration engineer needs to see, 
 
 ### Removing rules
 
-- Delete key or row-header context menu on a rule row. Confirm when the rule currently resolves cells: "This Rule Is Used By <n> Cells".
+- Delete key or row-header context menu on a rule row. Confirm when the rule currently resolves cells: "This Rule Is Used by <n> Cells".
 
 ## All Needed Context
 
@@ -114,7 +114,7 @@ Manual walkthrough (state the result of each step):
 ## As Built (2026-12-10)
 
 - `SisoMappingSheetViewModel`, `MappingRowViewModel` (section / type / rule / add-rule), `MappingCellViewModel` (drop-down choices: "(Default)" or "(None)", then the system's entities). Overrides and rule targets update the cells in place; adding or removing a rule rebuilds the rows.
-- Decision on unknown codes: a code that systems use but that is not in the SISO Entity List keeps its row (SISO Name "Not In SISO Entity List" in red) and counts as a Mapped SISO Type; the Source filter shows it under All only.
+- Decision on unknown codes: a code that systems use but that is not in the SISO Entity List keeps its row (SISO Name "Not in SISO Entity List" in red) and counts as a Mapped SISO Type; the Source filter shows it under All only.
 - Collisions are amber (background and text), overrides italic with the blue bar, fallbacks amber, Not Mapped red; the text says the kind too.
 
 ### Walkthrough (2026-12-10, on screen)
@@ -129,9 +129,9 @@ Manual walkthrough (state the result of each step):
 
 The sections, overrides, fallback rules and their paste support described above were **removed**: each entity maps to one SISO type or none, and several may share one. Old workbooks still open; their rules and overrides are dropped on the next save. The sheet is now a **read-only coverage view** (`SisoMappingSheetViewModel`, `MappingRowViewModel`, `MappedEntityViewModel`, built from `MappingCoverage` in Core):
 
-- **Rows:** one per SISO type that at least one entity maps to, by code. A code that is not in the SISO Entity List keeps its row, with "Not In SISO Entity List" as its SISO Name. Rows are numbered from 1.
+- **Rows:** one per SISO type that at least one entity maps to, by code. A code that is not in the SISO Entity List keeps its row, with "Not in SISO Entity List" as its SISO Name. Rows are numbered from 1.
 - **Columns:** SISO Entity Type, SISO Name, Source, SISO Status, Coverage ("N of M" systems; amber when some system has none), then one column per system in tab order. Each system cell lists every entity of that system that maps to the type, with its own Entity Type; `—` when none.
 - **Mappings are made on the system sheets.** Clicking an entity, or Enter on a system cell (its first entity), opens that entity's row on its system sheet. Paste is refused here.
-- **Filters panel:** Source, SISO Status, Coverage (All / In Every System / Missing In Some), then by code.
-- **Status bar:** "N SISO Types In Use · N In Every System · N Missing In Some". Empty workbook: "Nothing Is Mapped Yet", with where mappings come from.
+- **Filters panel:** Source, SISO Status, Coverage (All / In Every System / Missing in Some), then by code.
+- **Status bar:** "N SISO Types In Use · N In Every System · N Missing in Some". Empty workbook: "Nothing Is Mapped Yet", with where mappings come from.
 - The Details pane follows the selected row's type.

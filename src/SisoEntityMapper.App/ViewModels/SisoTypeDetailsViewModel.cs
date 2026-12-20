@@ -52,7 +52,7 @@ public sealed partial class SisoTypeDetailsViewModel(ISisoTypeNavigator navigato
     [ObservableProperty]
     public partial string CodeText { get; private set; } = string.Empty;
 
-    /// <summary>"Imported · SISO-REF-010-v37 (2026-05-25)", "Custom" or "Not In SISO Entity List".</summary>
+    /// <summary>"Imported · SISO-REF-010-v37 (2026-05-25)", "Custom" or "Not in SISO Entity List".</summary>
     [ObservableProperty]
     public partial string SourceText { get; private set; } = string.Empty;
 
@@ -245,8 +245,7 @@ public sealed partial class SisoTypeDetailsViewModel(ISisoTypeNavigator navigato
         string summary = users.Count switch
         {
             0 => Strings.DetailsNotUsed,
-            1 => Strings.DetailsUsedByOne,
-            _ => string.Format(CultureInfo.CurrentCulture, Strings.DetailsUsedByMany, users.Count),
+            _ => string.Format(CultureInfo.CurrentCulture, CountText.Choose(users.Count, Strings.DetailsUsedByOne, Strings.DetailsUsedByMany), users.Count),
         };
         UsedByText = users.Count > ShownItems ? summary + Environment.NewLine + More(users.Count - ShownItems) : summary;
     }
@@ -272,7 +271,7 @@ public sealed partial class SisoTypeDetailsViewModel(ISisoTypeNavigator navigato
         Siblings = InlineLinks(siblings);
         SiblingsText = siblings.Count == 0
             ? string.Empty
-            : string.Format(CultureInfo.CurrentCulture, parent is null ? Strings.DetailsGroupSiblingsFormat : Strings.DetailsSiblingsFormat, siblings.Count, group);
+            : string.Format(CultureInfo.CurrentCulture, parent is null ? Strings.DetailsGroupSiblingsFormat : Strings.DetailsSiblingsFormat, CountText.Plural(siblings.Count, Strings.CountOther, Strings.CountOthers), group);
         SiblingsMoreText = MoreText(siblings.Count);
     }
 

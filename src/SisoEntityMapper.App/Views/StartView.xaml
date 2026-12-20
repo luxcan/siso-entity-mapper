@@ -24,16 +24,14 @@
         <StackPanel>
           <Path Data="M4,4 H14 L20,10 V20 H4 Z M14,4 V10 H20 M12,12 V18 M9,15 H15" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.6" Width="32" Height="32" Stretch="Uniform" HorizontalAlignment="Left" Margin="0,0,0,10" />
           <TextBlock Text="{x:Static res:Strings.StartNewWorkbook}" FontSize="17" FontWeight="SemiBold" />
-          <TextBlock Text="{x:Static res:Strings.StartNewWorkbookHint}" TextWrapping="Wrap" Foreground="{DynamicResource LabelTextBrush}" Margin="0,8,0,8" />
-          <TextBlock Text="Ctrl+N" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}" />
+          <TextBlock Text="Ctrl+N" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,6,0,0" />
         </StackPanel>
       </Button>
       <Button Style="{StaticResource Choice}" Command="{Binding OpenWorkbookCommand}">
         <StackPanel>
           <Path Data="M3,7 H9 L11,9 H21 V19 H3 Z M3,7 V5 H9 L11,7" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.6" Width="32" Height="32" Stretch="Uniform" HorizontalAlignment="Left" Margin="0,0,0,10" />
           <TextBlock Text="{x:Static res:Strings.StartOpenWorkbook}" FontSize="17" FontWeight="SemiBold" />
-          <TextBlock Text="{x:Static res:Strings.StartOpenWorkbookHint}" TextWrapping="Wrap" Foreground="{DynamicResource LabelTextBrush}" Margin="0,8,0,8" />
-          <TextBlock Text="Ctrl+O" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}" />
+          <TextBlock Text="Ctrl+O" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,6,0,0" />
         </StackPanel>
       </Button>
     </StackPanel>

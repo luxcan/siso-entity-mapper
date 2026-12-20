@@ -78,7 +78,7 @@ public class SisoRef010XmlImporterTests
     {
         SisoImportResult result = ImportFile(s_excerptPath);
 
-        Assert.Contains(result.Warnings, w => w.Contains("Cross-Reference uid 23897", StringComparison.Ordinal));
+        Assert.Contains(result.Warnings, w => w.Contains("uid 23897", StringComparison.Ordinal) && w.Contains("another table", StringComparison.Ordinal));
         Assert.DoesNotContain(result.Entries, e => e.Name.Contains("Powder Spill, Residue", StringComparison.Ordinal));
         Assert.Equal(3, result.Warnings.Count);
     }
@@ -111,7 +111,7 @@ public class SisoRef010XmlImporterTests
         SisoImportResult result = ImportText(xml, "t.xml");
 
         Assert.Equal("1:2:222:2:0:0:0", Assert.Single(result.Entries).Code.ToString());
-        Assert.Contains(result.Warnings, w => w.Contains("Entity uid e1", StringComparison.Ordinal));
+        Assert.Contains(result.Warnings, w => w.Contains("entity uid e1", StringComparison.Ordinal));
         Assert.Contains(result.Warnings, w => w.Contains("Category uid c1", StringComparison.Ordinal));
     }
 
@@ -138,7 +138,7 @@ public class SisoRef010XmlImporterTests
 
         SisoImportException ex = Assert.Throws<SisoImportException>(() => ImportText(truncated, ExcerptFile));
 
-        Assert.StartsWith(ExcerptFile + " Is Not Valid XML", ex.Message, StringComparison.Ordinal);
+        Assert.StartsWith(ExcerptFile + " isn't valid XML", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -146,7 +146,7 @@ public class SisoRef010XmlImporterTests
     {
         SisoImportException ex = Assert.Throws<SisoImportException>(() => ImportText(Wrap("<objectModel />"), "rpr.xml"));
 
-        Assert.Contains("<objectModel>", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("isn't a SISO-REF-010 file", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -154,7 +154,7 @@ public class SisoRef010XmlImporterTests
     {
         SisoImportException ex = Assert.Throws<SisoImportException>(() => ImportText(Wrap("""<ebv title="t"><enum uid="7" /></ebv>"""), "t.xml"));
 
-        Assert.Contains("No Entity Types Table", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("has no entity types", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]

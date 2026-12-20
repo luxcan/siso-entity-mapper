@@ -33,7 +33,7 @@ public class CustomEntryCheckTests
         release.Add(new SisoEntry(SisoEntityType.Parse("1:2:222:1:3:0:200"), "Official Variant", SisoSource.Imported));
         sample.Workbook.ReplaceImported(release, "v31");
 
-        Assert.Equal("Conflicts With SISO", Check(sample.Workbook, "1:2:222:1:3:0:200"));
+        Assert.Equal("Conflicts with SISO", Check(sample.Workbook, "1:2:222:1:3:0:200"));
     }
 
     [Fact]

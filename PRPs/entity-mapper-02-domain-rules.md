@@ -28,7 +28,7 @@ First match wins. The result has a kind and Title Case display text.
 |---|---|---|---|
 | 1 | Entity is a fallback target | FallbackTarget | `Fallback Target` |
 | 2 | SISO text empty | NoSisoType | `No SISO Type` |
-| 3 | Not parseable, or code not in the SISO Entity List | NotInList | `Not In SISO Entity List` |
+| 3 | Not parseable, or code not in the SISO Entity List | NotInList | `Not in SISO Entity List` |
 | 4 | An earlier entity in the same system (fallback targets excluded) has the same code | Collision | `Collision (Row n)`: n is the sheet row of the first one (entity index + 2) |
 | 5 | Code is a custom entry | OkCustom | `OK (Custom Entity)` |
 | 6 | Otherwise | Ok | `OK` |
@@ -46,7 +46,7 @@ First match wins; it applies to custom entries only.
 | # | Condition | Text |
 |---|---|---|
 | 1 | Not 7 numeric parts, or a field out of range (Country 0–65535, others 0–255) | `Field Out Of Range` |
-| 2 | The same code exists as an imported entry | `Conflicts With SISO` |
+| 2 | The same code exists as an imported entry | `Conflicts with SISO` |
 | 3 | Extra < workbook `CustomExtraMin` (default 200) | `Outside Custom Range` |
 | 4 | Otherwise | `OK` |
 
@@ -138,7 +138,7 @@ Task 4 – SisoSuggestionService (+ normalisation cache).
 Run the shared gates from PRP 00. Required tests, using the prototype's sample data as fixtures:
 
 - **EntityCheck:** one test per row of the table, plus precedence (a fallback target with a colliding code → `Fallback Target`; empty beats collision).
-- **CustomEntryCheck:** `1:2:222:1:3:0:200` → `OK`; `1:2:222:1:3:0:90` → `Outside Custom Range`; a code equal to an imported one → `Conflicts With SISO`; `1:2:70000:…` → `Field Out Of Range`.
+- **CustomEntryCheck:** `1:2:222:1:3:0:200` → `OK`; `1:2:222:1:3:0:90` → `Outside Custom Range`; a code equal to an imported one → `Conflicts with SISO`; `1:2:70000:…` → `Field Out Of Range`.
 - **Resolver:**
   - `Fighter_Gen4_A  (Chosen Of 2)` (override over a collision)
   - `Generic_Land  (rule 1:1:*)` for `1:1:222:28:1:0:0` on System B
@@ -162,9 +162,9 @@ Run the shared gates from PRP 00. Required tests, using the prototype's sample d
 ## As built (2026-12-18)
 
 - **Removed:** fallback targets, fallback rules, overrides and collision warnings, so `MappingResolver`, `MappingKind` and `SisoPattern` are gone. The SISO Mapping sheet uses `MappingCoverage.Build(Workbook)` instead: one row per SISO type some entity maps to, with every entity of each system that maps to it (several are fine) and in how many systems it is mapped.
-- **`EntityCheck`** (first match wins): blank SISO text → `Not Mapped` (`NotMapped`: a choice, not a problem); not parseable or not in the list → `Not In SISO Entity List`; custom entry → `OK (Custom Entity)`; otherwise `OK`. Rows are numbered from 1 (`EntityCheck.FirstDataRow`).
-- **Tag state:** `Untagged` for Not Mapped and Not In SISO Entity List, otherwise `Tagged`. No third state.
-- **`CustomEntryCheck`:** `Conflicts With SISO`, `Outside Custom Range` or `OK`. `Field Out Of Range` cannot occur: an invalid code is refused when it is typed.
+- **`EntityCheck`** (first match wins): blank SISO text → `Not Mapped` (`NotMapped`: a choice, not a problem); not parseable or not in the list → `Not in SISO Entity List`; custom entry → `OK (Custom Entity)`; otherwise `OK`. Rows are numbered from 1 (`EntityCheck.FirstDataRow`).
+- **Tag state:** `Untagged` for Not Mapped and Not in SISO Entity List, otherwise `Tagged`. No third state.
+- **`CustomEntryCheck`:** `Conflicts with SISO`, `Outside Custom Range` or `OK`. `Field Out Of Range` cannot occur: an invalid code is refused when it is typed.
 - **`WorkbookValidator`** lists, per system in tab order, SISO types not in the list (errors) and Number-column values that are not numbers (warnings), then custom entries with a non-OK check (warnings). Not Mapped is not listed.
 - **Search:**
   - `Matches(normalizedQuery, code, lowerCaseName, typedQuery)` also matches the name against the query as typed, so "Mk.2" finds names with dots (normalising turns dots into colons). The same rule drives every sheet's search box, not only the autocomplete.

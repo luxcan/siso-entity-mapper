@@ -563,7 +563,7 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
         if (invalid > 0)
         {
             string title = string.Format(CultureInfo.CurrentCulture, Strings.ChangeToNumberTitle, column.Name);
-            string message = string.Format(CultureInfo.CurrentCulture, Strings.ChangeToNumberMessage, invalid, column.Name);
+            string message = string.Format(CultureInfo.CurrentCulture, CountText.Choose(invalid, Strings.ChangeToNumberMessageOne, Strings.ChangeToNumberMessage), invalid, column.Name);
             if (!Host.Dialogs.Confirm(title, message, Strings.ChangeToNumber, isDanger: false))
             {
                 column.Refresh();
@@ -584,7 +584,7 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
     internal void RemoveColumn(CustomColumnViewModel column)
     {
         string title = string.Format(CultureInfo.CurrentCulture, Strings.RemoveColumnTitle, column.Name);
-        string message = string.Format(CultureInfo.CurrentCulture, Strings.RemoveColumnMessage, Workbook.CountValues(column.Id));
+        string message = string.Format(CultureInfo.CurrentCulture, Strings.RemoveColumnMessage, CountText.Plural(Workbook.CountValues(column.Id), Strings.CountValue, Strings.CountValues));
         if (Host.Dialogs.Confirm(title, message, Strings.RemoveColumn, isDanger: true)
             && TryChange(() => Workbook.RemoveCustomColumn(column.Id)))
         {
@@ -632,9 +632,7 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
         if (TryChange(() => EntityImporter.Apply(Workbook, _system.Id, result)))
         {
             ReloadRows();
-            string message = result.Rows.Count == 1
-                ? Strings.EntityImportedMessageOne
-                : string.Format(CultureInfo.CurrentCulture, Strings.EntityImportedMessage, result.Rows.Count);
+            string message = string.Format(CultureInfo.CurrentCulture, Strings.EntityImportedMessage, CountText.Plural(result.Rows.Count, Strings.CountEntity, Strings.CountEntities));
             if (result.SkippedHeaders.Count > 0)
             {
                 string skipped = string.Join(", ", result.SkippedHeaders.Select(h => $"\"{h}\""));
@@ -774,7 +772,8 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
     private void UpdateStatus()
     {
         int shown = Rows.Count(r => !r.IsPending && IsShown(r));
-        StatusText = string.Format(CultureInfo.CurrentCulture, Strings.StatusSystem, shown, _system.Entities.Count, Columns.Count);
+        StatusText = string.Format(CultureInfo.CurrentCulture, Strings.StatusSystem, shown,
+            CountText.Plural(_system.Entities.Count, Strings.CountEntity, Strings.CountEntities), CountText.Plural(Columns.Count, Strings.CountCustomColumn, Strings.CountCustomColumns));
     }
 
     private void ReloadRows()

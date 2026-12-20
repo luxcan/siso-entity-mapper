@@ -46,7 +46,7 @@ public sealed class Workbook
         SimulationSystem system = RequireSystem(systemId);
         if (newIndex < 0 || newIndex >= _systems.Count)
         {
-            throw new DomainRuleException("The New Position Is Outside The System List.");
+            throw new DomainRuleException("The tab can't move there.");
         }
 
         _systems.Remove(system);
@@ -140,7 +140,7 @@ public sealed class Workbook
     public string? CustomValueProblem(long columnId, string? value)
     {
         CustomColumnDefinition column = RequireColumn(columnId);
-        return CustomColumnDefinition.IsValidValue(column.Type, value?.Trim() ?? string.Empty) ? null : $"{column.Name} Needs A Number.";
+        return CustomColumnDefinition.IsValidValue(column.Type, value?.Trim() ?? string.Empty) ? null : $"{column.Name} must be a number.";
     }
 
     /// <exception cref="DomainRuleException">A Number column received a value that is not a number.</exception>
@@ -183,7 +183,7 @@ public sealed class Workbook
     {
         if (IsUsedDirectly(oldCode))
         {
-            throw new DomainRuleException($"{oldCode} Is Used By A System, So Its Code Is Locked.");
+            throw new DomainRuleException($"{oldCode} is used by a system, so its code can't be changed.");
         }
 
         SisoList.ChangeCustomCode(oldCode, newCode);
@@ -257,7 +257,7 @@ public sealed class Workbook
         AllEntities().Any(e => e.SisoType == code);
 
     private static string? NameProblem(string? name, string what) =>
-        string.IsNullOrWhiteSpace(name) ? $"{what} Name Is Required." : null;
+        string.IsNullOrWhiteSpace(name) ? $"{what} name is required." : null;
 
     private static string RequireName(string? name, string what) =>
         NameProblem(name, what) is { } problem ? throw new DomainRuleException(problem) : name!.Trim();
@@ -266,12 +266,12 @@ public sealed class Workbook
     {
         if (_systems.Exists(s => s.Id != exceptId && string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase)))
         {
-            throw new DomainRuleException($"A System Named \"{name}\" Already Exists.");
+            throw new DomainRuleException($"A system called \"{name}\" already exists. Please choose another name.");
         }
     }
 
     private static string? DuplicateEntityNameProblem(SimulationSystem system, string name, long? exceptId) =>
-        system.HasEntityNamed(name, exceptId) ? $"{system.Name} Already Has An Entity Named \"{name}\"." : null;
+        system.HasEntityNamed(name, exceptId) ? $"{system.Name} already has an entity called \"{name}\"." : null;
 
     private static void EnsureUniqueEntityName(SimulationSystem system, string name, long? exceptId)
     {
@@ -282,11 +282,11 @@ public sealed class Workbook
     }
 
     private SimulationSystem RequireSystem(long systemId) =>
-        FindSystem(systemId) ?? throw new DomainRuleException("The System No Longer Exists.");
+        FindSystem(systemId) ?? throw new DomainRuleException("This system no longer exists.");
 
     private static NativeEntity RequireEntity(SimulationSystem system, long entityId) =>
-        system.FindEntity(entityId) ?? throw new DomainRuleException($"The Entity Is Not Part Of {system.Name}.");
+        system.FindEntity(entityId) ?? throw new DomainRuleException($"This entity is no longer in {system.Name}.");
 
     private CustomColumnDefinition RequireColumn(long columnId) =>
-        _customColumns.Find(c => c.Id == columnId) ?? throw new DomainRuleException("The Column No Longer Exists.");
+        _customColumns.Find(c => c.Id == columnId) ?? throw new DomainRuleException("This column no longer exists.");
 }

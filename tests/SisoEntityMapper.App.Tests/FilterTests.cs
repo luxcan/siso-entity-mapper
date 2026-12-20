@@ -39,7 +39,7 @@ public sealed class FilterTests
 
         sheet.SearchText = "t80";
         Assert.Equal(["T80_A", "T80_B"], Shown(sheet));
-        Assert.Equal("2 Of 10", sheet.ShownCountText);
+        Assert.Equal("2 of 10", sheet.ShownCountText);
         Assert.Equal(5, sheet.ActiveFilterCount); // the search has its own box, not a chip
         Assert.Equal(
             ["SISO Tag: Tagged", "SISO Status: Current", "Kind: 1 Platform", "Domain: 1 Land", "Country: 222 Russia (RUS)"],
@@ -147,7 +147,7 @@ public sealed class FilterTests
         sheet.OnCurrentCellChanged(null, 0); // on to the add-row: the only row left to select
 
         Assert.Empty(Shown(sheet));
-        Assert.Equal("0 Of 10", sheet.ShownCountText);
+        Assert.Equal("0 of 10", sheet.ShownCountText);
     }
 
     [Fact]
@@ -347,7 +347,7 @@ public sealed class FilterTests
     {
         var sheet = new SisoMappingSheetViewModel(_host);
         Assert.Equal(12, MappingShown(sheet).Count);
-        Assert.Equal("12 SISO Types In Use · 2 In Every System · 10 Missing In Some", sheet.StatusText);
+        Assert.Equal("12 SISO types in use · 2 in every system · 10 missing in some", sheet.StatusText);
 
         sheet.SetCoverageCommand.Execute(CoverageFilter.InEverySystem);
         Assert.Equal([FilterWorkbook.Tank, FilterWorkbook.Abrams], MappingShown(sheet));
@@ -364,7 +364,7 @@ public sealed class FilterTests
         sheet.SetCoverageCommand.Execute(CoverageFilter.MissingInSome);
         sheet.SetStatusCommand.Execute(StatusFilter.Deprecated);
         Assert.Equal([FilterWorkbook.OldAfv, FilterWorkbook.Hydra, FilterWorkbook.Kilo, FilterWorkbook.OldEnvironmental], MappingShown(sheet));
-        Assert.Equal("4 SISO Types In Use · 0 In Every System · 4 Missing In Some", sheet.StatusText);
+        Assert.Equal("4 SISO types in use · 0 in every system · 4 missing in some", sheet.StatusText);
 
         sheet.SetStatusCommand.Execute(StatusFilter.All);
         sheet.SetSourceCommand.Execute(SourceFilter.Custom);

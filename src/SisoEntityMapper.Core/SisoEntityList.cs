@@ -55,10 +55,10 @@ public sealed class SisoEntityList
     public bool IsCustom(SisoEntityType code) => _custom.ContainsKey(code);
 
     /// <summary>Why <paramref name="code"/> cannot be a new custom code, or null when it can.</summary>
-    public string? NewCodeProblem(SisoEntityType code) => Contains(code) ? $"{code} Is Already In The SISO Entity List." : null;
+    public string? NewCodeProblem(SisoEntityType code) => Contains(code) ? $"{code} is already in the SISO Entity List." : null;
 
     /// <summary>Why <paramref name="name"/> cannot be a SISO name, or null when it can.</summary>
-    public static string? NameProblem(string? name) => string.IsNullOrWhiteSpace(name) ? "A SISO Name Is Required." : null;
+    public static string? NameProblem(string? name) => string.IsNullOrWhiteSpace(name) ? "A SISO name is required." : null;
 
     /// <summary>
     /// A custom entry keeps only its own name: its place in the list (its Parent) comes from its code, so it follows
@@ -118,12 +118,12 @@ public sealed class SisoEntityList
         {
             if (entry.Source != SisoSource.Imported)
             {
-                throw new DomainRuleException($"{entry.Code} Is Not An Imported Entry.");
+                throw new DomainRuleException($"{entry.Code} isn't an imported entity.");
             }
 
             if (!replacement.TryAdd(entry.Code, entry))
             {
-                throw new DomainRuleException($"{entry.Code} Appears More Than Once In The Import.");
+                throw new DomainRuleException($"{entry.Code} appears more than once in the file.");
             }
         }
 
@@ -145,7 +145,7 @@ public sealed class SisoEntityList
     private SisoEntry RequireCustom(SisoEntityType code) =>
         _custom.TryGetValue(code, out SisoEntry? entry)
             ? entry
-            : throw new DomainRuleException($"{code} Is Not A Custom Entry.");
+            : throw new DomainRuleException($"{code} isn't a custom entity.");
 
     private static string RequireName(string name) =>
         NameProblem(name) is { } problem ? throw new DomainRuleException(problem) : name.Trim();

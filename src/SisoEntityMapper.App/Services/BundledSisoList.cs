@@ -17,16 +17,12 @@ public sealed class BundledSisoList
     private readonly Func<bool> _exists;
     private readonly Func<Stream?> _open;
 
-    private BundledSisoList(string where, string fileName, Func<bool> exists, Func<Stream?> open)
+    private BundledSisoList(string fileName, Func<bool> exists, Func<Stream?> open)
     {
-        Where = where;
         FileName = fileName;
         _exists = exists;
         _open = open;
     }
-
-    /// <summary>Where it is read from, for messages: a path, or "inside SisoEntityMapper.exe".</summary>
-    public string Where { get; }
 
     /// <summary>The file's name, which the importers report as the source.</summary>
     public string FileName { get; }
@@ -36,16 +32,15 @@ public sealed class BundledSisoList
     public static BundledSisoList FromFile(string path)
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
-        return new BundledSisoList(path, Path.GetFileName(path), () => File.Exists(path), () => File.OpenRead(path));
+        return new BundledSisoList(Path.GetFileName(path), () => File.Exists(path), () => File.OpenRead(path));
     }
 
     public static BundledSisoList Embedded() => new(
-        Strings.BundledSisoInsideApp,
         ResourceName,
         () => typeof(BundledSisoList).Assembly.GetManifestResourceInfo(ResourceName) is not null,
         () => typeof(BundledSisoList).Assembly.GetManifestResourceStream(ResourceName));
 
     /// <summary>Opens it for reading.</summary>
     /// <exception cref="FileNotFoundException">It is not there (a missing file, or a build without the embedded copy).</exception>
-    public Stream Open() => _open() ?? throw new FileNotFoundException(string.Format(System.Globalization.CultureInfo.CurrentCulture, Strings.BundledSisoMissing, Where));
+    public Stream Open() => _open() ?? throw new FileNotFoundException(Strings.BundledSisoMissing);
 }

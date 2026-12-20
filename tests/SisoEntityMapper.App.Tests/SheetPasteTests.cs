@@ -27,8 +27,8 @@ public sealed class SheetPasteTests
         Assert.Equal(1, _host.Commits);
         (string title, string message) = Assert.Single(_host.FakeDialogs.Messages);
         Assert.Equal("Paste", title);
-        Assert.Contains("2 Cells Pasted.", message, StringComparison.Ordinal);
-        Assert.Contains("2 Read-Only Cells Were Skipped.", message, StringComparison.Ordinal);
+        Assert.Contains("2 cells pasted.", message, StringComparison.Ordinal);
+        Assert.Contains("2 read-only cells were skipped.", message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -58,8 +58,8 @@ public sealed class SheetPasteTests
 
         Assert.Equal(9, _systemB.Rows.Count);
         string message = Assert.Single(_host.FakeDialogs.Messages).Message;
-        Assert.Contains("2 Cells Pasted.", message, StringComparison.Ordinal);
-        Assert.Contains("Start The Paste In The Entity Name Column", message, StringComparison.Ordinal);
+        Assert.Contains("2 cells pasted.", message, StringComparison.Ordinal);
+        Assert.Contains("Please start the paste in the Entity Name column", message, StringComparison.Ordinal);
         Assert.DoesNotContain("Outside", message, StringComparison.Ordinal);
     }
 
@@ -69,9 +69,9 @@ public sealed class SheetPasteTests
         _systemB.PasteText("abc\r\nxyz\r\n", [(Row("Fighter_Gen4_A"), 2)]);
 
         string message = Assert.Single(_host.FakeDialogs.Messages).Message;
-        Assert.Contains("2 Values Were Not Pasted:", message, StringComparison.Ordinal);
-        Assert.Contains("Row 1 · RCS (dBsm): RCS Needs A Number.", message, StringComparison.Ordinal); // Fighter_Gen4_A
-        Assert.Contains("Row 2 · RCS (dBsm): RCS Needs A Number.", message, StringComparison.Ordinal); // Fighter_Gen4_A_Late
+        Assert.Contains("2 values weren't pasted:", message, StringComparison.Ordinal);
+        Assert.Contains("Row 1 · RCS (dBsm): RCS must be a number.", message, StringComparison.Ordinal); // Fighter_Gen4_A
+        Assert.Contains("Row 2 · RCS (dBsm): RCS must be a number.", message, StringComparison.Ordinal); // Fighter_Gen4_A_Late
         Assert.Equal("5", Row("Fighter_Gen4_A")[_sample.Rcs.Id]);
         Assert.Equal(0, _host.Commits);
     }
@@ -100,7 +100,7 @@ public sealed class SheetPasteTests
     {
         _systemB.PasteText("\"open", [(Row("UAV_Recon_B"), 0)]);
 
-        Assert.StartsWith("The Copied Text Could Not Be Read As Cells:", Assert.Single(_host.FakeDialogs.Messages).Message, StringComparison.Ordinal);
+        Assert.StartsWith("The copied text couldn't be pasted:", Assert.Single(_host.FakeDialogs.Messages).Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -114,7 +114,7 @@ public sealed class SheetPasteTests
 
         Assert.Equal("SAM Decoy", _sample.Workbook.SisoList.FindCustom(SisoEntityType.Parse("1:1:222:28:1:0:200"))!.Name);
         Assert.False(list.Rows[index + 1].IsCustom);
-        Assert.Contains("1 Read-Only Cells Were Skipped.", Assert.Single(_host.FakeDialogs.Messages).Message, StringComparison.Ordinal);
+        Assert.Contains("1 read-only cell was skipped.", Assert.Single(_host.FakeDialogs.Messages).Message, StringComparison.Ordinal);
     }
 
     private EntityRowViewModel Row(string name) => _systemB.Rows.Single(r => r.Name == name);

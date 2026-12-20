@@ -99,7 +99,7 @@ CREATE TABLE mapping_override (
 ### As built (differences from the plan above)
 
 - **Saving:** `WorkbookSession.SaveChanges()` rewrites the user's content (systems, entities, values, columns, rules, overrides, custom SISO entries, settings) in **one transaction per user action**: small and simple, no per-action save methods. `SaveSisoImport()` replaces the ~27k imported entries in one transaction, only after an import.
-- **Schema v1 changes:** `siso_entry` has `is_deprecated` and the key `(code, source)` (a re-import may bring an imported code equal to a custom one; Check shows "Conflicts With SISO"); `fallback_rule` has `description`.
+- **Schema v1 changes:** `siso_entry` has `is_deprecated` and the key `(code, source)` (a re-import may bring an imported code equal to a custom one; Check shows "Conflicts with SISO"); `fallback_rule` has `description`.
 - **Loading:** `Workbook` has internal `Restore…` methods (Core `InternalsVisibleTo` Infrastructure) that keep stored ids and still enforce every rule. Bad data → `DamagedContent`, nothing loaded.
 - **Keying:** the key is set with `PRAGMA key` as the very first statement, with the literal quoted in C#. Running `SELECT quote($p)` first (or any statement) reads the file unkeyed and every later open fails. The password is never in the connection string, so the connection does not keep it. Passwords may not contain NUL.
 - **Re-key:** encrypted backup (SQLite backup API) → `journal_mode=DELETE` → `PRAGMA rekey` → reopen with the new password → on any failure restore the backup and reopen with the old one.
@@ -127,7 +127,7 @@ CREATE TABLE mapping_override (
 ### Packages
 
 - `Microsoft.Data.Sqlite.Core`, plus `SQLite3MC.PCLRaw.bundle` (**decided**: free for commercial use, MIT).
-- Use the library's default cipher (ChaCha20-Poly1305) and do not change it later: a different cipher cannot open existing workbooks.
+- Use the AEGIS cipher (`aegis-256`, Argon2id `tcost=2`, `mcost=19456`, `pcost=1`), set explicitly on every connection rather than left to the library defaults. Do not change these settings later: the file does not record them, and different settings cannot open existing workbooks. (Versions up to 0.2.2 used the library default, ChaCha20-Poly1305; those protected workbooks are not supported.)
 - Call `SQLitePCL.Batteries_V2.Init()` once at startup.
 - **When adding the bundle:**
   - confirm the MIT licence in the package and that it supports .NET 10

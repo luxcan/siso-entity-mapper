@@ -4,12 +4,24 @@ namespace SisoEntityMapper.Infrastructure.Storage;
 
 /// <summary>
 /// Opens workbook connections (SQLite3 Multiple Ciphers). A workbook may have a password (encrypted) or not (plain SQLite).
-/// The key is applied as the very first statement: anything run before it (even SELECT quote(...)) reads the file
-/// unkeyed and the key then fails. The password is not put in the connection string, so the connection does not keep it.
+/// Protected workbooks use AEGIS-256 with an Argon2id key. Every cipher setting is written out rather than left to the
+/// library defaults: a file only opens with the exact settings it was encrypted with, and the file does not record them.
+/// The cipher settings and the key are applied before anything reads the file: a statement run before the key
+/// (even SELECT quote(...)) reads the file unkeyed and the key then fails. The password is not put in the connection string,
+/// so the connection does not keep it.
 /// </summary>
 internal static class WorkbookConnection
 {
     private const int NotADatabase = 26;
+
+    private static readonly string[] s_cipherSettings =
+    [
+        "PRAGMA cipher = 'aegis'",
+        "PRAGMA algorithm = 'aegis-256'",
+        "PRAGMA tcost = 2",
+        "PRAGMA mcost = 19456",
+        "PRAGMA pcost = 1",
+    ];
 
     static WorkbookConnection() => SQLitePCL.Batteries_V2.Init();
 
@@ -29,6 +41,11 @@ internal static class WorkbookConnection
         try
         {
             connection.Open();
+            foreach (string setting in s_cipherSettings)
+            {
+                SqliteCommands.Scalar(connection, setting);
+            }
+
             if (password is not null)
             {
                 ApplyKey(connection, "key", password);

@@ -25,12 +25,6 @@ public sealed class BundledSisoListTests : IDisposable
     }
 
     [Fact]
-    public void Embedded_SaysWhereItIsReadFrom()
-    {
-        Assert.Equal("The Copy Inside SisoEntityMapper.exe", BundledSisoList.Embedded().Where);
-    }
-
-    [Fact]
     public void FromFile_ReadsThatFile()
     {
         string path = Path.Combine(_folder, "SISO-REF-010.xml");
@@ -38,7 +32,7 @@ public sealed class BundledSisoListTests : IDisposable
 
         BundledSisoList bundled = BundledSisoList.FromFile(path);
 
-        Assert.Equal((path, "SISO-REF-010.xml"), (bundled.Where, bundled.FileName));
+        Assert.Equal("SISO-REF-010.xml", bundled.FileName);
         using var reader = new StreamReader(bundled.Open());
         Assert.Equal("<ebv />", reader.ReadToEnd());
     }

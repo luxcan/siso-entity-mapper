@@ -25,7 +25,7 @@ Sheets (PRPs 06–08) plug into one consistent frame. The password flow must be 
 - **Start screen:** just two choices, `New Workbook` (pick a location, then set a password) and `Open Workbook` (pick a file, then enter its password). No recent list. See the App shell page of the design canvas.
 - **New Workbook…:**
   1. A Save dialog, defaulting to the **app folder** with `SisoEntityMapper.db`.
-  2. Then the **New Workbook dialog**: Protection `Protect With A Password` (default, recommended) or `No Password`. With a password: typed twice, must match, at least 8 characters, with the warning "A Lost Password Cannot Be Recovered. The Data Will Be Lost."
+  2. Then the **New Workbook dialog**: Protection `Protect with a Password` (default, recommended) or `No Password`. With a password: typed twice, must match, at least 8 characters, with the warning "A Lost Password Cannot Be Recovered. The Data Will Be Lost."
   3. The new workbook imports the bundled SISO-REF-010 XML (PRP 04), so it opens with the full SISO Entity List. A missing or unreadable bundled file does not stop the workbook being created: show a message naming the file and the reason.
   4. If the folder is not writable (typed `FolderNotWritable` from PRP 03), explain it ("This Folder Is Read-Only, E.g. Program Files. Choose Another Folder.") and reopen the Save dialog.
 - **Open Workbook…:** an Open dialog for `*.db` (and all files), then the Password dialog only if the workbook has a password.
@@ -47,9 +47,9 @@ Sheets (PRPs 06–08) plug into one consistent frame. The password flow must be 
 - **Toolbar host:** each sheet supplies its own commands, and the shell hosts them. `Validate` (primary button) is always present, last. There is no `Filter` button.
 - **Problems panel (`Validate`):**
   - `Validate` toggles a right-hand panel, `Problems (n)`, on every sheet. It shares the side-panel slot with `Columns…`: opening one closes the other. `Validate` shows as pressed while the panel is open.
-  - **What it lists:** every non-OK Check in the whole workbook, in this order: system sheets in tab order (each entity whose Check is `No SISO Type`, `Not In SISO Entity List` or `Collision (Row n)`), then custom SISO entries whose Check is `Conflicts With SISO` or `Outside Custom Range`. `OK`, `OK (Custom Entity)` and `Fallback Target` are not problems. Not Mapped cells in SISO Mapping are expected and are not listed.
+  - **What it lists:** every non-OK Check in the whole workbook, in this order: system sheets in tab order (each entity whose Check is `No SISO Type`, `Not in SISO Entity List` or `Collision (Row n)`), then custom SISO entries whose Check is `Conflicts with SISO` or `Outside Custom Range`. `OK`, `OK (Custom Entity)` and `Fallback Target` are not problems. Not Mapped cells in SISO Mapping are expected and are not listed.
   - **Each item:** the sheet name, the cell by row and column name (e.g. `Row 7 · SISO Entity Type`; the cell that is wrong, usually the SISO Entity Type), the Check text, and the subject (the entity name, or the code and name of the custom entry).
-  - **Severity:** `No SISO Type` and `Not In SISO Entity List` are errors (red left bar); collisions and custom-entry issues are warnings (amber left bar).
+  - **Severity:** `No SISO Type` and `Not in SISO Entity List` are errors (red left bar); collisions and custom-entry issues are warnings (amber left bar).
   - **Click (or Enter):** switches to that sheet, clears the sheet's filters if they would hide the row, selects the row and puts the focus on the cell.
   - **Live:** while open, the list recomputes after each edit (debounced 300 ms, off the UI thread for large workbooks). Empty list → `No Problems Found` (green).
   - The panel reuses the Core checks (`EntityCheck`, `CustomEntryCheck`) through a `WorkbookValidator` in Core that returns `Problem(SheetKind, SystemId?, RowIndex, ColumnKey, Text, Subject, Severity)`. No check logic in the UI.
@@ -61,7 +61,7 @@ Sheets (PRPs 06–08) plug into one consistent frame. The password flow must be 
   - `+` → prompt "New System Name" (unique, non-empty) → creates the system and its sheet.
   - Right-clicking a system tab → `Rename…`, `Delete…` (confirmation names the system and its entity count), `Move Left`, `Move Right`.
 - **Status bar:** `Ready` and the sheet's status text only (e.g. "7 Of 9 Entities Shown · 3 Custom Columns"). No row hint and no colour legend.
-- **Styles:** `Styles/Sheet.xaml` defines the cell, header, read-only, status, selection and tab styles using the PRP 00 colours, plus a lock icon (Path geometry) for read-only headers. All label strings live in `Resources/Strings.resx`, in Title Case.
+- **Styles:** `Styles/Sheet.xaml` defines the cell, header, read-only, status, selection and tab styles using the PRP 00 colours, plus a lock icon (Path geometry) for read-only headers. All UI strings live in `Resources/Strings.resx`, cased as PRP 00 says.
 
 ### As built (2026-12-09)
 
@@ -110,7 +110,7 @@ Task 1 – App startup (Batteries init, settings load) + StartView.
 Task 2 – PasswordDialog, NewPasswordDialog, ChangePasswordDialog.
 Task 3 – WorkbookViewModel (session, systems, active sheet, commands) + File menu + shortcuts.
 Task 4 – MainWindow chrome: toolbar host, FormulaBar, sheet host, SheetTabs (+ context menu), status bar, Problems panel (WorkbookValidator in Core, with tests: sample workbook gives exactly the non-OK Checks of the prototype).
-Task 5 – Styles/Sheet.xaml + Strings.resx (Title Case).
+Task 5 – Styles/Sheet.xaml + Strings.resx (casing per PRP 00).
 ```
 
 ## Validation
@@ -131,7 +131,7 @@ Manual walkthrough (state the result of each step):
 
 ## Done
 
-- [x] No business logic in code-behind (apart from the PasswordBox hand-off and sheet-grid view glue). All strings in resources, in Title Case.
+- [x] No business logic in code-behind (apart from the PasswordBox hand-off and sheet-grid view glue). All strings in resources, cased as PRP 00 says.
 - [x] The password is never stored, logged or bound to a string property.
 - [x] Manual walkthrough on screen (2026-12-09). Results:
   1. Start screen as designed; New Workbook → Save dialog in the app folder with `SisoEntityMapper.db` → password twice → workbook opens with 27,301 SISO entries. **Found and fixed:** every dialog crashed on open (a style set `WindowStartupLocation`, which is not a dependency property); a XAML smoke test now loads every window.

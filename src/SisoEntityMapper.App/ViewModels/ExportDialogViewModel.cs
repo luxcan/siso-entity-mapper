@@ -34,9 +34,7 @@ public sealed partial class ExportDialogViewModel : ObservableObject
 
         Title = string.Format(CultureInfo.CurrentCulture, Strings.ExportSystemTitle, system.Name);
         RowsTitle = string.Format(CultureInfo.CurrentCulture, Strings.ExportRowsOf, system.Name);
-        AllRowsText = system.Entities.Count == 1
-            ? Strings.ExportAllRowsOne
-            : string.Format(CultureInfo.CurrentCulture, Strings.ExportAllRowsMany, system.Entities.Count);
+        AllRowsText = string.Format(CultureInfo.CurrentCulture, Strings.ExportAllRows, CountText.Plural(system.Entities.Count, Strings.CountEntityTitle, Strings.CountEntitiesTitle));
         IsFiltered = shownEntities.Count != system.Entities.Count;
         RememberColumns = rememberedColumns is not null;
 

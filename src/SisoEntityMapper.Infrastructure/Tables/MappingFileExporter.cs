@@ -12,7 +12,7 @@ public static class MappingFileExporter
     public static MappingFileExport Export(Workbook workbook, long systemId, bool includeSisoName, bool includeUnmapped)
     {
         ArgumentNullException.ThrowIfNull(workbook);
-        SimulationSystem system = workbook.FindSystem(systemId) ?? throw new ArgumentException("The System No Longer Exists.", nameof(systemId));
+        SimulationSystem system = workbook.FindSystem(systemId) ?? throw new ArgumentException("This system no longer exists.", nameof(systemId));
 
         List<string> problems = system.Entities
             .Where(e => e.SisoText.Length > 0 && (e.SisoType is not SisoEntityType code || !workbook.SisoList.Contains(code)))

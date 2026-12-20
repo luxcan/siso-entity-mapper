@@ -205,7 +205,7 @@ public static class EntityImporter
         // values are matched to headers by position, so an extra value (often an unquoted comma) shifts them: report it.
         if (!excel && record.Fields.Count > columns.Length)
         {
-            errors.Add($"{line} has {record.Fields.Count} values, but the header line has only {columns.Length}. Put any value that contains a comma in quotes.");
+            errors.Add($"{line} has {CountText.Plural(record.Fields.Count, "value", "values")}, but the header line has only {columns.Length}. Put any value that contains a comma in quotes.");
             return null;
         }
 

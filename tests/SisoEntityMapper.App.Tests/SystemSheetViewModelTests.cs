@@ -26,12 +26,12 @@ public sealed class SystemSheetViewModelTests : IDisposable
     public void TagCounts_AreForTheWholeSystem_AndNotMappedIsNotTagged()
     {
         Assert.Equal(("All (9)", "Tagged (5)", "Not Tagged (4)"), (_sheet.AllLabel, _sheet.TaggedLabel, _sheet.NotTaggedLabel));
-        Assert.Equal("9 Of 9 Entities Shown · 3 Custom Columns", _sheet.StatusText);
+        Assert.Equal("9 of 9 entities shown · 3 custom columns", _sheet.StatusText);
 
         _sheet.SetFilterCommand.Execute(TagFilter.NotTagged);
 
         Assert.Equal(["UAV_Recon_B", "Truck_Cargo_B", "Generic_Fighter", "Generic_Land"], Shown().Select(r => r.Name));
-        Assert.Equal("4 Of 9 Entities Shown · 3 Custom Columns", _sheet.StatusText);
+        Assert.Equal("4 of 9 entities shown · 3 custom columns", _sheet.StatusText);
         Assert.Equal("Not Mapped", Row("Generic_Land").CheckText);
     }
 
@@ -113,7 +113,7 @@ public sealed class SystemSheetViewModelTests : IDisposable
         Assert.Equal("OK", uav.CheckText);
 
         uav.SisoText = "9:9:9:9:9:9:9";
-        Assert.Equal(("Not In SISO Entity List", string.Empty), (uav.CheckText, uav.SisoName));
+        Assert.Equal(("Not in SISO Entity List", string.Empty), (uav.CheckText, uav.SisoName));
     }
 
     [Fact]
@@ -126,9 +126,9 @@ public sealed class SystemSheetViewModelTests : IDisposable
         Assert.True(popup.IsOpen);
         Assert.Equal(0, popup.HighlightIndex);
         Assert.Equal("1:2:222:1:3:0:200", popup.HighlightedCode);
-        Assert.Equal(("Used By System A", true), (popup.Items[0].UsageText, popup.Items[0].IsCustom));
+        Assert.Equal(("Used by System A", true), (popup.Items[0].UsageText, popup.Items[0].IsCustom));
         Assert.Contains(popup.Items, i => i.Code == "1:2:222:1:3:0:0" && i.UsageText == "Used Here" && i.IsUsedHere);
-        Assert.StartsWith("From SISO Entity List (Imported + Custom) · Showing 7 Of ", popup.HeaderText, StringComparison.Ordinal);
+        Assert.StartsWith("From the SISO Entity List · Showing 7 of ", popup.HeaderText, StringComparison.Ordinal);
         Assert.Equal("1:2:222:", _sheet.CellValue);
 
         popup.MoveHighlight(1);
@@ -179,7 +179,7 @@ public sealed class SystemSheetViewModelTests : IDisposable
         popup.Update("1:2:222:1:3:0:201");
         Assert.True(popup.HasNoMatch);
         Assert.True(popup.CanAddAsCustom);
-        Assert.Equal("Add \"1:2:222:1:3:0:201\" As Custom Entity…", popup.AddAsCustomText);
+        Assert.Equal("Add \"1:2:222:1:3:0:201\" as Custom Entity", popup.AddAsCustomText);
 
         Assert.True(popup.AddTypedAsCustom());
         EntityRowViewModel uav = Row("UAV_Recon_B");
@@ -197,7 +197,7 @@ public sealed class SystemSheetViewModelTests : IDisposable
         fighter[_sample.Rcs.Id] = "abc";
 
         Assert.Equal("5", fighter[_sample.Rcs.Id]);
-        Assert.Equal("RCS Needs A Number.", Assert.Single(_host.FakeDialogs.Messages).Message);
+        Assert.Equal("RCS must be a number.", Assert.Single(_host.FakeDialogs.Messages).Message);
         Assert.Equal(0, _host.Commits);
     }
 
@@ -215,7 +215,7 @@ public sealed class SystemSheetViewModelTests : IDisposable
 
         (string title, string message, bool isDanger) = _host.FakeDialogs.ConfirmRequests[0];
         Assert.Equal("Remove Column \"RCS\"?", title);
-        Assert.Contains("In All Systems (3 Values)", message, StringComparison.Ordinal);
+        Assert.Contains("and its 3 values from every system", message, StringComparison.Ordinal);
         Assert.True(isDanger);
         Assert.Equal(["IR", "ABC"], _sheet.Columns.Select(c => c.Name));
         Assert.DoesNotContain(_sample.Workbook.Systems.SelectMany(s => s.Entities), e => e.CustomValues.ContainsKey(rcs.Id));
@@ -229,7 +229,7 @@ public sealed class SystemSheetViewModelTests : IDisposable
 
         abc.Type = CustomColumnType.Number;
 
-        Assert.Contains("2 Values In ABC Are Not Numbers", _host.FakeDialogs.ConfirmRequests.Single().Message, StringComparison.Ordinal);
+        Assert.Contains("2 values in ABC aren't numbers", _host.FakeDialogs.ConfirmRequests.Single().Message, StringComparison.Ordinal);
         Assert.Equal(CustomColumnType.Number, _sample.Workbook.CustomColumns.Single(c => c.Name == "ABC").Type);
         EntityRowViewModel fighter = Row("Fighter_Gen4_A");
         Assert.Equal("Lot 1", fighter[abc.Id]);
@@ -266,7 +266,7 @@ public sealed class SystemSheetViewModelTests : IDisposable
         _sheet.Rows.Add(pending);
 
         pending.EntityType = "20:150:007:002:000:000:000";
-        Assert.Equal("Type The Entity Name First; It Creates The Row.", Assert.Single(_host.FakeDialogs.Messages).Message);
+        Assert.Equal("Please type the entity name first.", Assert.Single(_host.FakeDialogs.Messages).Message);
 
         pending.Name = "UAV_Strike_B";
         pending.EntityType = "20:150:007:002:000:000:000";
@@ -471,10 +471,10 @@ public sealed class SystemSheetViewModelTests : IDisposable
     [InlineData(1, "20:110:007:003:000:000:x", "Part 7 must be a number, e.g. 20:110:007:003:000:000:000.")]
     [InlineData(1, "20:110:007:003:000:000:001", null)]
     [InlineData(1, "", null)]
-    [InlineData(0, " ", "Entity Name Is Required.")]
-    [InlineData(0, "fighter_gen4_a_late", "System B Already Has An Entity Named \"fighter_gen4_a_late\".")]
+    [InlineData(0, " ", "Entity name is required.")]
+    [InlineData(0, "fighter_gen4_a_late", "System B already has an entity called \"fighter_gen4_a_late\".")]
     [InlineData(0, "Fighter_Gen4_A", null)]
-    [InlineData(2, "big", "RCS Needs A Number.")]
+    [InlineData(2, "big", "RCS must be a number.")]
     [InlineData(2, "12", null)]
     public void TypedCellText_IsCheckedOnTheCellBeforeItCommits(int column, string text, string? problem)
     {
@@ -571,7 +571,7 @@ public sealed class SystemSheetViewModelTests : IDisposable
 
         Assert.Equal(["Fighter_Gen4_C"], ShownNames());
         Assert.Equal(["Kind: 1", "Domain: 2", "Country: 225"], _sheet.ActiveFilters.Select(c => c.Text));
-        Assert.Equal("1 Of 9", _sheet.ShownCountText);
+        Assert.Equal("1 of 9", _sheet.ShownCountText);
 
         _sheet.SetFilterCommand.Execute(TagFilter.Tagged);
         Assert.Contains("SISO Tag: Tagged", _sheet.ActiveFilters.Select(c => c.Text));

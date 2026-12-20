@@ -22,8 +22,8 @@ public class WorkbookValidatorTests
 
         Assert.Equal(
             [
-                "System B | Row 7 · SISO Entity Type | Not In SISO Entity List | Truck_Cargo_B | Error",
-                "System C | Row 8 · SISO Entity Type | Not In SISO Entity List | GND_TRUCK_01 | Error",
+                "System B | Row 7 · SISO Entity Type | Not in SISO Entity List | Truck_Cargo_B | Error",
+                "System C | Row 8 · SISO Entity Type | Not in SISO Entity List | GND_TRUCK_01 | Error",
             ],
             problems.Select(p => $"{p.SheetName} | {p.Cell} | {p.Text} | {p.Subject} | {p.Severity}"));
     }
@@ -39,7 +39,7 @@ public class WorkbookValidatorTests
         IReadOnlyList<Problem> problems = WorkbookValidator.Validate(sample.Workbook);
 
         Problem unknown = problems[0];
-        Assert.Equal(("System A", "Row 1 · SISO Entity Type", "Not In SISO Entity List", ProblemSeverity.Error), (unknown.SheetName, unknown.Cell, unknown.Text, unknown.Severity));
+        Assert.Equal(("System A", "Row 1 · SISO Entity Type", "Not in SISO Entity List", ProblemSeverity.Error), (unknown.SheetName, unknown.Cell, unknown.Text, unknown.Severity));
         Problem custom = Assert.Single(problems, p => p.Sheet == SheetKind.SisoEntityList);
         Assert.Equal("Outside Custom Range", custom.Text);
         Assert.Null(custom.SystemId);

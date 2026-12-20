@@ -24,7 +24,7 @@ public sealed class SisoListSheetViewModelTests
         Assert.Equal(21, _sheet.Rows.Count);
         Assert.Equal("1:2:222:1:3:0:200", _sheet.Rows[fighter + 1].Code);
         Assert.Equal(("Custom", "System A"), (_sheet.Rows[fighter + 1].SourceText, _sheet.Rows[fighter + 1].UsedByText));
-        Assert.Equal("18 Imported · 3 Custom · 10 Used By Any System", _sheet.StatusText);
+        Assert.Equal("18 imported · 3 custom · 10 in use", _sheet.StatusText);
     }
 
     [Fact]
@@ -116,7 +116,7 @@ public sealed class SisoListSheetViewModelTests
         Assert.True(SisoListSheetViewModel.CanEdit(added, SisoListSheetViewModel.CodeColumn));
         Assert.False(SisoListSheetViewModel.CanEdit(near, SisoListSheetViewModel.CodeColumn));
         Assert.Contains(added, _sheet.RowsView.Cast<SisoEntryRowViewModel>());
-        Assert.Equal("18 Imported · 3 Custom · 10 Used By Any System", _sheet.StatusText);
+        Assert.Equal("18 imported · 3 custom · 10 in use", _sheet.StatusText);
     }
 
     [Fact]
@@ -151,7 +151,7 @@ public sealed class SisoListSheetViewModelTests
         Assert.Equal(reason, problem?.Reason);
         if (problem is not null)
         {
-            Assert.Equal(("Not a valid SISO entity type", "Fix the code, or press Esc to remove the row."), (problem.Title, problem.Hint));
+            Assert.Equal(("Not a Valid SISO Entity Type", "Fix the code, or press Esc to remove the row."), (problem.Title, problem.Hint));
         }
     }
 
@@ -165,8 +165,8 @@ public sealed class SisoListSheetViewModelTests
 
         Assert.Equal(
             new CellProblem(
-                "Entity type already exists",
-                "1:2:222:1:3:0:0 is already in the SISO entity list:",
+                "Entity Type Already Exists",
+                "1:2:222:1:3:0:0 is already in the SISO Entity List:",
                 "Change a field to make it new (1:2:222:1:3:0:201 is free), or press Esc to remove the row.",
                 $"1:2:222:1:3:0:0 – {existing.Name}"),
             problem);
@@ -250,13 +250,13 @@ public sealed class SisoListSheetViewModelTests
         _sheet.SearchText = "zzz";
 
         Assert.Equal("No match for “zzz”. Check the code’s fields, or try part of the name.", _sheet.NoMatchesText);
-        Assert.Equal("0 Of 21", _sheet.SearchCountText);
+        Assert.Equal("0 of 21", _sheet.SearchCountText);
 
         _sheet.AddCustomEntityCommand.Execute(null);
         _sheet.SetSourceCommand.Execute(SourceFilter.Custom);
         _sheet.SetSourceCommand.Execute(SourceFilter.All);
 
-        Assert.Equal("0 Of 21", _sheet.SearchCountText);
+        Assert.Equal("0 of 21", _sheet.SearchCountText);
 
         _sheet.ClearSearchCommand.Execute(null);
         Assert.Equal(string.Empty, _sheet.NoMatchesText);
@@ -340,7 +340,7 @@ public sealed class SisoListSheetViewModelTests
         Assert.Equal(["1:2:225:1:2:0:0", "1:2:225:4:1:0:0", "1:2:225:20:1:0:0"], sheet.RowsView.Cast<SisoEntryRowViewModel>().Select(r => r.Code));
         Assert.Equal(["Kind: 1 Platform", "Domain: 2 Air", "Country: 225 United States of America (USA)"], sheet.ActiveFilters.Select(c => c.Text));
         Assert.Equal((3, true), (sheet.ActiveFilterCount, sheet.IsFiltered));
-        Assert.Equal("3 Of 21", sheet.ShownCountText);
+        Assert.Equal("3 of 21", sheet.ShownCountText);
 
         sheet.CodeFilter.KindFilter = 3; // Life form has no Domain 2: the filters to its right go back to All
 
@@ -453,8 +453,8 @@ public sealed class SisoListSheetViewModelTests
     [Theory]
     [InlineData(SisoListSheetViewModel.CodeColumn, "1:300", "Domain must be 0–255.")]
     [InlineData(SisoListSheetViewModel.CodeColumn, "x", "Kind must be a number from 0 to 255.")]
-    [InlineData(SisoListSheetViewModel.CodeColumn, "1:1:222:28:1", "1:1:222:28:1:0:0 is already in the SISO entity list:")] // missing fields are 0
-    [InlineData(SisoListSheetViewModel.NameColumn, "  ", "A SISO Name Is Required.")]
+    [InlineData(SisoListSheetViewModel.CodeColumn, "1:1:222:28:1", "1:1:222:28:1:0:0 is already in the SISO Entity List:")] // missing fields are 0
+    [InlineData(SisoListSheetViewModel.NameColumn, "  ", "A SISO name is required.")]
     [InlineData(SisoListSheetViewModel.CodeColumn, "1:1:222:28:1:0:201", null)]
     [InlineData(SisoListSheetViewModel.CodeColumn, "1:1:222:28:1:0:200", null)] // its own code
     public void TypedCellText_IsCheckedBeforeTheGridCommitsIt(int column, string text, string? problem)
@@ -483,7 +483,7 @@ public sealed class SisoListSheetViewModelTests
         List<SisoEntryRowViewModel> shown = _sheet.RowsView.Cast<SisoEntryRowViewModel>().ToList();
         Assert.Contains(shown, r => r.Code == "1:2:222:1:3:0:200");
         Assert.All(shown, r => Assert.Contains("fighter", r.Name, StringComparison.OrdinalIgnoreCase));
-        Assert.Equal($"{shown.Count} Of 21", _sheet.SearchCountText);
+        Assert.Equal($"{shown.Count} of 21", _sheet.SearchCountText);
     }
 
     [Fact]
@@ -547,7 +547,7 @@ public sealed class SisoListSheetViewModelTests
 
         (string title, string message, bool isDanger) = _host.FakeDialogs.ConfirmRequests[0];
         Assert.Equal("Delete “Fighter, Type 1 (Training Variant)”?", title);
-        Assert.Contains("1:2:222:1:3:0:200 Is Used By System A", message, StringComparison.Ordinal);
+        Assert.Contains("1:2:222:1:3:0:200 is used by System A", message, StringComparison.Ordinal);
         Assert.True(isDanger);
         Assert.Equal(2, _sample.Workbook.SisoList.CustomCount);
         Assert.Equal(20, _sheet.Rows.Count);
@@ -558,7 +558,7 @@ public sealed class SisoListSheetViewModelTests
     {
         _sheet.DeleteEntries([Row("1:2:222:1:3:0:0")]);
 
-        Assert.Equal("Imported SISO Entities Cannot Be Deleted; Only Custom Entities Can.", Assert.Single(_host.FakeDialogs.Messages).Message);
+        Assert.Equal("Only custom entities can be deleted.", Assert.Single(_host.FakeDialogs.Messages).Message);
         Assert.Empty(_host.FakeDialogs.ConfirmRequests);
     }
 
@@ -573,9 +573,9 @@ public sealed class SisoListSheetViewModelTests
         string text = SisoListSheetViewModel.DescribeImport(summary, ["Line 4: Duplicate"]);
 
         Assert.Contains("Added: 2 · Removed: 17 · Unchanged: 1", text, StringComparison.Ordinal);
-        Assert.Contains("Custom Entities Are Always Kept.", text, StringComparison.Ordinal);
-        Assert.Contains("7 Codes No Longer In SISO Are Still Used", text, StringComparison.Ordinal);
-        Assert.Contains("1 Custom Codes Are Now In SISO: 1:2:222:1:3:0:200", text, StringComparison.Ordinal);
+        Assert.Contains("Your custom entities are kept.", text, StringComparison.Ordinal);
+        Assert.Contains("7 codes no longer in SISO-REF-010 are still in use", text, StringComparison.Ordinal);
+        Assert.Contains("1 custom code is now in SISO-REF-010: 1:2:222:1:3:0:200", text, StringComparison.Ordinal);
         Assert.Contains("Line 4: Duplicate", text, StringComparison.Ordinal);
     }
 

@@ -35,12 +35,12 @@ public sealed class WorkbookSession : IDisposable
     /// <summary>Saves the user's content (everything except imported SISO entries) in one transaction.</summary>
     /// <exception cref="WorkbookStorageException">The write failed; the file keeps its previous content.</exception>
     public void SaveChanges() =>
-        Guard("Saving The Workbook Failed", () => SqliteWorkbookRepository.SaveContent(_connection, Workbook));
+        Guard("Your changes couldn't be saved", () => SqliteWorkbookRepository.SaveContent(_connection, Workbook));
 
     /// <summary>Saves the imported SISO entries and version in one transaction, after <see cref="Workbook.ReplaceImported"/>.</summary>
     /// <exception cref="WorkbookStorageException">The write failed; the file keeps its previous SISO entries.</exception>
     public void SaveSisoImport() =>
-        Guard("Saving The SISO Import Failed", () => SqliteWorkbookRepository.SaveImported(_connection, Workbook, BeforeImportCommit));
+        Guard("The import couldn't be saved", () => SqliteWorkbookRepository.SaveImported(_connection, Workbook, BeforeImportCommit));
 
     /// <summary>Changes the password of a protected workbook (see <see cref="Rekey"/> for the safety steps).</summary>
     /// <returns>False when <paramref name="currentPassword"/> is wrong (nothing changes).</returns>
@@ -94,7 +94,7 @@ public sealed class WorkbookSession : IDisposable
     {
         if (IsPasswordProtected != expected)
         {
-            throw new InvalidOperationException(expected ? "This Workbook Has No Password." : "This Workbook Already Has A Password.");
+            throw new InvalidOperationException(expected ? "This workbook has no password." : "This workbook already has a password.");
         }
     }
 
@@ -118,7 +118,7 @@ public sealed class WorkbookSession : IDisposable
         {
             RestoreFrom(safetyCopy, currentPassword);
             WorkbookDatabase.DeleteWorkbookFiles(safetyCopy);
-            throw new WorkbookStorageException("Changing The Password Failed, So The Workbook Was Restored. The Old Password Still Works.", ex);
+            throw new WorkbookStorageException("The password couldn't be changed. The old password still works.", ex);
         }
 
         WorkbookDatabase.DeleteWorkbookFiles(safetyCopy);

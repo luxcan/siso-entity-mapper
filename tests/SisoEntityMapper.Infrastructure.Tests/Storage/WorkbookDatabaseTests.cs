@@ -154,7 +154,7 @@ public sealed class WorkbookDatabaseTests : IDisposable
         WorkbookOpenResult result = WorkbookDatabase.Open(DbPath, Password);
 
         Assert.Equal(WorkbookOpenStatus.MadeByNewerVersion, result.Status);
-        Assert.Contains("Newer Version", result.Detail, StringComparison.Ordinal);
+        Assert.Contains("newer version", result.Detail, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -230,7 +230,7 @@ public sealed class WorkbookDatabaseTests : IDisposable
 
             WorkbookStorageException ex = Assert.Throws<WorkbookStorageException>(() => session.ChangePassword(Password, OtherPassword));
 
-            Assert.Contains("Restored", ex.Message, StringComparison.Ordinal);
+            Assert.Contains("old password still works", ex.Message, StringComparison.Ordinal);
             session.SaveChanges();
         }
 
@@ -318,6 +318,16 @@ public sealed class WorkbookDatabaseTests : IDisposable
         }
 
         using WorkbookSession reopened = OpenOrFail(password: null);
+        Assert.Equal(expected, WorkbookDump.Of(reopened.Workbook));
+    }
+
+    [Fact]
+    public void ProtectedWorkbook_IsNotEncryptedWithTheLibraryDefaultCipher()
+    {
+        string expected = CreateSample();
+
+        Assert.Throws<SqliteException>(() => ReadWithLibraryDefaultCipher(Password));
+        using WorkbookSession reopened = OpenOrFail(Password);
         Assert.Equal(expected, WorkbookDump.Of(reopened.Workbook));
     }
 
@@ -443,6 +453,15 @@ public sealed class WorkbookDatabaseTests : IDisposable
             Assert.DoesNotContain("SQLite format 3", raw, StringComparison.Ordinal);
             Assert.DoesNotContain("Fighter_Gen4_A", raw, StringComparison.Ordinal);
         }
+    }
+
+    /// <summary>Reads <see cref="DbPath"/> with the library's default cipher (ChaCha20-Poly1305), not the workbook settings.</summary>
+    private void ReadWithLibraryDefaultCipher(string password)
+    {
+        using var connection = new SqliteConnection($"Data Source={DbPath};Mode=ReadOnly;Pooling=False");
+        connection.Open();
+        SqliteCommands.Execute(connection, $"PRAGMA key = '{password}'");
+        SqliteCommands.Scalar(connection, "SELECT count(*) FROM sqlite_master");
     }
 
     private WorkbookSession OpenOrFail(string? password)

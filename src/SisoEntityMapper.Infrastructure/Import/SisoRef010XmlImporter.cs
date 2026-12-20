@@ -29,12 +29,12 @@ public static class SisoRef010XmlImporter
         XElement root = document.Root!;
         if (root.Name.LocalName != "ebv")
         {
-            throw new SisoImportException($"{sourceName} Is Not A SISO-REF-010 File: The Root Element Is <{root.Name.LocalName}>, Not <ebv>.");
+            throw new SisoImportException($"{sourceName} isn't a SISO-REF-010 file.");
         }
 
         XElement table = root.Elements()
             .FirstOrDefault(e => e.Name.LocalName == "cet" && (string?)e.Attribute("uid") == EntityTypesTableUid)
-            ?? throw new SisoImportException($"{sourceName} Has No Entity Types Table (cet uid {EntityTypesTableUid}).");
+            ?? throw new SisoImportException($"{sourceName} has no entity types.");
 
         var warnings = new List<string>();
         string version = ReadVersion(root, sourceName, warnings);
@@ -58,7 +58,7 @@ public static class SisoRef010XmlImporter
         }
         catch (XmlException ex)
         {
-            throw new SisoImportException($"{sourceName} Is Not Valid XML: {ex.Message}", ex);
+            throw new SisoImportException($"{sourceName} isn't valid XML: {ex.Message}", ex);
         }
     }
 
@@ -68,7 +68,7 @@ public static class SisoRef010XmlImporter
         string date = ((string?)root.Attribute("date"))?.Trim() ?? string.Empty;
         if (title.Length == 0)
         {
-            warnings.Add($"The File Has No Version Title; Using The File Name \"{sourceName}\" Instead.");
+            warnings.Add($"The file has no version title, so \"{sourceName}\" is used.");
             return sourceName;
         }
 
@@ -82,7 +82,7 @@ public static class SisoRef010XmlImporter
             || !TryReadByte(entity, "domain", out byte domain)
             || !TryReadUShort(entity, "country", out ushort country))
         {
-            collector.Warn($"Skipped Entity uid {uid}: Kind, Domain Or Country Is Missing Or Out Of Range.");
+            collector.Warn($"Skipped entity uid {uid}: kind, domain or country is missing or invalid.");
             return;
         }
 
@@ -107,7 +107,7 @@ public static class SisoRef010XmlImporter
         string uid = (string?)node.Attribute("uid") ?? "?";
         if (!TryReadByte(node, "value", out byte value))
         {
-            collector.Warn($"Skipped {Title(s_levels[level])} uid {uid}: Value Is Missing Or Out Of Range.");
+            collector.Warn($"Skipped {Title(s_levels[level])} uid {uid}: value is missing or invalid.");
             return;
         }
 
@@ -129,7 +129,7 @@ public static class SisoRef010XmlImporter
 
         foreach (XElement unsupported in Children(node, s_levels[level + 1] + "_xref"))
         {
-            collector.Warn($"Skipped {Title(s_levels[level + 1])} Cross-Reference uid {(string?)unsupported.Attribute("uid") ?? "?"} (\"{(string?)unsupported.Attribute("description")}\"): Its Values Come From Another Table.");
+            collector.Warn($"Skipped {Title(s_levels[level + 1])} uid {(string?)unsupported.Attribute("uid") ?? "?"} (\"{(string?)unsupported.Attribute("description")}\"): it refers to another table.");
         }
 
         foreach (XElement child in Children(node, s_levels[level + 1]))
@@ -172,7 +172,7 @@ public static class SisoRef010XmlImporter
         {
             if (_byCode.TryGetValue(entry.Code, out SisoEntry? first))
             {
-                Warn($"Duplicate {entry.Code} (uid {uid}, \"{entry.Name}\"): Kept The First One, \"{first.Name}\".");
+                Warn($"Duplicate {entry.Code} (uid {uid}, \"{entry.Name}\"): kept the first, \"{first.Name}\".");
                 return;
             }
 

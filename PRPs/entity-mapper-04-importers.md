@@ -40,7 +40,7 @@ Infrastructure services that turn external files into domain data and back:
 - **Validation:**
   - Unknown headers are **skipped**, and the success message names each once. A header that looks like a known column (same letters and digits, or one typo away for names of 6+ letters, e.g. `SISO Entity Types`; `Entity Note` is a column of its own and is skipped) is an **error**, so a typo never drops its values.
   - Within a row: an invalid Entity Type, a non-numeric value in a Number column, or a duplicate entity name → errors collected per row (line number + reason), and nothing is imported.
-  - Unknown or unparseable SISO codes are **allowed**. They are kept as typed and show `Not In SISO Entity List` in Check.
+  - Unknown or unparseable SISO codes are **allowed**. They are kept as typed and show `Not in SISO Entity List` in Check.
 
 ### Bundled SISO entity list
 

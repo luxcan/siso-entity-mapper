@@ -21,7 +21,7 @@ public static class CustomEntryCheck
 
         if (sisoList.IsImported(entry.Code))
         {
-            return "Conflicts With SISO";
+            return "Conflicts with SISO";
         }
 
         return entry.Code.Extra < customExtraMin ? "Outside Custom Range" : OkText;

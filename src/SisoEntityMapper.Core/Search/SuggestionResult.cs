@@ -4,6 +4,6 @@ namespace SisoEntityMapper.Core.Search;
 public sealed record SuggestionResult(IReadOnlyList<Suggestion> Items, int Total)
 {
     public string HeaderText => Total > Items.Count
-        ? $"Showing {Items.Count} Of {Total} · Keep Typing To Narrow"
-        : Total == 1 ? "1 Match" : $"{Total} Matches";
+        ? $"Showing {Items.Count} of {Total} · keep typing to narrow"
+        : CountText.Plural(Total, "match", "matches");
 }

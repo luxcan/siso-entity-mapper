@@ -503,17 +503,17 @@ public sealed partial class SisoListSheetViewModel : SheetViewModel
         };
         if (summary.RemovedButUsed.Count > 0)
         {
-            lines.Add(string.Format(CultureInfo.CurrentCulture, Strings.ImportRemovedButUsed, summary.RemovedButUsed.Count, ListCodes(summary.RemovedButUsed)));
+            lines.Add(string.Format(CultureInfo.CurrentCulture, CountText.Choose(summary.RemovedButUsed.Count, Strings.ImportRemovedButUsedOne, Strings.ImportRemovedButUsed), summary.RemovedButUsed.Count, ListCodes(summary.RemovedButUsed)));
         }
 
         if (summary.NowConflicting.Count > 0)
         {
-            lines.Add(string.Format(CultureInfo.CurrentCulture, Strings.ImportNowConflicting, summary.NowConflicting.Count, ListCodes(summary.NowConflicting)));
+            lines.Add(string.Format(CultureInfo.CurrentCulture, CountText.Choose(summary.NowConflicting.Count, Strings.ImportNowConflictingOne, Strings.ImportNowConflicting), summary.NowConflicting.Count, ListCodes(summary.NowConflicting)));
         }
 
         if (warnings.Count > 0)
         {
-            lines.Add(string.Format(CultureInfo.CurrentCulture, Strings.ImportWarnings, warnings.Count)
+            lines.Add(string.Format(CultureInfo.CurrentCulture, Strings.ImportWarnings, CountText.Plural(warnings.Count, Strings.CountWarning, Strings.CountWarnings))
                 + Environment.NewLine + string.Join(Environment.NewLine, warnings.Take(MaxListedCodes)));
         }
 
@@ -770,5 +770,6 @@ public sealed partial class SisoListSheetViewModel : SheetViewModel
     }
 
     private static string ListCodes(IReadOnlyList<SisoEntityType> codes) =>
-        string.Join(", ", codes.Take(MaxListedCodes)) + (codes.Count > MaxListedCodes ? ", …" : string.Empty);
+        string.Join(", ", codes.Take(MaxListedCodes))
+        + (codes.Count > MaxListedCodes ? " " + string.Format(CultureInfo.CurrentCulture, Strings.AndMore, codes.Count - MaxListedCodes) : string.Empty);
 }

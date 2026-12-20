@@ -49,7 +49,7 @@ public class SisoListSheetViewTests(WpfApp app)
         Assert.False(grid.CommitEdit(DataGridEditingUnit.Row, exitEditingMode: true));
         WpfApp.Pump(); // with the editor refusing its value, the grid's deferred row commit must not retry it endlessly
 
-        Assert.Equal("A SISO Name Is Required.", ((CellProblem)Validation.GetErrors(editor)[0].ErrorContent).Reason);
+        Assert.Equal("A SISO name is required.", ((CellProblem)Validation.GetErrors(editor)[0].ErrorContent).Reason);
         Assert.Equal("SAM Launcher (Decoy)", sample.Workbook.SisoList.FindCustom(SisoEntityType.Parse(Decoy))!.Name);
         window.Close();
     });
@@ -72,7 +72,7 @@ public class SisoListSheetViewTests(WpfApp app)
         Assert.False(grid.CommitEdit(DataGridEditingUnit.Row, exitEditingMode: true));
         WpfApp.Pump();
         var shown = (CellProblem)Validation.GetErrors(editor)[0].ErrorContent;
-        Assert.Equal(("Entity type already exists", "1:2:222:1:3:0:0 is already in the SISO entity list:"), (shown.Title, shown.Reason));
+        Assert.Equal(("Entity Type Already Exists", "1:2:222:1:3:0:0 is already in the SISO Entity List:"), (shown.Title, shown.Reason));
         Assert.Equal("1.2.222.1.3", editor.Text);
 
         editor.Text = "9:9";

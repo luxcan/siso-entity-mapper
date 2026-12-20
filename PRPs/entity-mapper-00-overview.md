@@ -103,7 +103,7 @@ No ORM (EF Core, Dapper). Do not reference the plain `Microsoft.Data.Sqlite` met
   - a **formula bar**: the name box shows the selected cell by row and column name (e.g. `Row 7 · SISO Entity Type`), then `fx`, then the cell value
   - column names only (no A, B, … letters; decided 2026-12-10) and row numbers; the header row is sheet row 1, so data starts at row 2 (as built: data rows are numbered from 1, the header has no number)
   - sheet tabs at the bottom and a status bar
-- **Title Case:** every word in UI labels starts with a capital letter (headers, tabs, buttons, status and check values). Longer help sentences may use sentence case. Keep all UI strings in one resources file.
+- **Casing:** Title Case for titles, menus, buttons, tabs, headers, labels and check values, with short words (a, an, the, and, but, or, nor, for, so, of, in, on, at, to, by, as, from, with) in lowercase unless first or last; sentence case for hints, tooltips, status lines, messages and errors. No ellipses ("…"). Keep all UI strings in one resources file.
 - **Editable vs read-only must be visible:** read-only columns have a grey fill and a lock icon in the header; editable cells are white. Status colours override the grey.
 - **No Insert Row / Delete Row buttons:**
   - Add a row by typing in the always-present empty row at the bottom. It shows an italic hint such as "Type An Entity Name To Add A Row…".
@@ -165,7 +165,7 @@ The plan above is kept as written; where the product changed, the feature PRPs' 
 - **SISO Mapping** is a read-only coverage view (PRP 08). **SISO Entity List** adds custom entries through an inline row from the right-click menu; the Add Custom Entity dialog is gone (PRP 07).
 - **Every sheet:** a search box (Ctrl+F) that highlights its matches; one Filters button with the sheet's filters plus a by-code filter (Kind, Domain, Country, Category), combined with AND and shown as chips with Clear All; a Details pane (F4) for the selected row's SISO entity type; Ctrl+C copies cells to Excel as a table.
 - **Rows are numbered from 1**; the header row has no number (was: header = row 1).
-- **Casing:** Title Case for titles, menus, buttons, headers and check values; sentence case for hints, cards and messages.
+- **Casing:** as in UI rules above.
 - **Fonts:** Segoe UI Variable everywhere, codes with tabular digits (no Cascadia Mono in the grid).
 - **Theme:** View › Theme › Light / Dark (dark: neutral greys, Windows blue accent).
 - **Menus:** File, View, Help (Help › About, PRP 05).

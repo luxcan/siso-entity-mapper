@@ -238,7 +238,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
             {
                 _dialogs.ShowMessage(
                     Strings.BundledSisoFailedTitle,
-                    string.Format(CultureInfo.CurrentCulture, Strings.BundledSisoFailedMessage, _bundledSiso.Where, importError));
+                    string.Format(CultureInfo.CurrentCulture, Strings.BundledSisoFailedMessage, importError));
             }
 
             return;
@@ -398,7 +398,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
         }
 
         Workbook workbook = session.Workbook;
-        string message = string.Format(CultureInfo.CurrentCulture, Strings.DeleteSystemMessage, system.Name, system.Entities.Count)
+        string message = string.Format(CultureInfo.CurrentCulture, Strings.DeleteSystemMessage, system.Name, CountText.Plural(system.Entities.Count, Strings.CountEntity, Strings.CountEntities))
             + Environment.NewLine + Environment.NewLine + Strings.CannotBeUndone;
         string title = string.Format(CultureInfo.CurrentCulture, Strings.DeleteSystemTitle, system.Name);
         if (!_dialogs.Confirm(title, message, Strings.DeleteSystem, isDanger: true))

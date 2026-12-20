@@ -29,7 +29,7 @@ public sealed partial class SuggestionItemViewModel(Suggestion suggestion, strin
 
     public bool IsUsedHere { get; } = suggestion.Usage == UsageTag.UsedHere;
 
-    /// <summary>"Used Here", "Used By System A, System C", or empty.</summary>
+    /// <summary>"Used Here", "Used by System A, System C", or empty.</summary>
     public string UsageText { get; } = suggestion.UsageText;
 
     [ObservableProperty]

@@ -161,22 +161,24 @@ public abstract partial class SheetViewModel
             return;
         }
 
-        var lines = new List<string> { string.Format(CultureInfo.CurrentCulture, Strings.PasteSummary, outcome.Pasted) };
+        var lines = new List<string> { string.Format(CultureInfo.CurrentCulture, Strings.PasteSummary, CountText.Plural(outcome.Pasted, Strings.CountCell, Strings.CountCells)) };
         if (outcome.Errors.Count > 0)
         {
-            lines.Add(string.Format(CultureInfo.CurrentCulture, Strings.PasteNotPasted, outcome.Errors.Count)
+            lines.Add(string.Format(CultureInfo.CurrentCulture, CountText.Choose(outcome.Errors.Count, Strings.PasteNotPastedOne, Strings.PasteNotPasted), outcome.Errors.Count)
                 + Environment.NewLine + string.Join(Environment.NewLine, outcome.Errors.Take(MaxListedPasteErrors))
-                + (outcome.Errors.Count > MaxListedPasteErrors ? Environment.NewLine + "…" : string.Empty));
+                + (outcome.Errors.Count > MaxListedPasteErrors
+                    ? Environment.NewLine + string.Format(CultureInfo.CurrentCulture, Strings.AndMore, outcome.Errors.Count - MaxListedPasteErrors)
+                    : string.Empty));
         }
 
         if (outcome.ReadOnly > 0)
         {
-            lines.Add(string.Format(CultureInfo.CurrentCulture, Strings.PasteReadOnlySkipped, outcome.ReadOnly));
+            lines.Add(string.Format(CultureInfo.CurrentCulture, CountText.Choose(outcome.ReadOnly, Strings.PasteReadOnlySkippedOne, Strings.PasteReadOnlySkipped), outcome.ReadOnly));
         }
 
         if (outcome.Outside > 0)
         {
-            lines.Add(string.Format(CultureInfo.CurrentCulture, Strings.PasteOutside, outcome.Outside));
+            lines.Add(string.Format(CultureInfo.CurrentCulture, CountText.Choose(outcome.Outside, Strings.PasteOutsideOne, Strings.PasteOutside), outcome.Outside));
         }
 
         Host.Dialogs.ShowMessage(Strings.PasteTitle, string.Join(Environment.NewLine + Environment.NewLine, lines));
