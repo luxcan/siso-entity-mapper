@@ -136,6 +136,23 @@ public sealed class SisoListSheetViewModelTests
         Assert.Equal((SisoListSheetViewModel.NameColumn, true), (request.Column, request.BeginEdit));
     }
 
+    [Fact]
+    public void ANewCodeSaved_AsTheTabIsLeft_OpensNothingOnTheHiddenSheet()
+    {
+        SelectCellRequestedEventArgs? request = null;
+        _sheet.SelectCellRequested += (_, e) => request = e;
+        _sheet.IsActiveSheet = true;
+        Row("1:2:222:1:3:0:0").AddCustomEntityCommand.Execute(null);
+
+        _sheet.Rows.Single(r => r.IsPending).Code = "9.9";
+        request = null; // the new row's own selection, made while the tab was active
+        _sheet.IsActiveSheet = false;
+        _sheet.OnRowEditEnded();
+
+        Assert.Contains(_sheet.Rows, r => r.Entry?.Code.ToString() == "9:9:0:0:0:0:0");
+        Assert.Null(request);
+    }
+
     [Theory]
     [InlineData("1:300", "Domain must be 0–255.")]
     [InlineData("1::3", "Domain is empty. Type a number, or 0.")]

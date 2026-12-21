@@ -150,6 +150,19 @@ public abstract partial class SheetViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsActiveSheet { get; set; }
 
+    partial void OnIsActiveSheetChanged(bool value)
+    {
+        if (!value)
+        {
+            OnLeft();
+        }
+    }
+
+    /// <summary>The sheet's tab was left (its view is hidden): it drops whatever it meant to do once its row edit ends.</summary>
+    protected virtual void OnLeft()
+    {
+    }
+
     /// <summary>The workbook's <see cref="Workbook.Revision"/> when the sheet last showed it as it was (see <see cref="MarkSynced"/>).</summary>
     internal int SyncedRevision { get; private set; }
 

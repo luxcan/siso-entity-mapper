@@ -56,6 +56,9 @@ public sealed partial class SisoListSheetViewModel : SheetViewModel
 
     protected override void OnSynced() => _syncedWith = CurrentStamp();
 
+    /// <summary>A hidden sheet selects nothing once its row edit ends: an editor opened on its hidden grid would stay open.</summary>
+    protected override void OnLeft() => _selectAfterEdit = null;
+
     /// <summary>
     /// Only mappings (or other system content) changed since the sheet last showed the workbook: just the Used By column
     /// follows, and the rows, scroll position and selection stay. The list itself changed: every row is worked out again.

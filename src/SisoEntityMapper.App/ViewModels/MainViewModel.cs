@@ -714,7 +714,19 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
         if (ReferenceEquals(Session, session) && session.Workbook.SisoFieldNames.IsEmpty)
         {
             session.Workbook.SetSisoFieldNames(names);
-            ActiveSheet?.RefreshStatuses();
+            if (ActiveSheet is { } sheet)
+            {
+                // The names label the groups too: a sheet that can catch up does, so a later commit's MarkSynced is true.
+                if (sheet.TryCatchUp())
+                {
+                    sheet.MarkSynced();
+                }
+                else
+                {
+                    sheet.RefreshStatuses();
+                }
+            }
+
             ShowDetails();
         }
     }
