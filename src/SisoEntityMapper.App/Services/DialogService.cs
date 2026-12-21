@@ -67,9 +67,6 @@ public sealed class DialogService : IDialogService
     public bool ShowExport(ViewModels.ExportDialogViewModel dialog) =>
         new ExportDialog(dialog) { Owner = Owner }.ShowDialog() == true;
 
-    public bool ShowMappingExport(ViewModels.MappingExportDialogViewModel dialog) =>
-        new MappingExportDialog(dialog) { Owner = Owner }.ShowDialog() == true;
-
     public void ShowMessage(string title, string message) =>
         new MessageDialog(title, message, confirmText: null, isDanger: false) { Owner = Owner }.ShowDialog();
 

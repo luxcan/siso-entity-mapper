@@ -39,14 +39,14 @@ public sealed class AppSettingsStore
             return AppSettings.Empty;
         }
 
-        return new AppSettings(string.IsNullOrWhiteSpace(stored.LastWorkbookPath) ? null : stored.LastWorkbookPath, stored.IsDetailsOpen, stored.ExportColumns, stored.IsDarkTheme);
+        return new AppSettings(string.IsNullOrWhiteSpace(stored.LastWorkbookPath) ? null : stored.LastWorkbookPath, stored.IsDetailsOpen, stored.IsDarkTheme);
     }
 
     public void Save(AppSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
         Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-        string json = JsonSerializer.Serialize(new StoredSettings(settings.LastWorkbookPath, settings.IsDetailsOpen, settings.ExportColumns, settings.IsDarkTheme), s_jsonOptions);
+        string json = JsonSerializer.Serialize(new StoredSettings(settings.LastWorkbookPath, settings.IsDetailsOpen, settings.IsDarkTheme), s_jsonOptions);
         string tempPath = FilePath + ".tmp";
         File.WriteAllText(tempPath, json);
         File.Move(tempPath, FilePath, overwrite: true);
@@ -69,14 +69,6 @@ public sealed class AppSettingsStore
         return updated;
     }
 
-    /// <summary>Remembers the columns ticked in the Export dialog (by header), or forgets them (null).</summary>
-    public AppSettings RecordExportColumns(IReadOnlyList<string>? headers)
-    {
-        AppSettings updated = Load() with { ExportColumns = headers };
-        Save(updated);
-        return updated;
-    }
-
     /// <summary>Remembers the light or dark theme, so the app starts the same way next time.</summary>
     public AppSettings RecordDarkTheme(bool isDark)
     {
@@ -85,5 +77,5 @@ public sealed class AppSettingsStore
         return updated;
     }
 
-    private sealed record StoredSettings(string? LastWorkbookPath, bool IsDetailsOpen, IReadOnlyList<string>? ExportColumns = null, bool IsDarkTheme = false);
+    private sealed record StoredSettings(string? LastWorkbookPath, bool IsDetailsOpen, bool IsDarkTheme = false);
 }

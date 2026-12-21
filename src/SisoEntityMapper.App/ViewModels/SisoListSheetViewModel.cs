@@ -43,6 +43,7 @@ public sealed partial class SisoListSheetViewModel : SheetViewModel
     private SisoEntryRowViewModel? _matchedRow;
     private bool _rebuildAfterEdit;
     private bool _filterAfterEdit;
+    private ListStamp _syncedWith;
 
     public SisoListSheetViewModel(ISheetHost host)
         : base(host, SheetKind.SisoEntityList, null, Strings.SisoEntityList)
@@ -50,6 +51,57 @@ public sealed partial class SisoListSheetViewModel : SheetViewModel
         UseGroupState(collapsedByDefault: false); // every group open until the user closes one, as on the other tabs; saved with the workbook
         Rebuild();
     }
+
+    // ---- Kept between visits ----
+
+    protected override void OnSynced() => _syncedWith = CurrentStamp();
+
+    /// <summary>
+    /// Only mappings (or other system content) changed since the sheet last showed the workbook: just the Used By column
+    /// follows, and the rows, scroll position and selection stay. The list itself changed: every row is worked out again.
+    /// </summary>
+    internal override bool TryCatchUp()
+    {
+        if (CurrentStamp() == _syncedWith)
+        {
+            RefreshUsage();
+        }
+        else
+        {
+            Rebuild();
+        }
+
+        return true;
+    }
+
+    /// <summary>What the rows show besides usage: the list's entries, their field names, and the custom Extra minimum (the Check).</summary>
+    private ListStamp CurrentStamp() => new(Workbook.SisoList.Revision, Workbook.SisoFieldNames, Workbook.CustomExtraMin);
+
+    /// <summary>Re-reads which systems use each entry; the view is filtered again only when the Used filter may now differ.</summary>
+    private void RefreshUsage()
+    {
+        UsageIndex usage = UsageIndex.Build(Workbook);
+        bool changed = false;
+        foreach (SisoEntryRowViewModel row in Rows)
+        {
+            if (row.Entry is { } entry)
+            {
+                changed |= row.SetUsedBy(usage.SystemsUsing(entry.Code).Select(s => s.Name).ToList());
+            }
+        }
+
+        UpdateUsageLabels();
+        if (changed && Usage != UsageFilter.All)
+        {
+            ApplyFilter();
+        }
+        else
+        {
+            UpdateStatus();
+        }
+    }
+
+    private readonly record struct ListStamp(int Entries, SisoFieldNames FieldNames, byte CustomExtraMin);
 
     // ---- Grouping by the type's Kind › Domain › Category ----
 
@@ -746,19 +798,25 @@ public sealed partial class SisoListSheetViewModel : SheetViewModel
         _filterAfterEdit = false;
 
         int custom = rows.Count(r => r.IsCustom);
-        int used = rows.Count(r => r.IsUsed);
         SourceAllLabel = string.Format(CultureInfo.CurrentCulture, Strings.FilterAll, rows.Count);
         ImportedLabel = string.Format(CultureInfo.CurrentCulture, Strings.FilterImported, rows.Count - custom);
         CustomLabel = string.Format(CultureInfo.CurrentCulture, Strings.FilterCustom, custom);
         UsageAllLabel = SourceAllLabel;
-        UsedLabel = string.Format(CultureInfo.CurrentCulture, Strings.FilterUsed, used);
-        NotUsedLabel = string.Format(CultureInfo.CurrentCulture, Strings.FilterNotUsed, rows.Count - used);
+        UpdateUsageLabels();
         UpdateStatusLabels();
         CodeFilter.Refresh();
         IsEmpty = rows.Count == 0;
         UpdateSearchCount();
         UpdateStatus();
         OnPropertyChanged(nameof(CurrentSisoType)); // the selected row may be gone (the details pane follows)
+    }
+
+    private void UpdateUsageLabels()
+    {
+        int listed = Rows.Count(r => r.Entry is not null);
+        int used = Rows.Count(r => r.IsUsed);
+        UsedLabel = string.Format(CultureInfo.CurrentCulture, Strings.FilterUsed, used);
+        NotUsedLabel = string.Format(CultureInfo.CurrentCulture, Strings.FilterNotUsed, listed - used);
     }
 
     private void SetStatusOf(SisoEntryRowViewModel row)

@@ -784,19 +784,17 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
         }
     }
 
-    /// <summary>The Export dialog: format, rows, columns; then where to save.</summary>
+    /// <summary>The Export dialog: grouped or flat; then where to save.</summary>
     [RelayCommand]
     private void Export()
     {
         RequestEndEdit();
-        List<NativeEntity> shown = RowsView.OfType<EntityRowViewModel>().Select(r => r.Entity).OfType<NativeEntity>().ToList();
-        var export = new ExportDialogViewModel(Workbook, _system, shown, Host.RememberedExportColumns, IsGrouped);
+        var export = new ExportDialogViewModel(Workbook, _system, IsGrouped);
         if (!Host.Dialogs.ShowExport(export))
         {
             return;
         }
 
-        Host.RememberExportColumns(export.RememberColumns ? export.ChosenColumns.Select(c => c.Header).ToList() : null);
         WriteTable(export.Title, SafeFileName(_system.Name), TableFileFormat.Xlsx, export.BuildTable(), doneMessage: null);
     }
 
@@ -804,21 +802,6 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
     [RelayCommand]
     private void ExportTemplate() =>
         WriteTable(Strings.ExportTemplateTitle, Strings.TemplateFileName, TableFileFormat.Xlsx, EntityExporter.Template(Workbook), Strings.TemplateSavedMessage);
-
-    /// <summary>The Export Mapping dialog: a system's mapping file for a simulation to load.</summary>
-    [RelayCommand]
-    private void ExportMapping()
-    {
-        RequestEndEdit();
-        var export = new MappingExportDialogViewModel(Workbook, _system);
-        if (!Host.Dialogs.ShowMappingExport(export) || export.BuildExport() is not { CanExport: true, Table: { } table })
-        {
-            return;
-        }
-
-        string fileName = string.Format(CultureInfo.CurrentCulture, Strings.MappingFileName, SafeFileName(export.SelectedSystem.Name));
-        WriteTable(Strings.MappingExportTitle, fileName, TableFileFormat.Xlsx, table, doneMessage: null);
-    }
 
     /// <summary>Asks where to save, then writes the table. Exports are Excel only (decided 2026-12-21).</summary>
     private void WriteTable(string title, string fileName, TableFileFormat format, ExportTable table, string? doneMessage)

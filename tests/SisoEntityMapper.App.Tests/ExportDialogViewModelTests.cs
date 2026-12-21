@@ -1,6 +1,7 @@
 using SisoEntityMapper.App.ViewModels;
 using SisoEntityMapper.Core;
 using SisoEntityMapper.Core.Tests;
+using SisoEntityMapper.Infrastructure.Tables;
 
 namespace SisoEntityMapper.App.Tests;
 
@@ -15,87 +16,28 @@ public sealed class ExportDialogViewModelTests
     }
 
     [Fact]
-    public void Opens_WithEverythingButCheck_GroupedLikeTheSheet_AndAPreview()
+    public void ExportsEveryEntityAndColumn_IncludingKindDomainAndCategory()
     {
-        ExportDialogViewModel export = Open();
+        var export = new ExportDialogViewModel(_sample.Workbook, _systemB);
+
+        ExportTable table = export.BuildTable();
 
         Assert.Equal("Export System B", export.Title);
-        Assert.Equal(["Entity", "Custom Columns", "SISO"], export.Groups.Select(g => g.Title));
-        Assert.Equal(["Entity Name", "Entity Type", "RCS (dBsm)", "IR (W/sr)", "ABC", "SISO Entity Type", "SISO Name", "SISO Status"], export.PreviewHeaders);
-        Assert.Equal(ExportDialogViewModel.PreviewRowCount, export.PreviewRows.Count);
-        Assert.True(export.CanImportBack);
-        Assert.False(export.IsFiltered);
+        Assert.Equal(
+            ["Entity Name", "Entity Type", "RCS (dBsm)", "IR (W/sr)", "ABC", "Kind", "Domain", "Category", "SISO Entity Type", "SISO Name", "SISO Status", "Check"],
+            table.Headers);
+        Assert.Equal(_systemB.Entities.Count, table.Rows.Count);
     }
 
     [Fact]
-    public void QuickPicks_AndEntityNameIsAlwaysIncluded()
+    public void StartsGroupedLikeTheSheet_AndFlatListIsTheOtherChoice()
     {
-        ExportDialogViewModel export = Open();
-        ExportColumnOptionViewModel name = export.Groups[0].Options[0];
+        var export = new ExportDialogViewModel(_sample.Workbook, _systemB, grouped: true);
+        Assert.NotNull(export.BuildTable().RowGroups);
 
-        Assert.Equal((false, false, false), (export.IsForReimportPicked, export.IsEverythingPicked, export.IsClearPicked));
+        export.FlatList = true;
 
-        export.ClearColumnsCommand.Execute(null);
-        Assert.Equal(["Entity Name"], export.PreviewHeaders);
-        Assert.True(export.IsClearPicked);
-        Assert.False(export.CanImportBack);
-        Assert.StartsWith("Tick Entity Type to import this file back later.", export.ImportBackText, StringComparison.Ordinal);
-
-        name.IsChecked = false;
-        Assert.True(name.IsChecked);
-
-        export.ChooseEverythingCommand.Execute(null);
-        Assert.Equal("Check", export.PreviewHeaders[^1]);
-        Assert.Equal((false, true, false), (export.IsForReimportPicked, export.IsEverythingPicked, export.IsClearPicked));
-
-        export.ChooseForReimportCommand.Execute(null);
-        Assert.Equal(["Entity Name", "Entity Type", "RCS (dBsm)", "IR (W/sr)", "ABC", "SISO Entity Type"], export.PreviewHeaders);
-        Assert.True(export.CanImportBack);
-        Assert.True(export.IsForReimportPicked);
+        Assert.False(export.GroupRows);
+        Assert.Null(export.BuildTable().RowGroups);
     }
-
-    [Fact]
-    public void RememberedColumns_AreTickedAgain()
-    {
-        ExportDialogViewModel export = Open(remembered: ["SISO Entity Type", "Entity Type"]);
-
-        Assert.True(export.RememberColumns);
-        Assert.Equal(["Entity Name", "Entity Type", "SISO Entity Type"], export.ChosenColumns.Select(c => c.Header));
-    }
-
-    [Fact]
-    public void OnlyTheRowsShown_WhenFiltered()
-    {
-        ExportDialogViewModel export = Open(shown: [_systemB.Entities[2]]);
-        Assert.True(export.IsFiltered);
-        Assert.Equal("All Rows · 9 Entities", export.AllRowsText);
-
-        export.OnlyShownRows = true;
-
-        Assert.Equal(["Fighter_Gen4_C"], export.BuildTable().Rows.Select(r => r[0].Text));
-        Assert.False(export.AllRows);
-    }
-
-    [Fact]
-    public void MappingExport_IsOffWhileACodeIsNotInTheList()
-    {
-        _sample.Workbook.SetEntitySiso(_systemB.Id, _sample.Entity("System B", "Truck_Cargo_B").Id, "1:9:9:9:9:9:9");
-        var export = new MappingExportDialogViewModel(_sample.Workbook, _systemB);
-
-        Assert.False(export.CanExport);
-        Assert.True(export.HasProblems);
-        Assert.StartsWith("1 entity has a SISO type that isn’t in the list", export.ProblemText, StringComparison.Ordinal);
-        Assert.Contains("Truck_Cargo_B: 1:9:9:9:9:9:9", export.ProblemText, StringComparison.Ordinal);
-
-        export.SelectedSystem = _sample.System("System A");
-        Assert.True(export.CanExport);
-        Assert.Equal(["Entity Name", "Entity Type", "SISO Entity Type"], export.PreviewHeaders);
-        Assert.Equal(["Fighter_RedA", "01:002:045:010:003:000:000", "1:2:222:1:3:0:0"], export.PreviewRows[0]);
-
-        export.IncludeSisoName = true;
-        Assert.Equal("SISO Name", export.PreviewHeaders[^1]);
-    }
-
-    private ExportDialogViewModel Open(IReadOnlyList<NativeEntity>? shown = null, IReadOnlyList<string>? remembered = null) =>
-        new(_sample.Workbook, _systemB, shown ?? _systemB.Entities, remembered);
 }

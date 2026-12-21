@@ -6,8 +6,8 @@ namespace SisoEntityMapper.Infrastructure.Tables;
 
 /// <summary>
 /// A system sheet's export: the chosen columns, in sheet order (Entity Name, Entity Type, the custom columns with units,
-/// SISO Entity Type, SISO Name, SISO Status, Check), for all or some of its entities. A file with Entity Name, Entity
-/// Type and SISO Entity Type reads back through <see cref="EntityImporter"/>.
+/// Kind, Domain, Category, SISO Entity Type, SISO Name, SISO Status, Check), for every entity of the system. A file with
+/// Entity Name, Entity Type and SISO Entity Type reads back through <see cref="EntityImporter"/>.
 /// </summary>
 public static class EntityExporter
 {
@@ -20,6 +20,9 @@ public static class EntityExporter
             new(EntityExportColumnKind.EntityName, EntityColumns.EntityName),
             new(EntityExportColumnKind.EntityType, EntityColumns.EntityType),
             .. workbook.CustomColumns.Select(c => new EntityExportColumn(EntityExportColumnKind.Custom, c.HeaderText, c.Id)),
+            new(EntityExportColumnKind.Kind, EntityColumns.Kind),
+            new(EntityExportColumnKind.Domain, EntityColumns.Domain),
+            new(EntityExportColumnKind.Category, EntityColumns.Category),
             new(EntityExportColumnKind.SisoEntityType, EntityColumns.SisoEntityType),
             new(EntityExportColumnKind.SisoName, EntityColumns.SisoName),
             new(EntityExportColumnKind.SisoStatus, EntityColumns.SisoStatus),
@@ -30,47 +33,38 @@ public static class EntityExporter
     /// <summary>The columns an import reads: Entity Name, Entity Type, the custom columns, SISO Entity Type.</summary>
     public static IReadOnlyList<EntityExportColumn> ImportColumns(Workbook workbook) => Columns(workbook).Where(c => c.IsImported).ToList();
 
-    /// <summary>Whether a file with these columns can be imported back (it has Entity Name and Entity Type).</summary>
-    public static bool CanImport(IEnumerable<EntityExportColumn> columns)
-    {
-        ArgumentNullException.ThrowIfNull(columns);
-        var kinds = columns.Select(c => c.Kind).ToHashSet();
-        return kinds.Contains(EntityExportColumnKind.EntityName) && kinds.Contains(EntityExportColumnKind.EntityType);
-    }
-
     /// <summary>
-    /// The system's entities (or only <paramref name="entities"/>, e.g. the rows a filter shows) with the chosen columns,
-    /// kept in sheet order whatever order they were chosen in. <paramref name="grouped"/>: in the grouped sheet's order
-    /// instead (Kind › Domain › Category of the mapped SISO type, names A–Z within a Category, no SISO type in the list
-    /// last), each row with its group (<see cref="ExportTable.RowGroups"/>), which an Excel file shows as grey group rows.
+    /// Every entity of the system with the chosen columns, kept in sheet order whatever order they were chosen in.
+    /// Kind, Domain and Category name the groups of the mapped SISO type, as the grouped sheet's group rows do (empty when
+    /// it is not in the list). <paramref name="grouped"/>: in the grouped sheet's order instead (Kind › Domain › Category,
+    /// names A–Z within a Category, no SISO type in the list last), each row with its group
+    /// (<see cref="ExportTable.RowGroups"/>), which an Excel file shows as grey group rows.
     /// </summary>
-    public static ExportTable Export(
-        Workbook workbook, long systemId, IEnumerable<EntityExportColumn> columns, IEnumerable<NativeEntity>? entities = null, bool grouped = false)
+    public static ExportTable Export(Workbook workbook, long systemId, IEnumerable<EntityExportColumn> columns, bool grouped = false)
     {
         ArgumentNullException.ThrowIfNull(workbook);
         ArgumentNullException.ThrowIfNull(columns);
         SimulationSystem system = workbook.FindSystem(systemId) ?? throw new ArgumentException("This system no longer exists.", nameof(systemId));
         IReadOnlyList<EntityExportColumn> all = Columns(workbook);
         List<EntityExportColumn> chosen = all.Where(c => columns.Contains(c)).ToList();
-        HashSet<NativeEntity>? only = entities?.ToHashSet();
         IReadOnlyList<CheckResult> checks = EntityCheck.EvaluateAll(system, workbook.SisoList);
+        var sisoGroups = new SisoGroups(workbook.SisoList, workbook.SisoFieldNames);
+        List<SisoGroup> groupOf = system.Entities.Select(e => sisoGroups.Of(e.SisoType)).ToList();
 
-        var picked = Enumerable.Range(0, system.Entities.Count).Where(i => only is null || only.Contains(system.Entities[i])).ToList();
-        List<SisoGroup>? groups = null;
+        List<int> picked = Enumerable.Range(0, system.Entities.Count).ToList();
         if (grouped)
         {
-            var sisoGroups = new SisoGroups(workbook.SisoList, workbook.SisoFieldNames);
-            var groupOf = picked.ToDictionary(i => i, i => sisoGroups.Of(system.Entities[i].SisoType));
             picked = picked
                 .OrderBy(i => groupOf[i].Order)
                 .ThenBy(i => system.Entities[i].Name, StringComparer.CurrentCultureIgnoreCase)
                 .ThenBy(i => i)
                 .ToList();
-            groups = picked.Select(i => groupOf[i]).ToList();
         }
 
-        var rows = picked.Select(i => (IReadOnlyList<ExportCell>)chosen.Select(c => Cell(workbook, system.Entities[i], checks[i], c)).ToList()).ToList();
-        return new ExportTable(chosen.Select(c => c.Header).ToList(), rows, CodeColumns(chosen), groups);
+        var rows = picked
+            .Select(i => (IReadOnlyList<ExportCell>)chosen.Select(c => Cell(workbook, system.Entities[i], checks[i], groupOf[i], c)).ToList())
+            .ToList();
+        return new ExportTable(chosen.Select(c => c.Header).ToList(), rows, CodeColumns(chosen), grouped ? picked.Select(i => groupOf[i]).ToList() : null);
     }
 
     /// <summary>"Export Template": the header of the import columns only.</summary>
@@ -86,7 +80,7 @@ public static class EntityExporter
             .Where(i => columns[i].Kind is EntityExportColumnKind.EntityType or EntityExportColumnKind.SisoEntityType)
             .ToHashSet();
 
-    private static ExportCell Cell(Workbook workbook, NativeEntity entity, CheckResult check, EntityExportColumn column)
+    private static ExportCell Cell(Workbook workbook, NativeEntity entity, CheckResult check, SisoGroup group, EntityExportColumn column)
     {
         SisoEntry? entry = entity.SisoType is SisoEntityType code && workbook.SisoList.TryGet(code, out SisoEntry found) ? found : null;
         return column.Kind switch
@@ -94,6 +88,9 @@ public static class EntityExporter
             EntityExportColumnKind.EntityName => new(entity.Name),
             EntityExportColumnKind.EntityType => new(entity.EntityType.Value),
             EntityExportColumnKind.Custom => CustomCell(workbook, entity, column.CustomColumnId!.Value),
+            EntityExportColumnKind.Kind => new(group.IsNotListed ? string.Empty : group.KindLabel),
+            EntityExportColumnKind.Domain => new(group.DomainLabel),
+            EntityExportColumnKind.Category => new(group.CategoryLabel),
             EntityExportColumnKind.SisoEntityType => new(entity.SisoText),
             EntityExportColumnKind.SisoName => new(entry is null ? string.Empty : SisoHierarchy.PathOf(workbook.SisoList, entry)),
             EntityExportColumnKind.SisoStatus => new(entry is null ? string.Empty : SisoStatusLabels.Of(workbook.SisoFieldNames.StatusOf(entry.Code, entry.IsDeprecated))),

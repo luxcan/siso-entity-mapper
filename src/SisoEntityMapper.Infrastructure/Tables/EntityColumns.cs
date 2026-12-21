@@ -5,6 +5,9 @@ public static class EntityColumns
 {
     public const string EntityName = "Entity Name";
     public const string EntityType = "Entity Type";
+    public const string Kind = "Kind";
+    public const string Domain = "Domain";
+    public const string Category = "Category";
     public const string SisoEntityType = "SISO Entity Type";
     public const string SisoName = "SISO Name";
     public const string SisoStatus = "SISO Status";
@@ -14,5 +17,5 @@ public static class EntityColumns
     public const string FallbackTarget = "Fallback Target";
 
     /// <summary>Columns the import accepts and skips: the calculated ones, and Fallback Target from older files.</summary>
-    internal static IReadOnlyList<string> Ignored { get; } = [SisoName, SisoStatus, Check, FallbackTarget];
+    internal static IReadOnlyList<string> Ignored { get; } = [Kind, Domain, Category, SisoName, SisoStatus, Check, FallbackTarget];
 }

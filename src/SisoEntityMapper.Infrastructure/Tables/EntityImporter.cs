@@ -5,7 +5,7 @@ namespace SisoEntityMapper.Infrastructure.Tables;
 /// <summary>
 /// Imports one system's entities from CSV or Excel. Columns are found by header name (case and surrounding spaces
 /// ignored), in any order. Required: Entity Name, Entity Type. Optional: SISO Entity Type, and custom columns (by name,
-/// with or without the unit, e.g. "RCS" or "RCS (dBsm)"). SISO Name, SISO Status and Check are worked out and skipped, and
+/// with or without the unit, e.g. "RCS" or "RCS (dBsm)"). Kind, Domain, Category, SISO Name, SISO Status and Check are worked out and skipped, and
 /// so is Fallback Target from older files. A column whose name looks like a known one ("SISO Entity Types") is an error, so
 /// a typo never drops its values; any other column is left out and named once in <see cref="EntityImportResult.SkippedHeaders"/>.
 /// A grouped Excel export's grey group rows are skipped: a row merged across, holding only a group label

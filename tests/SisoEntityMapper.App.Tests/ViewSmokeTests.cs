@@ -31,8 +31,7 @@ public class ViewSmokeTests(WpfApp app)
             new TextPromptDialog("New System", "System Name", "Hint", string.Empty, "Add System", _ => null),
             new MessageDialog("Title", "Message", confirmText: null, isDanger: false),
             new MessageDialog("Delete?", "Message", "Delete System", isDanger: true),
-            new ExportDialog(new ExportDialogViewModel(exportSample.Workbook, exportSample.System("System B"), exportSample.System("System B").Entities, null)),
-            new MappingExportDialog(new MappingExportDialogViewModel(exportSample.Workbook, exportSample.System("System B"))),
+            new ExportDialog(new ExportDialogViewModel(exportSample.Workbook, exportSample.System("System B"))),
             new AboutDialog(),
             new NoticesDialog("Notices"),
         ];

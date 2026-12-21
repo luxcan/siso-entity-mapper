@@ -33,6 +33,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
     private readonly string _defaultFolder;
     private CancellationTokenSource? _problemsRefresh;
     private CancellationTokenSource? _detailsRefresh;
+    private readonly Dictionary<SheetTabViewModel, SheetViewModel> _keptSheets = [];
 
     /// <param name="dialogs">Every dialog the shell shows.</param>
     /// <param name="settings">Where the last opened workbook is remembered.</param>
@@ -71,6 +72,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
 
     [ObservableProperty]
     public partial SheetViewModel? ActiveSheet { get; private set; }
+
+    /// <summary>
+    /// The sheets visited since the tabs were last built, the active one among them: the window keeps their views, and
+    /// shows only the active one, so going back to a sheet (27,000 rows on the SISO Entity List) does not build it again.
+    /// </summary>
+    public ObservableCollection<SheetViewModel> OpenSheets { get; } = [];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsStartVisible))]
@@ -321,6 +328,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
         SystemTabs.Clear();
         ReferenceTabs.Clear();
         ActiveSheet = null;
+        ForgetKeptSheets();
         IsProblemsOpen = false;
         _ = RefreshProblemsAsync();
     }
@@ -451,18 +459,61 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
             return;
         }
 
-        ActiveSheet?.RequestEndEdit(); // the sheet being left applies a cell still being edited, rather than dropping it
+        if (ActiveSheet is { } left)
+        {
+            left.RequestEndEdit(); // the sheet being left applies a cell still being edited, rather than dropping it
+            left.IsActiveSheet = false;
+        }
+
         foreach (SheetTabViewModel other in SystemTabs.Concat(ReferenceTabs))
         {
             other.IsActive = ReferenceEquals(other, tab);
         }
 
-        ActiveSheet = tab.Kind switch
+        SheetViewModel sheet = KeptOrNewSheet(tab, session.Workbook);
+        sheet.IsActiveSheet = true;
+        ActiveSheet = sheet;
+    }
+
+    /// <summary>
+    /// The tab's sheet as it was left, caught up with what other sheets changed since; a new sheet on the first visit, or
+    /// when the kept one cannot catch up (a system sheet, whose columns may have changed).
+    /// </summary>
+    private SheetViewModel KeptOrNewSheet(SheetTabViewModel tab, Workbook workbook)
+    {
+        if (_keptSheets.TryGetValue(tab, out SheetViewModel? kept))
         {
-            SheetKind.System => new SystemSheetViewModel(this, session.Workbook.FindSystem(tab.SystemId!.Value)!),
+            if (kept.SyncedRevision == workbook.Revision)
+            {
+                return kept;
+            }
+
+            if (kept.TryCatchUp())
+            {
+                kept.MarkSynced();
+                return kept;
+            }
+
+            OpenSheets.Remove(kept);
+        }
+
+        SheetViewModel sheet = tab.Kind switch
+        {
+            SheetKind.System => new SystemSheetViewModel(this, workbook.FindSystem(tab.SystemId!.Value)!),
             SheetKind.SisoMapping => new SisoMappingSheetViewModel(this),
             _ => new SisoListSheetViewModel(this),
         };
+        sheet.MarkSynced();
+        _keptSheets[tab] = sheet;
+        OpenSheets.Add(sheet);
+        return sheet;
+    }
+
+    /// <summary>Lets go of every kept sheet and its view (the tabs are being built again, or the workbook closed).</summary>
+    private void ForgetKeptSheets()
+    {
+        _keptSheets.Clear();
+        OpenSheets.Clear();
     }
 
     // ---- Details pane ----
@@ -597,36 +648,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
         ((SisoListSheetViewModel)ActiveSheet!).SelectEntry(entry);
     }
 
-    /// <summary>The Export dialog's remembered columns; none when the settings file cannot be read just now.</summary>
-    public IReadOnlyList<string>? RememberedExportColumns
-    {
-        get
-        {
-            try
-            {
-                return _settings.Load().ExportColumns;
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                // The dialog still opens, with the default columns; saying why would only interrupt the export.
-                Trace.TraceWarning("Could not read the remembered export columns: {0}", ex.Message);
-                return null;
-            }
-        }
-    }
-
-    public void RememberExportColumns(IReadOnlyList<string>? headers)
-    {
-        try
-        {
-            _settings.RecordExportColumns(headers);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            _dialogs.ShowMessage(Strings.SaveFailedTitle, ex.Message);
-        }
-    }
-
     /// <summary>Goes to the entity's row on its system's sheet (staying on it when it is already open).</summary>
     public void RevealEntity(long systemId, long entityId)
     {
@@ -723,8 +744,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
 
     IDialogService ISheetHost.Dialogs => _dialogs;
 
+    // Only the active sheet edits; it has applied its own edit to its rows, so it is up to date.
     bool ISheetHost.CommitChanges()
     {
+        ActiveSheet?.MarkSynced();
         bool saved = TrySave(() => Session!.SaveChanges());
         ScheduleProblemsRefresh();
         ScheduleDetails(); // after the sheet has applied the edit to its rows
@@ -735,6 +758,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
 
     bool ISheetHost.CommitSisoImport()
     {
+        ActiveSheet?.MarkSynced();
         bool saved = TrySave(() => Session!.SaveSisoImport());
         OnPropertyChanged(nameof(SisoVersionText));
         ScheduleProblemsRefresh();
@@ -831,10 +855,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
         ScheduleProblemsRefresh();
     }
 
-    /// <summary>System tabs in order, then SISO Mapping and SISO Entity List; activates the given system, else the list.</summary>
+    /// <summary>
+    /// System tabs in order, then SISO Mapping and SISO Entity List; activates the given system, else the list. Every
+    /// sheet starts afresh: a system was added, renamed, moved or removed, or another workbook opened.
+    /// </summary>
     private void RebuildTabs(long? activateSystemId)
     {
         Workbook workbook = Session!.Workbook;
+        ForgetKeptSheets();
         SystemTabs.Clear();
         foreach (SimulationSystem system in workbook.Systems)
         {

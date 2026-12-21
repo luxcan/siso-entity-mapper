@@ -289,18 +289,6 @@ public sealed class MainViewModelTests : IDisposable
     }
 
     [Fact]
-    public void RememberedExportColumns_WhenTheSettingsFileIsBusy_AreNone()
-    {
-        _settings.RecordExportColumns(["Entity Name"]);
-        using (new FileStream(_settings.FilePath, FileMode.Open, FileAccess.Read, FileShare.None))
-        {
-            Assert.Null(_shell.RememberedExportColumns);
-        }
-
-        Assert.Equal(["Entity Name"], _shell.RememberedExportColumns);
-    }
-
-    [Fact]
     public void RestoringSavedPreferences_DoesNotWriteThemAgain()
     {
         _settings.RecordDarkTheme(true);
@@ -396,6 +384,94 @@ public sealed class MainViewModelTests : IDisposable
     {
         WorkbookCreateResult result = WorkbookDatabase.Create(DbPath, password);
         result.Session!.Dispose();
+    }
+
+    [Fact]
+    public async Task ReturningToASheet_ShowsTheSameSheetWithItsSearch_WhenNothingChanged()
+    {
+        await NewPlainWorkbookAsync();
+        AddSystems("System A");
+        _shell.ReferenceTabs[1].SelectCommand.Execute(null);
+        var list = (SisoListSheetViewModel)_shell.ActiveSheet!;
+        list.SearchText = "fighter";
+
+        _shell.SystemTabs[0].SelectCommand.Execute(null);
+        SheetViewModel system = _shell.ActiveSheet!;
+        _shell.ReferenceTabs[1].SelectCommand.Execute(null);
+
+        Assert.Same(list, _shell.ActiveSheet);
+        Assert.Equal("fighter", list.SearchText);
+        Assert.Equal([system, list], _shell.OpenSheets);
+        Assert.Equal([false, true], _shell.OpenSheets.Select(s => s.IsActiveSheet));
+    }
+
+    [Fact]
+    public async Task MappingAnEntity_UpdatesUsedByOnTheKeptList_KeepingItsRows()
+    {
+        await NewPlainWorkbookAsync();
+        AddSystems("System A");
+        _shell.Session!.Workbook.AddEntity(_shell.Session.Workbook.Systems[0].Id, "Fighter_A");
+        _shell.ReferenceTabs[1].SelectCommand.Execute(null);
+        var list = (SisoListSheetViewModel)_shell.ActiveSheet!;
+        SisoEntryRowViewModel row = list.Rows.First(r => r.Entry is not null);
+        Assert.False(row.IsUsed);
+
+        _shell.SystemTabs[0].SelectCommand.Execute(null);
+        ((SystemSheetViewModel)_shell.ActiveSheet!).Rows.Single(r => r.Name == "Fighter_A").SisoText = row.Code;
+        _shell.ReferenceTabs[1].SelectCommand.Execute(null);
+
+        Assert.Same(list, _shell.ActiveSheet);
+        Assert.Same(row, list.Rows.First(r => r.Entry is not null));
+        Assert.Equal(["System A"], row.UsedBy);
+    }
+
+    [Fact]
+    public async Task ChangingWhatTheListShows_RebuildsTheKeptListsRows_KeepingTheSheet()
+    {
+        await NewPlainWorkbookAsync();
+        AddSystems("System A");
+        _shell.ReferenceTabs[1].SelectCommand.Execute(null);
+        var list = (SisoListSheetViewModel)_shell.ActiveSheet!;
+        SisoEntryRowViewModel row = list.Rows[0];
+
+        _shell.SystemTabs[0].SelectCommand.Execute(null);
+        _shell.Session!.Workbook.SetCustomExtraMin(210); // the custom-entry Check of every row may change
+        _shell.ReferenceTabs[1].SelectCommand.Execute(null);
+
+        Assert.Same(list, _shell.ActiveSheet);
+        Assert.DoesNotContain(row, list.Rows);
+    }
+
+    [Fact]
+    public async Task ASystemSheet_IsBuiltAgain_WhenTheWorkbookChangedSinceItWasShown()
+    {
+        await NewPlainWorkbookAsync();
+        AddSystems("System A", "System B");
+        _shell.SystemTabs[0].SelectCommand.Execute(null);
+        SheetViewModel systemA = _shell.ActiveSheet!;
+
+        _shell.SystemTabs[1].SelectCommand.Execute(null);
+        _shell.Session!.Workbook.AddCustomColumn("Notes", null, Core.CustomColumnType.Text); // every system gets the column
+        _shell.SystemTabs[0].SelectCommand.Execute(null);
+
+        Assert.NotSame(systemA, _shell.ActiveSheet);
+        Assert.Single(((SystemSheetViewModel)_shell.ActiveSheet!).Columns);
+        Assert.DoesNotContain(systemA, _shell.OpenSheets);
+    }
+
+    [Fact]
+    public async Task AddingASystem_LetsGoOfTheKeptSheets()
+    {
+        await NewPlainWorkbookAsync();
+        AddSystems("System A");
+        _shell.ReferenceTabs[1].SelectCommand.Execute(null);
+        _shell.ReferenceTabs[0].SelectCommand.Execute(null);
+
+        AddSystems("System B");
+
+        SheetViewModel active = _shell.ActiveSheet!;
+        Assert.Equal([active], _shell.OpenSheets);
+        Assert.True(active.IsActiveSheet);
     }
 
     private async Task NewPlainWorkbookAsync()

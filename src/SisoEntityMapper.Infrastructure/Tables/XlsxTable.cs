@@ -101,7 +101,7 @@ internal static class XlsxTable
         workbookPart.Workbook.AppendChild(new Sheets(new Sheet { Id = workbookPart.GetIdOfPart(sheetPart), SheetId = 1, Name = SheetName }));
     }
 
-    /// <summary>A grey group row: its text in the first cell, merged across every column, at an outline level.</summary>
+    /// <summary>A group row: its text in the first cell, merged across every column, at an outline level.</summary>
     private static Row GroupRow(uint index, string text, byte level, uint style, int columnCount, MergeCells merged)
     {
         string number = index.ToString(CultureInfo.InvariantCulture);
@@ -276,25 +276,25 @@ internal static class XlsxTable
 
     /// <summary>
     /// Styles by index: <see cref="PlainStyle"/>, <see cref="BoldStyle"/> (the header row), <see cref="TextStyle"/>, and the
-    /// group rows in the sheet's slate ladder: <see cref="KindStyle"/> dark slate with white bold text,
-    /// <see cref="DomainStyle"/> bold, <see cref="CategoryStyle"/> lightest.
+    /// group rows in the sheet's three greys, all bold: <see cref="KindStyle"/> darkest and <see cref="DomainStyle"/> mid
+    /// grey, both with white text, then <see cref="CategoryStyle"/> light.
     /// </summary>
     private static Stylesheet Stylesheet() => new(
         new Fonts(new Font(), new Font(new Bold()), new Font(new Bold(), new Color { Rgb = "FFFFFFFF" })),
         new Fills(
             new Fill(new PatternFill { PatternType = PatternValues.None }),
             new Fill(new PatternFill { PatternType = PatternValues.Gray125 }),
-            SolidFill("FF3B4654"),
-            SolidFill("FFD5DEE8"),
-            SolidFill("FFEAEFF5")),
+            SolidFill("FF2B2B2B"),
+            SolidFill("FF6E6E6E"),
+            SolidFill("FFD4D4D4")),
         new Borders(new Border()),
         new CellFormats(
             new CellFormat(),
             new CellFormat { FontId = 1, ApplyFont = true },
             new CellFormat { NumberFormatId = TextNumberFormat, ApplyNumberFormat = true },
             new CellFormat { FontId = 2, FillId = 2, ApplyFont = true, ApplyFill = true },
-            new CellFormat { FontId = 1, FillId = 3, ApplyFont = true, ApplyFill = true },
-            new CellFormat { FontId = 0, FillId = 4, ApplyFill = true }));
+            new CellFormat { FontId = 2, FillId = 3, ApplyFont = true, ApplyFill = true },
+            new CellFormat { FontId = 1, FillId = 4, ApplyFont = true, ApplyFill = true }));
 
     private static Fill SolidFill(string argb) =>
         new(new PatternFill(new ForegroundColor { Rgb = argb }, new BackgroundColor { Indexed = 64 }) { PatternType = PatternValues.Solid });

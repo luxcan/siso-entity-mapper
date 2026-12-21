@@ -322,4 +322,64 @@ public class WorkbookTests
 
         Assert.Equal(["System D", "System A", "System B", "System C"], sample.Workbook.Systems.Select(s => s.Name));
     }
+
+    [Fact]
+    public void Revision_ChangesWithEveryEdit()
+    {
+        var workbook = new Workbook();
+        SimulationSystem system = workbook.AddSystem("System A");
+        workbook.AddSystem("System B");
+        NativeEntity entity = workbook.AddEntity(system.Id, "Tank");
+        CustomColumnDefinition column = workbook.AddCustomColumn("Notes", null, CustomColumnType.Text);
+        SisoEntityType custom = Code("1:1:225:1:0:0:200");
+        workbook.AddCustomEntry(custom, "Custom tank");
+        var edits = new (string Name, Action Edit)[]
+        {
+            ("AddSystem", () => workbook.AddSystem("System C")),
+            ("RenameSystem", () => workbook.RenameSystem(system.Id, "System A2")),
+            ("MoveSystem", () => workbook.MoveSystem(system.Id, 1)),
+            ("AddEntity", () => workbook.AddEntity(system.Id, "Truck")),
+            ("RenameEntity", () => workbook.RenameEntity(system.Id, entity.Id, "Tank2")),
+            ("SetEntityType", () => workbook.SetEntityType(system.Id, entity.Id, "20:100")),
+            ("SetEntityNameAndType", () => workbook.SetEntityNameAndType(system.Id, entity.Id, "Tank3", "20:101")),
+            ("SetEntitySiso", () => workbook.SetEntitySiso(system.Id, entity.Id, "1:1:225:1:0:0:0")),
+            ("SetCustomValue", () => workbook.SetCustomValue(system.Id, entity.Id, column.Id, "note")),
+            ("AddCustomColumn", () => workbook.AddCustomColumn("Size", "m", CustomColumnType.Number)),
+            ("RenameCustomColumn", () => workbook.RenameCustomColumn(column.Id, "Remarks")),
+            ("SetCustomColumnUnit", () => workbook.SetCustomColumnUnit(column.Id, "kg")),
+            ("SetCustomColumnType", () => workbook.SetCustomColumnType(column.Id, CustomColumnType.Number)),
+            ("AddCustomEntry", () => workbook.AddCustomEntry(Code("1:1:225:2:0:0:200"), "Another")),
+            ("RenameCustomEntry", () => workbook.RenameCustomEntry(custom, "Renamed tank")),
+            ("ChangeCustomEntryCode", () => workbook.ChangeCustomEntryCode(Code("1:1:225:2:0:0:200"), Code("1:1:225:3:0:0:200"))),
+            ("RemoveCustomEntry", () => workbook.RemoveCustomEntry(Code("1:1:225:3:0:0:200"))),
+            ("ReplaceImported", () => workbook.ReplaceImported([new SisoEntry(Code("1:1:225:1:0:0:0"), "Tank", SisoSource.Imported)], "v2")),
+            ("SetSisoFieldNames", () => workbook.SetSisoFieldNames(SisoFieldNames.Empty)),
+            ("SetCustomExtraMin", () => workbook.SetCustomExtraMin(210)),
+            ("RemoveCustomColumn", () => workbook.RemoveCustomColumn(column.Id)),
+            ("RemoveEntity", () => workbook.RemoveEntity(system.Id, entity.Id)),
+            ("RemoveSystem", () => workbook.RemoveSystem(system.Id)),
+        };
+
+        foreach ((string name, Action edit) in edits)
+        {
+            int before = workbook.Revision;
+            edit();
+            Assert.True(workbook.Revision > before, name + " did not change the revision.");
+        }
+    }
+
+    [Fact]
+    public void Revision_StaysForARefusedEdit_AndForGroupStates()
+    {
+        var workbook = new Workbook();
+        SimulationSystem system = workbook.AddSystem("System A");
+        workbook.AddSystem("System B");
+        int before = workbook.Revision;
+
+        Assert.Throws<DomainRuleException>(() => workbook.RenameSystem(system.Id, "system b"));
+        Assert.Throws<DomainRuleException>(() => workbook.AddEntity(system.Id, " "));
+        workbook.SetGroupState("mapping", ["Platform"]);
+
+        Assert.Equal(before, workbook.Revision);
+    }
 }

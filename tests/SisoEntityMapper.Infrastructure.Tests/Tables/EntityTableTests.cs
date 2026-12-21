@@ -1,5 +1,6 @@
 using System.Text;
 using SisoEntityMapper.Core;
+using SisoEntityMapper.Core.Sheets;
 using SisoEntityMapper.Core.Tests;
 using SisoEntityMapper.Infrastructure.Tables;
 
@@ -246,8 +247,9 @@ public class EntityTableTests
     {
         string[] lines = TableFiles.ToCsv(Everything(_sample.System("System B").Id)).Split("\r\n");
 
-        Assert.Equal("Entity Name,Entity Type,RCS (dBsm),IR (W/sr),ABC,SISO Entity Type,SISO Name,SISO Status,Check", lines[0]);
-        Assert.StartsWith("Fighter_Gen4_A,20:110:007:003:000:000:000,5,900,Lot 1,1:2:222:1:3:0:0,", lines[1], StringComparison.Ordinal);
+        Assert.Equal("Entity Name,Entity Type,RCS (dBsm),IR (W/sr),ABC,Kind,Domain,Category,SISO Entity Type,SISO Name,SISO Status,Check", lines[0]);
+        Assert.StartsWith("Fighter_Gen4_A,20:110:007:003:000:000:000,5,900,Lot 1,", lines[1], StringComparison.Ordinal);
+        Assert.Contains(",1:2:222:1:3:0:0,", lines[1], StringComparison.Ordinal); // after Kind, Domain and Category
         Assert.EndsWith(",\"Fighter, Type 1\",Current,OK", lines[1], StringComparison.Ordinal); // a comma: quoted
     }
 
@@ -263,12 +265,12 @@ public class EntityTableTests
 
         Assert.Contains("Fighter_Gen4_C,20:110:001:002:000:000:000,", csv, StringComparison.Ordinal);
         Assert.Contains(",Fighter (USA),Country Deprecated,OK", csv, StringComparison.Ordinal);
-        Assert.Contains("UAV_Recon_B,20:150:007:001:000:000:000,,,,,,,Not Mapped", csv, StringComparison.Ordinal); // no SISO type: no name, no status
+        Assert.Contains("UAV_Recon_B,20:150:007:001:000:000:000,,,,,,,,,,Not Mapped", csv, StringComparison.Ordinal); // no SISO type: no name, no status
         Assert.True(EntityImporter.Read(Write(table, TableFileFormat.Csv), TableFileFormat.Csv, _sample.Workbook, _target.Id).IsValid);
     }
 
     [Fact]
-    public void Export_ChosenColumns_KeepTheSheetOrder_AndCanSayWhetherItImportsBack()
+    public void Export_ChosenColumns_KeepTheSheetOrder()
     {
         IReadOnlyList<EntityExportColumn> all = EntityExporter.Columns(_sample.Workbook);
         EntityExportColumn[] chosen = [all.Single(c => c.Header == EntityColumns.SisoName), all.Single(c => c.Header == "ABC"), all[0]];
@@ -276,19 +278,26 @@ public class EntityTableTests
         ExportTable table = EntityExporter.Export(_sample.Workbook, _sample.System("System B").Id, chosen);
 
         Assert.Equal(["Entity Name", "ABC", "SISO Name"], table.Headers);
-        Assert.False(EntityExporter.CanImport(chosen));
-        Assert.True(EntityExporter.CanImport(EntityExporter.ImportColumns(_sample.Workbook)));
     }
 
     [Fact]
-    public void Export_OnlyTheGivenEntities_InSheetOrder()
+    public void Export_NamesEachEntitysKindDomainAndCategory_LikeTheGroupRows_AndImportSkipsThem()
     {
         SimulationSystem systemB = _sample.System("System B");
-        NativeEntity[] shown = [systemB.Entities[3], systemB.Entities[0]];
+        IReadOnlyList<EntityExportColumn> all = EntityExporter.Columns(_sample.Workbook);
+        EntityExportColumn[] chosen = [all[0], .. all.Where(c => c.Kind is EntityExportColumnKind.Kind or EntityExportColumnKind.Domain or EntityExportColumnKind.Category)];
 
-        ExportTable table = EntityExporter.Export(_sample.Workbook, systemB.Id, EntityExporter.Columns(_sample.Workbook), shown);
+        ExportTable table = EntityExporter.Export(_sample.Workbook, systemB.Id, chosen);
+        var groups = new SisoGroups(_sample.Workbook.SisoList, _sample.Workbook.SisoFieldNames);
+        SisoGroup fighter = groups.Of(_sample.Entity("System B", "Fighter_Gen4_A").SisoType);
 
-        Assert.Equal(["Fighter_Gen4_A", "Helo_Attack_B"], table.Rows.Select(r => r[0].Text));
+        Assert.Equal(["Entity Name", "Kind", "Domain", "Category"], table.Headers);
+        Assert.Equal(
+            ["Fighter_Gen4_A", fighter.KindLabel, fighter.DomainLabel, fighter.CategoryLabel],
+            table.Rows.Single(r => r[0].Text == "Fighter_Gen4_A").Select(c => c.Text));
+        Assert.Equal(["UAV_Recon_B", "", "", ""], table.Rows.Single(r => r[0].Text == "UAV_Recon_B").Select(c => c.Text)); // no SISO type
+        EntityImportResult result = EntityImporter.Read(Write(Everything(systemB.Id), TableFileFormat.Xlsx), TableFileFormat.Xlsx, _sample.Workbook, _target.Id);
+        Assert.Empty(result.SkippedHeaders);
     }
 
     [Fact]
@@ -422,7 +431,7 @@ public class EntityTableTests
         var sheet = document.WorkbookPart!.WorksheetParts.Single().Worksheet!;
         var columns = sheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Column>().ToList();
 
-        Assert.Equal([1u, 5u], columns.Where(c => c.Style?.Value == 2).Select(c => c.Min!.Value - 1));
+        Assert.Equal([1u, 8u], columns.Where(c => c.Style?.Value == 2).Select(c => c.Min!.Value - 1));
         Assert.Equal("1000", sheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>().Single(c => c.CellReference == "C2").CellValue!.Text);
         Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(document));
     }

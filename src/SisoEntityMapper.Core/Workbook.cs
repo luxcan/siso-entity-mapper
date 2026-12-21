@@ -28,7 +28,12 @@ public sealed class Workbook
 
     public IReadOnlyList<CustomColumnDefinition> CustomColumns => _customColumns;
 
-
+    /// <summary>
+    /// Changes with every edit of the workbook's content (systems, entities, custom columns, the SISO Entity List, its field
+    /// names and the custom Extra minimum), not with group states: a sheet kept from an earlier visit tells by it whether
+    /// anything changed since.
+    /// </summary>
+    public int Revision { get; private set; }
 
     // ---- Systems ----
 
@@ -39,6 +44,7 @@ public sealed class Workbook
         string trimmed = RequireName(name, "System");
         EnsureUniqueSystemName(trimmed, systemId);
         RequireSystem(systemId).Name = trimmed;
+        Changed();
     }
 
     public void MoveSystem(long systemId, int newIndex)
@@ -51,10 +57,15 @@ public sealed class Workbook
 
         _systems.Remove(system);
         _systems.Insert(newIndex, system);
+        Changed();
     }
 
     /// <summary>Removes the system with its entities.</summary>
-    public void RemoveSystem(long systemId) => _systems.Remove(RequireSystem(systemId));
+    public void RemoveSystem(long systemId)
+    {
+        _systems.Remove(RequireSystem(systemId));
+        Changed();
+    }
 
     public SimulationSystem? FindSystem(long systemId) => _systems.Find(s => s.Id == systemId);
 
@@ -77,6 +88,7 @@ public sealed class Workbook
         NativeEntity entity = RequireEntity(system, entityId);
         EnsureUniqueEntity(system, trimmed, entity.EntityType, entityId);
         entity.Name = trimmed;
+        Changed();
     }
 
     /// <summary>
@@ -93,6 +105,7 @@ public sealed class Workbook
         EnsureUniqueEntity(system, trimmed, type, entityId);
         entity.Name = trimmed;
         entity.EntityType = type;
+        Changed();
     }
 
     /// <summary>
@@ -137,16 +150,21 @@ public sealed class Workbook
         NativeEntityType value = CompleteEntityType(text);
         EnsureUniqueEntity(system, entity.Name, value, entityId);
         entity.EntityType = value;
+        Changed();
     }
 
     /// <summary>Stores the SISO entity type as typed; unknown or invalid codes are kept and flagged by the Check rules.</summary>
-    public void SetEntitySiso(long systemId, long entityId, string? text) =>
+    public void SetEntitySiso(long systemId, long entityId, string? text)
+    {
         RequireEntity(RequireSystem(systemId), entityId).SetSisoText(text);
+        Changed();
+    }
 
     public void RemoveEntity(long systemId, long entityId)
     {
         SimulationSystem system = RequireSystem(systemId);
         system.RemoveEntity(RequireEntity(system, entityId));
+        Changed();
     }
 
     // ---- Custom columns ----
@@ -154,14 +172,24 @@ public sealed class Workbook
     public CustomColumnDefinition AddCustomColumn(string name, string? unit, CustomColumnType type) =>
         AddCustomColumn(name, unit, type, id: null);
 
-    public void RenameCustomColumn(long columnId, string name) =>
+    public void RenameCustomColumn(long columnId, string name)
+    {
         RequireColumn(columnId).Name = RequireName(name, "Column");
+        Changed();
+    }
 
-    public void SetCustomColumnUnit(long columnId, string? unit) =>
+    public void SetCustomColumnUnit(long columnId, string? unit)
+    {
         RequireColumn(columnId).Unit = unit?.Trim() ?? string.Empty;
+        Changed();
+    }
 
     /// <summary>Changes the type; existing values are kept even when they no longer fit (see <see cref="CountInvalidValues"/>).</summary>
-    public void SetCustomColumnType(long columnId, CustomColumnType type) => RequireColumn(columnId).Type = type;
+    public void SetCustomColumnType(long columnId, CustomColumnType type)
+    {
+        RequireColumn(columnId).Type = type;
+        Changed();
+    }
 
     /// <summary>How many stored values of the column would be invalid under <paramref name="type"/>.</summary>
     public int CountInvalidValues(long columnId, CustomColumnType type)
@@ -189,6 +217,7 @@ public sealed class Workbook
         }
 
         _customColumns.Remove(column);
+        Changed();
     }
 
     /// <summary>Why <paramref name="value"/> cannot go in the custom column (a Number column needs a number), or null.</summary>
@@ -208,6 +237,7 @@ public sealed class Workbook
         }
 
         entity.SetCustomValue(columnId, value?.Trim() ?? string.Empty);
+        Changed();
     }
 
     // ---- SISO Entity List ----
@@ -217,21 +247,32 @@ public sealed class Workbook
     {
         SisoList.ReplaceImported(entries);
         SisoVersion = version?.Trim() ?? string.Empty;
+        Changed();
     }
 
     public void SetSisoFieldNames(SisoFieldNames names)
     {
         ArgumentNullException.ThrowIfNull(names);
         SisoFieldNames = names;
+        Changed();
     }
 
     /// <summary>The entities, in tab order, whose SISO Entity Type is <paramref name="code"/> (several may share it).</summary>
     public IReadOnlyList<(SimulationSystem System, NativeEntity Entity)> EntitiesMappedTo(SisoEntityType code) =>
         _systems.SelectMany(s => s.Entities.Where(e => e.SisoType == code).Select(e => (s, e))).ToList();
 
-    public SisoEntry AddCustomEntry(SisoEntityType code, string name) => SisoList.AddCustom(code, name);
+    public SisoEntry AddCustomEntry(SisoEntityType code, string name)
+    {
+        SisoEntry entry = SisoList.AddCustom(code, name);
+        Changed();
+        return entry;
+    }
 
-    public void RenameCustomEntry(SisoEntityType code, string name) => SisoList.RenameCustom(code, name);
+    public void RenameCustomEntry(SisoEntityType code, string name)
+    {
+        SisoList.RenameCustom(code, name);
+        Changed();
+    }
 
     /// <exception cref="DomainRuleException">A system uses the code (it is locked), or the new code already exists.</exception>
     public void ChangeCustomEntryCode(SisoEntityType oldCode, SisoEntityType newCode)
@@ -242,12 +283,21 @@ public sealed class Workbook
         }
 
         SisoList.ChangeCustomCode(oldCode, newCode);
+        Changed();
     }
 
     /// <summary>Removes a custom entry; systems that use it keep the code, which then shows as not in the list.</summary>
-    public void RemoveCustomEntry(SisoEntityType code) => SisoList.RemoveCustom(code);
+    public void RemoveCustomEntry(SisoEntityType code)
+    {
+        SisoList.RemoveCustom(code);
+        Changed();
+    }
 
-    public void SetCustomExtraMin(byte value) => CustomExtraMin = value;
+    public void SetCustomExtraMin(byte value)
+    {
+        CustomExtraMin = value;
+        Changed();
+    }
 
     // ---- Group state (saved with the workbook) ----
 
@@ -307,6 +357,7 @@ public sealed class Workbook
     {
         RequireColumn(columnId);
         RequireEntity(RequireSystem(systemId), entityId).SetCustomValue(columnId, value);
+        Changed();
     }
 
     // ---- Helpers ----
@@ -317,6 +368,7 @@ public sealed class Workbook
         EnsureUniqueSystemName(trimmed, exceptId: null);
         var system = new SimulationSystem(ClaimId(id), trimmed);
         _systems.Add(system);
+        Changed();
         return system;
     }
 
@@ -328,6 +380,7 @@ public sealed class Workbook
         EnsureUniqueEntity(system, trimmed, type, exceptId: null);
         var entity = new NativeEntity(ClaimId(id), trimmed) { EntityType = type };
         system.AddEntity(entity);
+        Changed();
         return entity;
     }
 
@@ -340,6 +393,7 @@ public sealed class Workbook
     {
         var column = new CustomColumnDefinition(ClaimId(id), RequireName(name, "Column"), unit?.Trim() ?? string.Empty, type);
         _customColumns.Add(column);
+        Changed();
         return column;
     }
 
@@ -355,6 +409,8 @@ public sealed class Workbook
         _nextId = Math.Max(_nextId, id + 1);
         return id;
     }
+
+    private void Changed() => Revision++;
 
     private IEnumerable<NativeEntity> AllEntities() => _systems.SelectMany(s => s.Entities);
 

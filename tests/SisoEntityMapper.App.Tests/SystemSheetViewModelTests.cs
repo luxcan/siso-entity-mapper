@@ -377,16 +377,13 @@ public sealed class SystemSheetViewModelTests : IDisposable
     }
 
     [Fact]
-    public void Export_OnlyTheRowsTheFiltersShow_AndRemembersTheColumns()
+    public void Export_WritesEveryEntity_EvenWhenTheFiltersHideSome()
     {
-        string file = Path.Combine(_folder, "shown.xlsx");
+        string file = Path.Combine(_folder, "everything.xlsx");
         _sheet.SetFilterCommand.Execute(TagFilter.NotTagged);
         _host.FakeDialogs.Export = export =>
         {
-            Assert.True(export.IsFiltered);
-            export.ChooseForReimportCommand.Execute(null);
-            export.OnlyShownRows = true;
-            export.RememberColumns = true;
+            export.FlatList = true;
             return true;
         };
         _host.FakeDialogs.FilesToSave.Enqueue(file);
@@ -394,38 +391,19 @@ public sealed class SystemSheetViewModelTests : IDisposable
         _sheet.ExportCommand.Execute(null);
 
         List<string> lines = ExcelLines(file);
-        Assert.Equal("Entity Name,Entity Type,RCS (dBsm),IR (W/sr),ABC,SISO Entity Type", lines[0]);
-        Assert.Equal(5, lines.Count(l => !Core.Sheets.SisoGroup.IsGroupRow(l.Split(',')))); // the header and 4 entities, between grey group rows
-        Assert.Equal(["Entity Name", "Entity Type", "RCS (dBsm)", "IR (W/sr)", "ABC", "SISO Entity Type"], _host.RememberedExportColumns);
+        Assert.Equal("Entity Name,Entity Type,RCS (dBsm),IR (W/sr),ABC,Kind,Domain,Category,SISO Entity Type,SISO Name,SISO Status,Check", lines[0]);
+        Assert.Equal(1 + _sheet.Rows.Count, lines.Count); // the header and every entity, no group rows
     }
 
     [Fact]
     public void Export_Cancelled_WritesNothing()
     {
-        _sheet.ExportCommand.Execute(null);
-
-        Assert.Empty(_host.FakeDialogs.FilesToSave);
-        Assert.Null(_host.RememberedExportColumns);
-    }
-
-    [Fact]
-    public void ExportMapping_WritesTheChosenSystemsFile()
-    {
-        string file = Path.Combine(_folder, "mapping.xlsx");
-        _host.FakeDialogs.MappingExport = export =>
-        {
-            Assert.Equal("System B", export.SelectedSystem.Name);
-            export.SelectedSystem = export.Systems.Single(s => s.Name == "System D");
-            export.IncludeUnmapped = false;
-            return export.CanExport;
-        };
+        string file = Path.Combine(_folder, "cancelled.xlsx");
         _host.FakeDialogs.FilesToSave.Enqueue(file);
 
-        _sheet.ExportMappingCommand.Execute(null);
+        _sheet.ExportCommand.Execute(null);
 
-        List<string> lines = ExcelLines(file);
-        Assert.Equal(["Entity Name,Entity Type,SISO Entity Type", "mdl_fighter_a,99:001:000:001:000:000:000,1:2:222:1:3:0:0"], lines.Take(2));
-        Assert.Equal(7, lines.Count);
+        Assert.False(File.Exists(file));
     }
 
     [Fact]

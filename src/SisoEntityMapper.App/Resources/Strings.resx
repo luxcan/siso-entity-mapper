@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -956,9 +956,6 @@ Added: {1:N0} · Removed: {2:N0} · Unchanged: {3:N0}</value>
   <data name="MenuExportTemplate" xml:space="preserve">
     <value>Export Template</value>
   </data>
-  <data name="MenuExportMapping" xml:space="preserve">
-    <value>Export Mapping</value>
-  </data>
   <data name="ImportTitle" xml:space="preserve">
     <value>Import Entities</value>
   </data>
@@ -968,119 +965,20 @@ Added: {1:N0} · Removed: {2:N0} · Unchanged: {3:N0}</value>
   <data name="ExportSystemTitle" xml:space="preserve">
     <value>Export {0}</value>
   </data>
-  <data name="ExportIntro" xml:space="preserve">
-    <value>Choose the format and what goes in the file. Columns keep the sheet’s order.</value>
+  <data name="ExportSystemIntro" xml:space="preserve">
+    <value>Every entity goes in one Excel sheet, even ones hidden by search or filters.</value>
   </data>
-  <data name="ExportFormat" xml:space="preserve">
-    <value>Format</value>
-  </data>
-  <data name="FormatExcel" xml:space="preserve">
-    <value>Excel (.xlsx)</value>
-  </data>
-  <data name="ExportRowsOf" xml:space="preserve">
-    <value>Rows of {0}</value>
-  </data>
-  <data name="ExportShownRows" xml:space="preserve">
-    <value>Only the Rows the Filters Show</value>
+  <data name="ExportRows" xml:space="preserve">
+    <value>Rows</value>
   </data>
   <data name="ExportGroupRows" xml:space="preserve">
     <value>Group by Kind › Domain › Category</value>
   </data>
-  <data name="ExportGroupRowsTip" xml:space="preserve">
-    <value>Each group starts with a grey row, which Excel's outline collapses and expands. The file still imports back.</value>
-  </data>
-  <data name="ExportColumnsTitle" xml:space="preserve">
-    <value>Columns</value>
-  </data>
-  <data name="ExportForReimport" xml:space="preserve">
-    <value>For Re-Import</value>
-  </data>
-  <data name="ExportEverything" xml:space="preserve">
-    <value>Everything</value>
-  </data>
-  <data name="ExportClear" xml:space="preserve">
-    <value>Clear</value>
-  </data>
-  <data name="ExportGroupEntity" xml:space="preserve">
-    <value>Entity</value>
-  </data>
-  <data name="ExportGroupCustom" xml:space="preserve">
-    <value>Custom Columns</value>
-  </data>
-  <data name="ExportGroupSiso" xml:space="preserve">
-    <value>SISO</value>
-  </data>
-  <data name="ExportAlways" xml:space="preserve">
-    <value>Always</value>
-  </data>
-  <data name="ExportPreviewRows" xml:space="preserve">
-    <value>Preview · First Rows</value>
-  </data>
-  <data name="ExportCanImportBack" xml:space="preserve">
-    <value>This file can be imported back into a system: it has Entity Name and Entity Type. SISO Name, SISO Status and Check are skipped on import.</value>
-  </data>
-  <data name="ExportCannotImportBack" xml:space="preserve">
-    <value>Tick Entity Type to import this file back later.</value>
-  </data>
-  <data name="ExportRemember" xml:space="preserve">
-    <value>Remember These Columns</value>
+  <data name="ExportFlatList" xml:space="preserve">
+    <value>Flat List</value>
   </data>
   <data name="ExportConfirm" xml:space="preserve">
     <value>Export</value>
-  </data>
-  <data name="MappingExportTitle" xml:space="preserve">
-    <value>Export Mapping</value>
-  </data>
-  <data name="MappingExportIntro" xml:space="preserve">
-    <value>The file a simulation loads: each of the system’s entities and the one SISO entity type it maps to, or none.</value>
-  </data>
-  <data name="MappingExportSystem" xml:space="preserve">
-    <value>System</value>
-  </data>
-  <data name="MappingExportSystemHint" xml:space="preserve">
-    <value>One file per system: each simulation loads its own.</value>
-  </data>
-  <data name="MappingExportInclude" xml:space="preserve">
-    <value>Include</value>
-  </data>
-  <data name="MappingExportFixed" xml:space="preserve">
-    <value>Entity Name, Entity Type, SISO Entity Type</value>
-  </data>
-  <data name="MappingExportSisoName" xml:space="preserve">
-    <value>SISO Name</value>
-  </data>
-  <data name="MappingExportSisoNameHint" xml:space="preserve">
-    <value>For reading only</value>
-  </data>
-  <data name="MappingExportUnmapped" xml:space="preserve">
-    <value>Unmapped Entities</value>
-  </data>
-  <data name="MappingExportUnmappedHint" xml:space="preserve">
-    <value>SISO Entity Type left empty</value>
-  </data>
-  <data name="MappingExportOk" xml:space="preserve">
-    <value>Each entity maps to one SISO entity type or none. Several entities may share a type.</value>
-  </data>
-  <data name="MappingExportProblemOne" xml:space="preserve">
-    <value>{0:N0} entity has a SISO type that isn’t in the list (see Check). Fix it, or leave it unmapped, before exporting.</value>
-  </data>
-  <data name="MappingExportProblemMany" xml:space="preserve">
-    <value>{0:N0} entities have a SISO type that isn’t in the list (see Check). Fix them, or leave them unmapped, before exporting.</value>
-  </data>
-  <data name="MappingFileName" xml:space="preserve">
-    <value>{0} Mapping</value>
-  </data>
-  <data name="ExportPreview" xml:space="preserve">
-    <value>Preview</value>
-  </data>
-  <data name="ExportAllRows" xml:space="preserve">
-    <value>All Rows · {0}</value>
-  </data>
-  <data name="ExportOkMark" xml:space="preserve">
-    <value>✓</value>
-  </data>
-  <data name="ExportWarningMark" xml:space="preserve">
-    <value>!</value>
   </data>
   <data name="MenuThemeLight" xml:space="preserve">
     <value>Light Theme</value>

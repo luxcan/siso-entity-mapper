@@ -178,6 +178,22 @@ public sealed partial class SisoEntryRowViewModel : ObservableObject, ICellTextC
         OnPropertyChanged(string.Empty);
     }
 
+    /// <summary>The systems that map the code, after mappings changed elsewhere; false when they are the same as before.</summary>
+    internal bool SetUsedBy(IReadOnlyList<string> usedBy)
+    {
+        if (usedBy.SequenceEqual(UsedBy, StringComparer.Ordinal))
+        {
+            return false;
+        }
+
+        UsedBy = usedBy;
+        OnPropertyChanged(nameof(UsedBy));
+        OnPropertyChanged(nameof(UsedByText));
+        OnPropertyChanged(nameof(IsUsed));
+        OnPropertyChanged(nameof(IsCodeLocked));
+        return true;
+    }
+
     /// <summary>Re-reads every property (to undo a rejected edit).</summary>
     internal void Refresh() => OnPropertyChanged(string.Empty);
 

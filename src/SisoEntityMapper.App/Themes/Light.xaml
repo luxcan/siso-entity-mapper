@@ -1,4 +1,4 @@
-﻿<!-- Light theme: every colour the app uses, by name. Light.xaml and Dark.xaml hold the same keys.
+<!-- Light theme: every colour the app uses, by name. Light.xaml and Dark.xaml hold the same keys.
      Calm greys (chosen 2026-12-21): grey only ever means chrome. Six neutral roles, every grey key below takes one of them:
        Surface  #FFFFFF  every cell, editable or read-only (a locked column shows its lock and grey text, not a fill)
        Chrome   #F5F5F5  title, toolbar, column and row headers, tabs, status bar
@@ -54,14 +54,15 @@
   <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#A0A0A0" />
   <!-- The part of a cell the search matched. -->
   <SolidColorBrush x:Key="SearchHighlightBrush" Color="#FFE58A" />
-  <!-- Grouped sheets' dividers: a slate ladder, apart from the chrome greys. Kind dark with white text, then Domain, then Category. -->
-  <SolidColorBrush x:Key="GroupKindBrush" Color="#3B4654" />
-  <SolidColorBrush x:Key="GroupKindLineBrush" Color="#3B4654" />
+  <!-- Grouped sheets' dividers in three clearly different greys: Kind darkest and Domain mid grey, both with white text, then Category light. -->
+  <SolidColorBrush x:Key="GroupKindBrush" Color="#2B2B2B" />
+  <SolidColorBrush x:Key="GroupKindLineBrush" Color="#2B2B2B" />
   <SolidColorBrush x:Key="GroupKindTextBrush" Color="#FFFFFF" />
-  <SolidColorBrush x:Key="GroupDomainBrush" Color="#D5DEE8" />
-  <SolidColorBrush x:Key="GroupDomainLineBrush" Color="#D5DEE8" />
-  <SolidColorBrush x:Key="GroupCategoryBrush" Color="#EAEFF5" />
-  <SolidColorBrush x:Key="GroupCategoryLineBrush" Color="#D5DEE8" />
-  <!-- Text on the Domain and Category dividers (the group's name is TextBrush; its count this slate). -->
+  <SolidColorBrush x:Key="GroupDomainBrush" Color="#6E6E6E" />
+  <SolidColorBrush x:Key="GroupDomainLineBrush" Color="#6E6E6E" />
+  <SolidColorBrush x:Key="GroupDomainTextBrush" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="GroupCategoryBrush" Color="#D4D4D4" />
+  <SolidColorBrush x:Key="GroupCategoryLineBrush" Color="#D4D4D4" />
+  <!-- Text on the Category dividers. -->
   <SolidColorBrush x:Key="GroupTextBrush" Color="#1B1B1B" />
 </ResourceDictionary>

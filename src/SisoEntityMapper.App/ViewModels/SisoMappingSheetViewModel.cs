@@ -43,6 +43,13 @@ public sealed partial class SisoMappingSheetViewModel : SheetViewModel
 
     partial void OnIsGroupedChanged(bool value) => Rebuild(); // the rows in grouped order, or in code order
 
+    /// <summary>Every row is worked out again from the workbook; the systems (its columns) only change with the tabs.</summary>
+    internal override bool TryCatchUp()
+    {
+        Rebuild();
+        return true;
+    }
+
     protected override IEnumerable<string> GroupNamesOf(object item) =>
         item is MappingRowViewModel row ? [row.GroupKind, row.GroupDomain, row.GroupCategory] : [];
 

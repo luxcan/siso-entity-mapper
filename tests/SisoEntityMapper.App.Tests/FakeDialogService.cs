@@ -40,12 +40,7 @@ internal sealed class FakeDialogService : IDialogService
     /// <summary>What the user does in the Export dialog: change the choices, then true for Export, false for Cancel.</summary>
     public Func<ExportDialogViewModel, bool> Export { get; set; } = _ => false;
 
-    /// <summary>What the user does in the Export Mapping dialog.</summary>
-    public Func<MappingExportDialogViewModel, bool> MappingExport { get; set; } = _ => false;
-
     public bool ShowExport(ExportDialogViewModel dialog) => Export(dialog);
-
-    public bool ShowMappingExport(MappingExportDialogViewModel dialog) => MappingExport(dialog);
 
     public string? ChooseNewWorkbookPath(string initialFolder, string fileName) => NewWorkbookPaths.Dequeue();
 

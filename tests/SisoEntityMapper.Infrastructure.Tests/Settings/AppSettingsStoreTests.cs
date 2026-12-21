@@ -55,16 +55,12 @@ public sealed class AppSettingsStoreTests : IDisposable
     }
 
     [Fact]
-    public void ExportColumns_AreRememberedAndForgotten_WithoutTouchingTheRest()
+    public void AFileWithRememberedExportColumns_FromAnOlderVersion_StillLoads()
     {
-        _store.RecordDetailsOpen(true);
+        Directory.CreateDirectory(Path.GetDirectoryName(_store.FilePath)!);
+        File.WriteAllText(_store.FilePath, """{ "LastWorkbookPath": null, "IsDetailsOpen": true, "ExportColumns": [ "Entity Name" ], "IsDarkTheme": true }""");
 
-        _store.RecordExportColumns(["Entity Name", "SISO Entity Type"]);
-        Assert.Equal(["Entity Name", "SISO Entity Type"], _store.Load().ExportColumns);
-        Assert.True(_store.Load().IsDetailsOpen);
-
-        _store.RecordExportColumns(null);
-        Assert.Null(_store.Load().ExportColumns);
+        Assert.Equal(new AppSettings(null, IsDetailsOpen: true, IsDarkTheme: true), _store.Load());
     }
 
     [Fact]

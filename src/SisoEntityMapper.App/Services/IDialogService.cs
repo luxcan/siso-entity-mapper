@@ -30,9 +30,6 @@ public interface IDialogService
     /// <summary>The Export dialog of a system sheet; true when the user chose Export (the choices are in the view model).</summary>
     bool ShowExport(ViewModels.ExportDialogViewModel dialog);
 
-    /// <summary>The Export Mapping dialog; true when the user chose Export.</summary>
-    bool ShowMappingExport(ViewModels.MappingExportDialogViewModel dialog);
-
     void ShowMessage(string title, string message);
 
     void ExitApplication();

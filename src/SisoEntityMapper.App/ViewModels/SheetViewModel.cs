@@ -144,6 +144,36 @@ public abstract partial class SheetViewModel : ObservableObject
     {
     }
 
+    // ---- Kept between visits: the shell keeps a sheet (and its view) when its tab is left, and shows it again ----
+
+    /// <summary>The sheet of the active tab; the shell keeps the others, hidden with their views.</summary>
+    [ObservableProperty]
+    public partial bool IsActiveSheet { get; set; }
+
+    /// <summary>The workbook's <see cref="Workbook.Revision"/> when the sheet last showed it as it was (see <see cref="MarkSynced"/>).</summary>
+    internal int SyncedRevision { get; private set; }
+
+    /// <summary>
+    /// The sheet shows the workbook as it is now: it was just built or caught up, or it committed its own edit. A change
+    /// made any other way is caught up with on the next visit.
+    /// </summary>
+    internal void MarkSynced()
+    {
+        SyncedRevision = Workbook.Revision;
+        OnSynced();
+    }
+
+    /// <summary>After <see cref="MarkSynced"/>: what else the sheet needs to remember to catch up from.</summary>
+    protected virtual void OnSynced()
+    {
+    }
+
+    /// <summary>
+    /// Brings a kept sheet up to date with what other sheets changed since it was left, keeping its search and filters;
+    /// false when it cannot, and the shell builds a new sheet instead.
+    /// </summary>
+    internal virtual bool TryCatchUp() => false;
+
     /// <summary>A data row is selected (the details pane then says when it has no SISO entity type).</summary>
     public bool HasCurrentRow => CurrentItem is not null;
 

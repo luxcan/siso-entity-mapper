@@ -19,12 +19,6 @@ public interface ISheetHost
     /// <summary>Saves a SISO-REF-010 re-import in one transaction; false (after telling the user) when saving failed.</summary>
     bool CommitSisoImport();
 
-    /// <summary>The columns last remembered in the Export dialog (by header), or null.</summary>
-    IReadOnlyList<string>? RememberedExportColumns { get; }
-
-    /// <summary>Remembers the Export dialog's columns for next time, or forgets them (null); tells the user when it cannot.</summary>
-    void RememberExportColumns(IReadOnlyList<string>? headers);
-
     /// <summary>Opens the system's sheet with the entity's row selected.</summary>
     void RevealEntity(long systemId, long entityId);
 
