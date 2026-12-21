@@ -9,8 +9,8 @@ Free to download; not for commercial use.
   suggests matches from the full SISO-REF-010 list, with the country on each.
 - **See where systems disagree.** The SISO Mapping sheet shows, for every SISO type in use, which entities of each system
   maps to it and which systems have none. Validate lists every problem and jumps to it.
-- **Bring systems in and hand mappings out.** Import a system's entities from CSV or Excel; Export Mapping writes the file
-  a simulation loads.
+- **Bring systems in and take them out.** Import a system's entities from CSV or Excel; Export writes every entity and
+  column, with its SISO Kind, Domain and Category, to one Excel sheet.
 - **Add what SISO doesn't list.** Custom entries sit beside the SISO list and can be mapped like any other.
 
 Each workbook is one file on your computer, with an optional password that encrypts it. The app never goes online.
