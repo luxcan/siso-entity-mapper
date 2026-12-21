@@ -25,7 +25,6 @@ public sealed class ExportDialogViewModelTests
         Assert.Equal(ExportDialogViewModel.PreviewRowCount, export.PreviewRows.Count);
         Assert.True(export.CanImportBack);
         Assert.False(export.IsFiltered);
-        Assert.StartsWith("Entity Name,Entity Type,", export.PreviewText, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -75,17 +74,6 @@ public sealed class ExportDialogViewModelTests
 
         Assert.Equal(["Fighter_Gen4_C"], export.BuildTable().Rows.Select(r => r[0].Text));
         Assert.False(export.AllRows);
-    }
-
-    [Fact]
-    public void Excel_ShowsTheTablePreview_CsvTheText()
-    {
-        ExportDialogViewModel export = Open();
-        Assert.Equal(("Preview · First Lines", true), (export.PreviewTitle, export.IsCsv));
-
-        export.IsExcel = true;
-
-        Assert.Equal(("Preview · First Rows", false), (export.PreviewTitle, export.IsCsv));
     }
 
     [Fact]

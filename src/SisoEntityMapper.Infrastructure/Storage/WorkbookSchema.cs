@@ -65,6 +65,32 @@ internal static class WorkbookSchema
           PRIMARY KEY (siso_code, system_id)
         );
         """,
+
+        // Version 2: an entity is unique by its name and its entity type, not its name alone, so a system may hold the
+        // same name with different types. SQLite cannot change a table's UNIQUE rule, so the table is rebuilt. With
+        // foreign keys on (they cannot be turned off inside the migration's transaction), dropping the old table deletes
+        // its custom values by cascade: they are kept aside and put back.
+        """
+        CREATE TABLE entity_v2 (
+          id INTEGER PRIMARY KEY,
+          system_id INTEGER NOT NULL REFERENCES system(id) ON DELETE CASCADE,
+          row_order INTEGER NOT NULL,
+          name TEXT NOT NULL,
+          entity_type TEXT NOT NULL DEFAULT '',
+          siso_text TEXT NOT NULL DEFAULT '',
+          is_fallback_target INTEGER NOT NULL DEFAULT 0,
+          UNIQUE (system_id, name COLLATE NOCASE, entity_type)
+        );
+        INSERT INTO entity_v2 (id, system_id, row_order, name, entity_type, siso_text, is_fallback_target)
+          SELECT id, system_id, row_order, name, entity_type, siso_text, is_fallback_target FROM entity;
+        CREATE TEMP TABLE entity_custom_value_kept AS SELECT entity_id, column_id, value FROM entity_custom_value;
+        DROP TABLE entity;
+        ALTER TABLE entity_v2 RENAME TO entity;
+        CREATE INDEX ix_entity_siso ON entity(siso_text);
+        DELETE FROM entity_custom_value;
+        INSERT INTO entity_custom_value (entity_id, column_id, value) SELECT entity_id, column_id, value FROM entity_custom_value_kept;
+        DROP TABLE entity_custom_value_kept;
+        """,
     ];
 
     // Version 1 also made fallback_rule, fallback_rule_target, mapping_override and entity.is_fallback_target, from when

@@ -87,7 +87,8 @@ public class SisoListSheetViewTests(WpfApp app)
     private static (Window Window, DataGrid Grid, SampleWorkbook Sample) Show(SourceFilter source = SourceFilter.Custom)
     {
         var sample = new SampleWorkbook();
-        var sheet = new SisoListSheetViewModel(new FakeSheetHost(sample.Workbook));
+        // Ungrouped: these test editing cells, in code order.
+        var sheet = new SisoListSheetViewModel(new FakeSheetHost(sample.Workbook)) { IsGrouped = false };
         sheet.SetSourceCommand.Execute(source);
         var view = new SisoListSheetView { DataContext = sheet };
         var window = new Window { Content = view, Width = 1400, Height = 400, Left = -10000, Top = -10000, ShowActivated = false, ShowInTaskbar = false };

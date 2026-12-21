@@ -13,6 +13,9 @@ public interface ISheetHost
     /// <summary>Saves the user's content and schedules a Problems refresh; false (after telling the user) when saving failed.</summary>
     bool CommitChanges();
 
+    /// <summary>Saves which groups each sheet has open or closed (no Problems refresh); false (after telling the user) when it failed.</summary>
+    bool CommitGroupStates();
+
     /// <summary>Saves a SISO-REF-010 re-import in one transaction; false (after telling the user) when saving failed.</summary>
     bool CommitSisoImport();
 

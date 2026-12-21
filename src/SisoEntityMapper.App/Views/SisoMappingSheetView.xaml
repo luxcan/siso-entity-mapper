@@ -94,7 +94,14 @@
   <Grid>
     <!-- Read-only: mappings are made on the system sheets. Rows grow to fit every entity of a system. -->
     <DataGrid x:Name="Grid" Style="{StaticResource SheetGrid}" ItemsSource="{Binding RowsView}" IsReadOnly="True" CanUserAddRows="False"
-              FrozenColumnCount="2" RowHeight="NaN" MinRowHeight="26" />
+              FrozenColumnCount="2" RowHeight="NaN" MinRowHeight="26">
+      <!-- Grouped by the type's Kind › Domain › Category, as the system sheets are (Styles/Sheet.xaml). -->
+      <DataGrid.GroupStyle>
+        <GroupStyle ContainerStyle="{StaticResource KindGroup}" Panel="{StaticResource GroupRowsPanel}" />
+        <GroupStyle ContainerStyle="{StaticResource DomainGroup}" Panel="{StaticResource GroupRowsPanel}" />
+        <GroupStyle ContainerStyle="{StaticResource CategoryGroup}" Panel="{StaticResource GroupRowsPanel}" />
+      </DataGrid.GroupStyle>
+    </DataGrid>
 
     <!-- Nothing mapped yet: where mappings come from. -->
     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="520" IsHitTestVisible="False"

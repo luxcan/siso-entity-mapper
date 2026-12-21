@@ -8,7 +8,7 @@ namespace SisoEntityMapper.App.ViewModels;
 
 /// <summary>
 /// The Export Mapping dialog: one system's mapping file (each entity and the one SISO entity type it maps to, or none),
-/// as CSV or Excel, optionally with SISO Name and without unmapped entities. Export is off while an entity's SISO type
+/// as an Excel file, optionally with SISO Name and without unmapped entities. Export is off while an entity's SISO type
 /// is not in the SISO Entity List.
 /// </summary>
 public sealed partial class MappingExportDialogViewModel : ObservableObject
@@ -33,17 +33,6 @@ public sealed partial class MappingExportDialogViewModel : ObservableObject
     public partial SimulationSystem SelectedSystem { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsCsv))]
-    public partial bool IsExcel { get; set; }
-
-    /// <summary>The other format chip (two-way, for the radio buttons).</summary>
-    public bool IsCsv
-    {
-        get => !IsExcel;
-        set => IsExcel = !value;
-    }
-
-    [ObservableProperty]
     public partial bool IncludeSisoName { get; set; }
 
     [ObservableProperty]
@@ -65,7 +54,6 @@ public sealed partial class MappingExportDialogViewModel : ObservableObject
     [ObservableProperty]
     public partial string ProblemText { get; private set; } = string.Empty;
 
-    public TableFileFormat Format => IsExcel ? TableFileFormat.Xlsx : TableFileFormat.Csv;
 
     public MappingFileExport BuildExport() => MappingFileExporter.Export(_workbook, SelectedSystem.Id, IncludeSisoName, IncludeUnmapped);
 

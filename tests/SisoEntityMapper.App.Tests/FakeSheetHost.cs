@@ -23,6 +23,14 @@ internal sealed class FakeSheetHost(Workbook workbook) : ISheetHost
         return true;
     }
 
+    public int GroupStateCommits { get; private set; }
+
+    public bool CommitGroupStates()
+    {
+        GroupStateCommits++;
+        return true;
+    }
+
     public bool CommitSisoImport()
     {
         SisoImportCommits++;

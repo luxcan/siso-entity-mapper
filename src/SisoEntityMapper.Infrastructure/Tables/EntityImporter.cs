@@ -8,6 +8,8 @@ namespace SisoEntityMapper.Infrastructure.Tables;
 /// with or without the unit, e.g. "RCS" or "RCS (dBsm)"). SISO Name, SISO Status and Check are worked out and skipped, and
 /// so is Fallback Target from older files. A column whose name looks like a known one ("SISO Entity Types") is an error, so
 /// a typo never drops its values; any other column is left out and named once in <see cref="EntityImportResult.SkippedHeaders"/>.
+/// A grouped Excel export's grey group rows are skipped: a row merged across, holding only a group label
+/// (<see cref="Core.Sheets.SisoGroup.IsGroupRow"/>). A row with only a name that looks like a label is still an entity.
 /// All or nothing: <see cref="Read"/> reports every problem, and <see cref="Apply"/> runs only on a clean result.
 /// </summary>
 public static class EntityImporter
@@ -48,9 +50,16 @@ public static class EntityImporter
         }
 
         var rows = new List<EntityImportRow>();
-        var names = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var names = new Dictionary<string, List<(NativeEntityType Type, int Line)>>(StringComparer.OrdinalIgnoreCase);
         foreach (TableRecord record in records.Skip(1))
         {
+            // A grouped Excel export's grey group rows ("Platform · Kind 1" …) are not entities. Merged across, as the export
+            // writes them: in a CSV or an unmerged row, a lone name such as "Kind 1" is an entity like any other.
+            if (record.Merged && Core.Sheets.SisoGroup.IsGroupRow(record.Fields))
+            {
+                continue;
+            }
+
             EntityImportRow? row = ReadRow(record, where, excel, columns, system, names, errors);
             if (row is not null)
             {
@@ -74,8 +83,8 @@ public static class EntityImporter
 
         foreach (EntityImportRow row in result.Rows)
         {
-            NativeEntity entity = workbook.AddEntity(systemId, row.Name);
-            workbook.SetEntityType(systemId, entity.Id, row.EntityType);
+            // Name and type in one step: the system may already have this name with another type.
+            NativeEntity entity = workbook.AddEntity(systemId, row.Name, row.EntityType);
             workbook.SetEntitySiso(systemId, entity.Id, row.SisoText);
             foreach (KeyValuePair<long, string> value in row.CustomValues)
             {
@@ -197,7 +206,8 @@ public static class EntityImporter
     }
 
     private static EntityImportRow? ReadRow(
-        TableRecord record, string where, bool excel, Column?[] columns, SimulationSystem system, Dictionary<string, int> names, List<string> errors)
+        TableRecord record, string where, bool excel, Column?[] columns, SimulationSystem system,
+        Dictionary<string, List<(NativeEntityType Type, int Line)>> names, List<string> errors)
     {
         string line = $"{where} {record.LineNumber}";
 
@@ -242,24 +252,39 @@ public static class EntityImporter
             }
         }
 
+        bool validType = NativeEntityType.TryParse(entityType, out NativeEntityType type);
+        string typeText = type.IsEmpty ? "no entity type" : $"the entity type {type}";
+
+        // An entity is told apart by its name and its entity type together: the same name with another type is fine.
+        // Without a valid type (reported below) the name cannot be checked against the others.
         if (name.Length == 0)
         {
             errors.Add($"{line}: Entity Name is empty. Every entity needs a name.");
         }
-        else if (names.TryGetValue(name, out int firstLine))
+        else if (validType)
         {
-            errors.Add($"{line}: the name \"{name}\" is already used on {(excel ? where : "line")} {firstLine}. Entity names must be unique.");
-        }
-        else if (system.Entities.Any(e => string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase)))
-        {
-            errors.Add($"{line}: {system.Name} already has an entity named \"{name}\".");
-        }
-        else
-        {
-            names[name] = record.LineNumber;
+            if (!names.TryGetValue(name, out List<(NativeEntityType Type, int Line)>? seen))
+            {
+                seen = [];
+                names[name] = seen;
+            }
+
+            int first = seen.FindIndex(s => s.Type.IsSameTypeAs(type));
+            if (first >= 0)
+            {
+                errors.Add($"{line}: \"{name}\" with {typeText} is already on {(excel ? where : "line")} {seen[first].Line}. The same name needs a different entity type.");
+            }
+            else if (system.Entities.Any(e => string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase) && e.EntityType.IsSameTypeAs(type)))
+            {
+                errors.Add($"{line}: {system.Name} already has an entity called \"{name}\" with {typeText}. The same name needs a different entity type.");
+            }
+            else
+            {
+                seen.Add((type, record.LineNumber));
+            }
         }
 
-        if (!NativeEntityType.TryParse(entityType, out _))
+        if (!validType)
         {
             errors.Add($"{line}: Entity Type \"{entityType}\" is not valid. {NativeEntityType.Problem(entityType)}");
         }

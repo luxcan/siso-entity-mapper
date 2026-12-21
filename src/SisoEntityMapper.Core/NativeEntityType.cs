@@ -114,6 +114,35 @@ public readonly struct NativeEntityType : IEquatable<NativeEntityType>
             ? value
             : throw new FormatException("An entity type needs 7 numeric parts separated by ':'.");
 
+    /// <summary>
+    /// Whether both are the same entity type by their numbers, however each was typed ("20:110:7:3:0:0:0" is
+    /// "20:110:007:003:000:000:000"). Two blank types are the same; blank and a number are not.
+    /// </summary>
+    public bool IsSameTypeAs(NativeEntityType other)
+    {
+        if (IsEmpty || other.IsEmpty)
+        {
+            return IsEmpty && other.IsEmpty;
+        }
+
+        string[]? mine = CodeText.Split(Value, allowDot: false);
+        string[]? theirs = CodeText.Split(other.Value, allowDot: false);
+        if (mine is null || theirs is null || mine.Length != theirs.Length)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < mine.Length; i++)
+        {
+            if (!CodeText.TryParseField(mine[i], out int a) || !CodeText.TryParseField(theirs[i], out int b) || a != b)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     public bool Equals(NativeEntityType other) => string.Equals(Value, other.Value, StringComparison.Ordinal);
 
     public override bool Equals(object? obj) => obj is NativeEntityType other && Equals(other);

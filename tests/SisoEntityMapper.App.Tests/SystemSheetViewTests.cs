@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using SisoEntityMapper.App.ViewModels;
@@ -46,6 +46,173 @@ public class SystemSheetViewTests(WpfApp app)
         Assert.Equal("20:110:007:0:0:0:0", entity.EntityType.Value); // missing parts saved as 0
         window.Close();
     });
+
+    [Fact]
+    public void ADivider_CollapsesAndExpandsItsGroup_AndRemembersIt() => app.Run(() =>
+    {
+        var sample = new SampleWorkbook();
+        var host = new FakeSheetHost(sample.Workbook);
+        var sheet = new SystemSheetViewModel(host, sample.System("System B"));
+        var view = new SystemSheetView { DataContext = sheet };
+        var window = new Window { Content = view, Width = 1400, Height = 700, Left = -10000, Top = -10000, ShowActivated = false, ShowInTaskbar = false };
+        window.Show();
+        WpfApp.Pump();
+        var grid = (DataGrid)view.FindName("Grid");
+        object fighter = sheet.Rows.Single(r => r.Name == "Fighter_Gen4_A");
+        string key = Workbook.GroupStateKey(Core.Sheets.SheetKind.System, sample.System("System B").Id);
+        GroupHeaderButton Divider(string name) => Descendants<GroupHeaderButton>(grid).Single(b => b.GroupName == name);
+
+        Assert.Equal(
+            ["Kind 1", "Domain 1:2", "Category 1:2:*:1", "Category 1:2:*:20", "Category 1:2:*:21", "No SISO type in the list"],
+            Descendants<GroupHeaderButton>(grid).Where(b => b.IsVisible).Select(b => b.GroupName));
+        Assert.True(((FrameworkElement)grid.ItemContainerGenerator.ContainerFromItem(fighter)).IsVisible);
+
+        ((System.Windows.Automation.Provider.IToggleProvider)new System.Windows.Automation.Peers.ToggleButtonAutomationPeer(Divider("Category 1:2:*:1"))).Toggle();
+        WpfApp.Pump();
+
+        Assert.Equal(["Category 1:2:*:1"], sheet.GroupState!.Toggled);
+        Assert.Equal(["Category 1:2:*:1"], sample.Workbook.GroupStates[key]); // kept with the workbook
+        Assert.Equal(1, host.GroupStateCommits); // and saved
+        Assert.False(grid.ItemContainerGenerator.ContainerFromItem(fighter) is FrameworkElement { IsVisible: true });
+
+        // Regrouping (here: off and on) keeps the group collapsed.
+        sheet.IsGrouped = false;
+        sheet.IsGrouped = true;
+        WpfApp.Pump();
+        Assert.False(Divider("Category 1:2:*:1").IsChecked);
+
+        ((System.Windows.Automation.Provider.IToggleProvider)new System.Windows.Automation.Peers.ToggleButtonAutomationPeer(Divider("Category 1:2:*:1"))).Toggle();
+        WpfApp.Pump();
+        Assert.Empty(sheet.GroupState!.Toggled);
+        Assert.False(sample.Workbook.GroupStates.ContainsKey(key));
+        Assert.True(((FrameworkElement)grid.ItemContainerGenerator.ContainerFromItem(fighter)).IsVisible);
+
+        // A sheet opened again (the workbook reopened) starts as it was left.
+        sample.Workbook.SetGroupState(key, ["Domain 1:2"]);
+        var reopened = new SystemSheetViewModel(host, sample.System("System B"));
+        Assert.False(reopened.GroupState!.IsExpanded("Domain 1:2"));
+        Assert.True(reopened.GroupState.IsExpanded("Kind 1"));
+        window.Close();
+    });
+
+    [Fact]
+    public void SisoEntityListAndMapping_ShowTheirDividers_AllOpen() => app.Run(() =>
+    {
+        var sample = new SampleWorkbook();
+        var host = new FakeSheetHost(sample.Workbook);
+        var list = new SisoListSheetView { DataContext = new SisoListSheetViewModel(host) };
+        var mapping = new SisoMappingSheetView { DataContext = new SisoMappingSheetViewModel(host) };
+        var window = new Window
+        {
+            Content = new StackPanel { Children = { list, mapping } },
+            Width = 1400, Height = 900, Left = -10000, Top = -10000, ShowActivated = false, ShowInTaskbar = false,
+        };
+        window.Show();
+        WpfApp.Pump();
+
+        // The list opens with every group open, as the other tabs do.
+        List<GroupHeaderButton> listDividers = Descendants<GroupHeaderButton>(list).Where(b => b.IsVisible).ToList();
+        Assert.Contains(listDividers, b => b.GroupName.StartsWith("Category ", StringComparison.Ordinal));
+        Assert.All(listDividers, b => Assert.True(b.IsChecked));
+
+        // An open group's rows are shown from the start, never hidden first: rows hidden and then shown make the grid lay
+        // out the whole group unvirtualized (half a minute for the SISO Entity List's 27,000 rows).
+        Assert.All(
+            Descendants<GroupItem>(list).Select(g => (ItemsPresenter)g.Template.FindName("ItemsPresenter", g)),
+            presenter => Assert.Equal(BaseValueSource.Default, DependencyPropertyHelper.GetValueSource(presenter, UIElement.VisibilityProperty).BaseValueSource));
+
+        // Closed all the way up, it shows its Kinds alone, and still its column headers.
+        var listSheet = (SisoListSheetViewModel)list.DataContext;
+        foreach (GroupHeaderButton kind in listDividers.Where(b => b.GroupName.StartsWith("Kind ", StringComparison.Ordinal)).ToList())
+        {
+            listSheet.GroupState!.Set(kind.GroupName, expanded: false);
+        }
+
+        WpfApp.Pump();
+        Assert.All(Descendants<GroupHeaderButton>(list).Where(b => b.IsVisible), b => Assert.StartsWith("Kind ", b.GroupName, StringComparison.Ordinal));
+        Assert.Contains(Descendants<System.Windows.Controls.Primitives.DataGridColumnHeader>(list), h => h.Column is not null && h.IsVisible && h.ActualWidth > 0);
+
+        // SISO Mapping opens with every group open.
+        List<GroupHeaderButton> mappingDividers = Descendants<GroupHeaderButton>(mapping).Where(b => b.IsVisible).ToList();
+        Assert.Contains(mappingDividers, b => b.GroupName.StartsWith("Category ", StringComparison.Ordinal));
+        Assert.All(mappingDividers, b => Assert.True(b.IsChecked));
+        window.Close();
+    });
+
+    [Fact]
+    public void AGroupOfTwentyThousandRows_OpensQuickly_AndBuildsOnlyTheRowsOnScreen() => app.Run(() =>
+    {
+        // As big as the SISO Entity List's Platform: 20,000 types over 5 Domains and 200 Categories, every group open.
+        var workbook = new Workbook();
+        for (int i = 0; i < 20_000; i++)
+        {
+            workbook.AddCustomEntry(new SisoEntityType(1, (byte)(1 + (i / 4000)), 1, (byte)(1 + ((i / 20) % 200)), (byte)(1 + (i % 20)), 0, 0), $"Type {i}");
+        }
+
+        var sheet = new SisoListSheetViewModel(new FakeSheetHost(workbook));
+        var view = new SisoListSheetView { DataContext = sheet };
+        var window = new Window { Content = view, Width = 1280, Height = 760, Left = -10000, Top = -10000, ShowActivated = false, ShowInTaskbar = false };
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        window.Show();
+        WpfApp.Pump();
+        long shown = watch.ElapsedMilliseconds;
+        int built = Descendants<DataGridRow>(view).Count();
+        window.Close();
+
+        Assert.True(built < 200, $"{built} rows built");
+        Assert.True(shown < 8_000, $"took {shown} ms (was about 30 s when the grid laid out whole groups)");
+    });
+
+    [Fact]
+    public void ImportingThousandsOfRows_IntoAGroupedSheetOnScreen_GroupsThemOnce_AndQuickly() => app.Run(() =>
+    {
+        var workbook = new Workbook();
+        SimulationSystem system = workbook.AddSystem("System E");
+        var host = new FakeSheetHost(workbook);
+        var sheet = new SystemSheetViewModel(host, system);
+        var view = new SystemSheetView { DataContext = sheet };
+        var window = new Window { Content = view, Width = 1280, Height = 760, Left = -10000, Top = -10000, ShowActivated = false, ShowInTaskbar = false };
+        window.Show();
+        WpfApp.Pump();
+        string file = Path.Combine(Path.GetTempPath(), $"siso-many-{Guid.NewGuid():N}.csv");
+        File.WriteAllLines(file, ["Entity Name,Entity Type,SISO Entity Type", .. Enumerable.Range(0, 8000).Select(i => $"Unit {i:D5},,")]);
+        host.FakeDialogs.FilesToOpen.Enqueue(file);
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        try
+        {
+            sheet.ImportCommand.Execute(null);
+            WpfApp.Pump();
+        }
+        finally
+        {
+            File.Delete(file);
+            window.Close();
+        }
+
+        // Added one by one to the grouped view, each row went into its group past the rows before it, and the grid
+        // handled each: seconds, growing with the square of the rows.
+        Assert.True(watch.ElapsedMilliseconds < 2_500, $"took {watch.ElapsedMilliseconds} ms");
+        Assert.Equal(8000, sheet.Rows.Count);
+        Assert.Equal("Unit 00000", sheet.RowsView.OfType<EntityRowViewModel>().First().Name); // in name order, in its group
+    });
+
+    private static IEnumerable<T> Descendants<T>(DependencyObject root)
+        where T : DependencyObject
+    {
+        for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            DependencyObject child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            if (child is T match)
+            {
+                yield return match;
+            }
+
+            foreach (T inner in Descendants<T>(child))
+            {
+                yield return inner;
+            }
+        }
+    }
 
     [Fact]
     public void Copy_PutsTheSelectedCellsOnTheClipboard_AsTabSeparatedText() => app.Run(() =>

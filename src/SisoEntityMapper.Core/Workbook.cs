@@ -60,28 +60,83 @@ public sealed class Workbook
 
     // ---- Entities ----
 
-    public NativeEntity AddEntity(long systemId, string name) => AddEntity(systemId, name, id: null);
+    /// <summary>Adds an entity with no entity type yet.</summary>
+    public NativeEntity AddEntity(long systemId, string name) => AddEntity(systemId, name, entityType: null, id: null);
+
+    /// <summary>
+    /// Adds an entity with its entity type in one step, so the name is checked against that type: a system may hold the
+    /// same name more than once, each with a different entity type.
+    /// </summary>
+    /// <exception cref="DomainRuleException">The name or type is not valid, or the system has that name with that type.</exception>
+    public NativeEntity AddEntity(long systemId, string name, string? entityType) => AddEntity(systemId, name, entityType, id: null);
 
     public void RenameEntity(long systemId, long entityId, string name)
     {
         SimulationSystem system = RequireSystem(systemId);
         string trimmed = RequireName(name, "Entity");
-        EnsureUniqueEntityName(system, trimmed, entityId);
-        RequireEntity(system, entityId).Name = trimmed;
+        NativeEntity entity = RequireEntity(system, entityId);
+        EnsureUniqueEntity(system, trimmed, entity.EntityType, entityId);
+        entity.Name = trimmed;
     }
 
-    /// <summary>Why <paramref name="name"/> cannot name an entity of the system (<paramref name="entityId"/>: the one being renamed), or null.</summary>
-    public string? EntityNameProblem(long systemId, long? entityId, string? name) =>
-        NameProblem(name, "Entity") ?? DuplicateEntityNameProblem(RequireSystem(systemId), name!.Trim(), entityId);
+    /// <summary>
+    /// Renames an entity and sets its type in one step, the new name checked against the new type (a paste of both): one
+    /// at a time, the rename would be checked against the old type and could be refused for a pair that is allowed.
+    /// </summary>
+    /// <exception cref="DomainRuleException">The name or type is not valid, or the system has that name with that type.</exception>
+    public void SetEntityNameAndType(long systemId, long entityId, string name, string? entityType)
+    {
+        SimulationSystem system = RequireSystem(systemId);
+        NativeEntity entity = RequireEntity(system, entityId);
+        string trimmed = RequireName(name, "Entity");
+        NativeEntityType type = CompleteEntityType(entityType);
+        EnsureUniqueEntity(system, trimmed, type, entityId);
+        entity.Name = trimmed;
+        entity.EntityType = type;
+    }
+
+    /// <summary>
+    /// Why <paramref name="name"/> cannot name an entity of the system, or null. <paramref name="entityId"/> is the one
+    /// being renamed, checked with its own entity type; null for a new row, which has no type yet.
+    /// </summary>
+    public string? EntityNameProblem(long systemId, long? entityId, string? name)
+    {
+        if (NameProblem(name, "Entity") is { } problem)
+        {
+            return problem;
+        }
+
+        SimulationSystem system = RequireSystem(systemId);
+        NativeEntityType type = entityId is long id ? RequireEntity(system, id).EntityType : NativeEntityType.Empty;
+        return DuplicateEntityProblem(system, name!.Trim(), type, entityId);
+    }
+
+    /// <summary>
+    /// Why <paramref name="text"/> cannot be the entity's type, or null: not an entity type, or another entity of the
+    /// system already has this entity's name with that type.
+    /// </summary>
+    public string? EntityTypeProblem(long systemId, long entityId, string? text)
+    {
+        if (!NativeEntityType.TryComplete(text, out NativeEntityType value, out string? problem))
+        {
+            return problem;
+        }
+
+        SimulationSystem system = RequireSystem(systemId);
+        return DuplicateEntityProblem(system, RequireEntity(system, entityId).Name, value, entityId);
+    }
 
     /// <summary>Sets an entity's type as typed, missing trailing parts taken as 0 ("20:110" is 20:110:0:0:0:0:0).</summary>
-    /// <exception cref="DomainRuleException">The text cannot be an entity type; the message says why.</exception>
+    /// <exception cref="DomainRuleException">
+    /// The text cannot be an entity type, or another entity of the system has this name with this type; the message says why.
+    /// </exception>
     public void SetEntityType(long systemId, long entityId, string? text)
     {
-        NativeEntity entity = RequireEntity(RequireSystem(systemId), entityId);
-        entity.EntityType = NativeEntityType.TryComplete(text, out NativeEntityType value, out string? problem)
-            ? value
-            : throw new DomainRuleException(problem!);
+        SimulationSystem system = RequireSystem(systemId);
+        NativeEntity entity = RequireEntity(system, entityId);
+        NativeEntityType value = CompleteEntityType(text);
+        EnsureUniqueEntity(system, entity.Name, value, entityId);
+        entity.EntityType = value;
     }
 
     /// <summary>Stores the SISO entity type as typed; unknown or invalid codes are kept and flagged by the Check rules.</summary>
@@ -194,11 +249,55 @@ public sealed class Workbook
 
     public void SetCustomExtraMin(byte value) => CustomExtraMin = value;
 
+    // ---- Group state (saved with the workbook) ----
+
+    private readonly Dictionary<string, IReadOnlyCollection<string>> _groupStates = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// For each grouped sheet (by <see cref="GroupStateKey"/>), the groups the user turned from their default state:
+    /// collapsed on a sheet that opens expanded, expanded on one that opens collapsed. Saved with the workbook, so each
+    /// sheet reopens as it was left.
+    /// </summary>
+    public IReadOnlyDictionary<string, IReadOnlyCollection<string>> GroupStates => _groupStates;
+
+    /// <summary>
+    /// The key of a sheet's group state: "system:&lt;id&gt;", "mapping" or "siso_list". (A first build had the list start
+    /// closed and kept its opened groups under "list"; that state means the opposite now, so it is no longer read.)
+    /// </summary>
+    public static string GroupStateKey(Sheets.SheetKind kind, long? systemId) => kind switch
+    {
+        Sheets.SheetKind.System => "system:" + systemId!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        Sheets.SheetKind.SisoMapping => "mapping",
+        _ => "siso_list",
+    };
+
+    /// <summary>Sets a sheet's turned groups; none removes its entry.</summary>
+    public void SetGroupState(string key, IEnumerable<string> toggled)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        ArgumentNullException.ThrowIfNull(toggled);
+        var names = toggled.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
+        if (names.Count == 0)
+        {
+            _groupStates.Remove(key);
+        }
+        else
+        {
+            _groupStates[key] = names;
+        }
+    }
+
+    /// <summary>The group states worth saving: those of sheets that still exist (an old or unknown key is dropped).</summary>
+    public IEnumerable<KeyValuePair<string, IReadOnlyCollection<string>>> LiveGroupStates() =>
+        _groupStates.Where(s => s.Key == GroupStateKey(Sheets.SheetKind.SisoMapping, null)
+            || s.Key == GroupStateKey(Sheets.SheetKind.SisoEntityList, null)
+            || _systems.Exists(system => GroupStateKey(Sheets.SheetKind.System, system.Id) == s.Key));
+
     // ---- Restore (storage only: the same rules, but with the stored ids) ----
 
     internal SimulationSystem RestoreSystem(long id, string name) => AddSystem(name, id);
 
-    internal NativeEntity RestoreEntity(long systemId, long id, string name) => AddEntity(systemId, name, id);
+    internal NativeEntity RestoreEntity(long systemId, long id, string name, string? entityType) => AddEntity(systemId, name, entityType, id);
 
     internal CustomColumnDefinition RestoreCustomColumn(long id, string name, string unit, CustomColumnType type) =>
         AddCustomColumn(name, unit, type, id);
@@ -221,15 +320,21 @@ public sealed class Workbook
         return system;
     }
 
-    private NativeEntity AddEntity(long systemId, string name, long? id)
+    private NativeEntity AddEntity(long systemId, string name, string? entityType, long? id)
     {
         SimulationSystem system = RequireSystem(systemId);
         string trimmed = RequireName(name, "Entity");
-        EnsureUniqueEntityName(system, trimmed, exceptId: null);
-        var entity = new NativeEntity(ClaimId(id), trimmed);
+        NativeEntityType type = CompleteEntityType(entityType);
+        EnsureUniqueEntity(system, trimmed, type, exceptId: null);
+        var entity = new NativeEntity(ClaimId(id), trimmed) { EntityType = type };
         system.AddEntity(entity);
         return entity;
     }
+
+    private static NativeEntityType CompleteEntityType(string? text) =>
+        NativeEntityType.TryComplete(text, out NativeEntityType value, out string? problem)
+            ? value
+            : throw new DomainRuleException(problem!);
 
     private CustomColumnDefinition AddCustomColumn(string name, string? unit, CustomColumnType type, long? id)
     {
@@ -270,12 +375,19 @@ public sealed class Workbook
         }
     }
 
-    private static string? DuplicateEntityNameProblem(SimulationSystem system, string name, long? exceptId) =>
-        system.HasEntityNamed(name, exceptId) ? $"{system.Name} already has an entity called \"{name}\"." : null;
+    /// <summary>
+    /// Why the system cannot hold another entity with this name and this type, or null: the same name is fine with a
+    /// different entity type.
+    /// </summary>
+    internal static string? DuplicateEntityProblem(SimulationSystem system, string name, NativeEntityType entityType, long? exceptId) =>
+        !system.HasEntity(name, entityType, exceptId) ? null
+        : entityType.IsEmpty
+            ? $"{system.Name} already has an entity called \"{name}\" with no entity type. Give one of them an entity type, or another name."
+            : $"{system.Name} already has an entity called \"{name}\" with the entity type {entityType}. The same name needs a different entity type.";
 
-    private static void EnsureUniqueEntityName(SimulationSystem system, string name, long? exceptId)
+    private static void EnsureUniqueEntity(SimulationSystem system, string name, NativeEntityType entityType, long? exceptId)
     {
-        if (DuplicateEntityNameProblem(system, name, exceptId) is { } problem)
+        if (DuplicateEntityProblem(system, name, entityType, exceptId) is { } problem)
         {
             throw new DomainRuleException(problem);
         }

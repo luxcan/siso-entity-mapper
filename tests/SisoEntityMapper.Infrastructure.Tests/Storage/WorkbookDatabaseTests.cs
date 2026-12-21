@@ -5,6 +5,7 @@ using System.Security.Principal;
 using System.Text;
 using Microsoft.Data.Sqlite;
 using SisoEntityMapper.Core;
+using SisoEntityMapper.Core.Sheets;
 using SisoEntityMapper.Core.Tests;
 using SisoEntityMapper.Infrastructure.Import;
 using SisoEntityMapper.Infrastructure.Storage;
@@ -138,6 +139,98 @@ public sealed class WorkbookDatabaseTests : IDisposable
         using WorkbookSession reopened = OpenOrFail(quoted);
 
         Assert.Equal("System A", Assert.Single(reopened.Workbook.Systems).Name);
+    }
+
+    [Fact]
+    public void TheSameEntityName_WithDifferentTypes_SavesAndReopens()
+    {
+        using (WorkbookSession session = CreateOrFail(Password))
+        {
+            SimulationSystem a = session.Workbook.AddSystem("System A");
+            session.Workbook.AddEntity(a.Id, "R_Tank", "20:100:007:001:000:000:000");
+            session.Workbook.AddEntity(a.Id, "r_tank", "20:100:007:002:000:000:000");
+            session.SaveChanges();
+        }
+
+        using WorkbookSession reopened = OpenOrFail(Password);
+
+        Assert.Equal(
+            ["R_Tank 20:100:007:001:000:000:000", "r_tank 20:100:007:002:000:000:000"],
+            Assert.Single(reopened.Workbook.Systems).Entities.Select(e => $"{e.Name} {e.EntityType}"));
+    }
+
+    [Fact]
+    public void OpenAndClosedGroups_AreSavedWithTheWorkbook_PerSheet()
+    {
+        long keptId, removedId;
+        using (WorkbookSession session = CreateOrFail(Password))
+        {
+            SimulationSystem kept = session.Workbook.AddSystem("CGF Red");
+            SimulationSystem removed = session.Workbook.AddSystem("CGF Blue");
+            (keptId, removedId) = (kept.Id, removed.Id);
+            session.Workbook.SetGroupState(Workbook.GroupStateKey(SheetKind.System, kept.Id), ["Land · Domain 1:1"]);
+            session.Workbook.SetGroupState(Workbook.GroupStateKey(SheetKind.System, removed.Id), ["Air · Domain 1:2"]);
+            session.Workbook.SetGroupState("mapping", ["Tank · Category 1:1:*:1"]);
+            session.SaveChanges();
+
+            session.Workbook.SetGroupState("siso_list", ["Platform · Kind 1"]); // a click on a divider: saved on its own
+            session.SaveGroupStates();
+            session.Workbook.RemoveSystem(removed.Id);
+            session.SaveChanges();
+        }
+
+        using WorkbookSession reopened = OpenOrFail(Password);
+
+        Assert.Equal(
+            [("mapping", "Tank · Category 1:1:*:1"), ("siso_list", "Platform · Kind 1"), ($"system:{keptId}", "Land · Domain 1:1")],
+            reopened.Workbook.GroupStates.OrderBy(s => s.Key, StringComparer.Ordinal).Select(s => (s.Key, Assert.Single(s.Value))));
+        Assert.False(reopened.Workbook.GroupStates.ContainsKey($"system:{removedId}")); // its sheet is gone
+    }
+
+    [Fact]
+    public void VersionOneFile_IsUpgraded_KeepingEveryEntityAndCustomValue()
+    {
+        string expected = CreateSample();
+        using (SqliteConnection raw = WorkbookConnection.Open(DbPath, Password, SqliteOpenMode.ReadWrite))
+        {
+            // Back to version 1's entity table, whose rule was one name per system.
+            SqliteCommands.Execute(raw, "PRAGMA foreign_keys = OFF");
+            SqliteCommands.Execute(
+                raw,
+                """
+                CREATE TABLE entity_v1 (
+                  id INTEGER PRIMARY KEY,
+                  system_id INTEGER NOT NULL REFERENCES system(id) ON DELETE CASCADE,
+                  row_order INTEGER NOT NULL,
+                  name TEXT NOT NULL,
+                  entity_type TEXT NOT NULL DEFAULT '',
+                  siso_text TEXT NOT NULL DEFAULT '',
+                  is_fallback_target INTEGER NOT NULL DEFAULT 0,
+                  UNIQUE (system_id, name COLLATE NOCASE)
+                );
+                INSERT INTO entity_v1 SELECT * FROM entity;
+                DROP TABLE entity;
+                ALTER TABLE entity_v1 RENAME TO entity;
+                CREATE INDEX ix_entity_siso ON entity(siso_text);
+                PRAGMA user_version = 1;
+                """);
+            Assert.True(Convert.ToInt64(SqliteCommands.Scalar(raw, "SELECT count(*) FROM entity_custom_value"), System.Globalization.CultureInfo.InvariantCulture) > 0);
+        }
+
+        using (WorkbookSession upgraded = OpenOrFail(Password))
+        {
+            Assert.Equal(expected, WorkbookDump.Of(upgraded.Workbook));
+
+            // The upgraded file takes a second entity of the same name with another type.
+            SimulationSystem system = upgraded.Workbook.Systems[0];
+            NativeEntity first = system.Entities[0];
+            upgraded.Workbook.AddEntity(system.Id, first.Name, "99:99:99:99:99:99:99");
+            upgraded.SaveChanges();
+        }
+
+        using WorkbookSession reopened = OpenOrFail(Password);
+        SimulationSystem reread = reopened.Workbook.Systems[0];
+        Assert.Equal(2, reread.Entities.Count(e => e.Name == reread.Entities[0].Name));
     }
 
     [Fact]

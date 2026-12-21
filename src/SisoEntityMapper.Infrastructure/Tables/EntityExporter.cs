@@ -1,5 +1,6 @@
 using SisoEntityMapper.Core;
 using SisoEntityMapper.Core.Checks;
+using SisoEntityMapper.Core.Sheets;
 
 namespace SisoEntityMapper.Infrastructure.Tables;
 
@@ -39,9 +40,12 @@ public static class EntityExporter
 
     /// <summary>
     /// The system's entities (or only <paramref name="entities"/>, e.g. the rows a filter shows) with the chosen columns,
-    /// kept in sheet order whatever order they were chosen in.
+    /// kept in sheet order whatever order they were chosen in. <paramref name="grouped"/>: in the grouped sheet's order
+    /// instead (Kind › Domain › Category of the mapped SISO type, names A–Z within a Category, no SISO type in the list
+    /// last), each row with its group (<see cref="ExportTable.RowGroups"/>), which an Excel file shows as grey group rows.
     /// </summary>
-    public static ExportTable Export(Workbook workbook, long systemId, IEnumerable<EntityExportColumn> columns, IEnumerable<NativeEntity>? entities = null)
+    public static ExportTable Export(
+        Workbook workbook, long systemId, IEnumerable<EntityExportColumn> columns, IEnumerable<NativeEntity>? entities = null, bool grouped = false)
     {
         ArgumentNullException.ThrowIfNull(workbook);
         ArgumentNullException.ThrowIfNull(columns);
@@ -51,17 +55,22 @@ public static class EntityExporter
         HashSet<NativeEntity>? only = entities?.ToHashSet();
         IReadOnlyList<CheckResult> checks = EntityCheck.EvaluateAll(system, workbook.SisoList);
 
-        var rows = new List<IReadOnlyList<ExportCell>>();
-        for (int i = 0; i < system.Entities.Count; i++)
+        var picked = Enumerable.Range(0, system.Entities.Count).Where(i => only is null || only.Contains(system.Entities[i])).ToList();
+        List<SisoGroup>? groups = null;
+        if (grouped)
         {
-            NativeEntity entity = system.Entities[i];
-            if (only is null || only.Contains(entity))
-            {
-                rows.Add(chosen.Select(c => Cell(workbook, entity, checks[i], c)).ToList());
-            }
+            var sisoGroups = new SisoGroups(workbook.SisoList, workbook.SisoFieldNames);
+            var groupOf = picked.ToDictionary(i => i, i => sisoGroups.Of(system.Entities[i].SisoType));
+            picked = picked
+                .OrderBy(i => groupOf[i].Order)
+                .ThenBy(i => system.Entities[i].Name, StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(i => i)
+                .ToList();
+            groups = picked.Select(i => groupOf[i]).ToList();
         }
 
-        return new ExportTable(chosen.Select(c => c.Header).ToList(), rows, CodeColumns(chosen));
+        var rows = picked.Select(i => (IReadOnlyList<ExportCell>)chosen.Select(c => Cell(workbook, system.Entities[i], checks[i], c)).ToList()).ToList();
+        return new ExportTable(chosen.Select(c => c.Header).ToList(), rows, CodeColumns(chosen), groups);
     }
 
     /// <summary>"Export Template": the header of the import columns only.</summary>

@@ -157,6 +157,12 @@
           <MenuItem Header="{x:Static res:Strings.AddCustomEntity}" Command="{Binding AddCustomEntityCommand}" />
         </ContextMenu>
       </DataGrid.ContextMenu>
+      <!-- Grouped by the type's Kind › Domain › Category, every group closed until opened (Styles/Sheet.xaml). -->
+      <DataGrid.GroupStyle>
+        <GroupStyle ContainerStyle="{StaticResource KindGroup}" Panel="{StaticResource GroupRowsPanel}" />
+        <GroupStyle ContainerStyle="{StaticResource DomainGroup}" Panel="{StaticResource GroupRowsPanel}" />
+        <GroupStyle ContainerStyle="{StaticResource CategoryGroup}" Panel="{StaticResource GroupRowsPanel}" />
+      </DataGrid.GroupStyle>
       <DataGrid.Columns>
         <!-- Typed on a new row (right-click Add Custom Entity) and on unused custom entries; missing fields show in grey as :0. -->
         <views:SearchTextColumn Match="Code" Width="180" CellStyle="{StaticResource CodeCell}" ElementStyle="{StaticResource CodeText}" EditingElementStyle="{StaticResource CodeCompletionEditor}">

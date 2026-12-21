@@ -56,7 +56,7 @@ public sealed class FilterPermutationTests
         int cases = 0;
         foreach (SimulationSystem system in _data.Workbook.Systems)
         {
-            var sheet = new SystemSheetViewModel(_host, system);
+            var sheet = new SystemSheetViewModel(_host, system) { IsGrouped = false }; // sheet order: these test the filters
             List<NativeEntity> entities = system.Entities.ToList();
             foreach (TagFilter tag in Enum.GetValues<TagFilter>())
             {
@@ -102,7 +102,7 @@ public sealed class FilterPermutationTests
     [Fact]
     public void SisoList_EveryCombination_ShowsExactlyTheEntriesThatPassEveryFilterAndTheSearch()
     {
-        var sheet = new SisoListSheetViewModel(_host);
+        var sheet = new SisoListSheetViewModel(_host) { IsGrouped = false }; // code order: these test the filters
         List<SisoEntry> entries = List.Entries.ToList();
         var failures = new List<string>();
         int cases = 0;
@@ -149,7 +149,7 @@ public sealed class FilterPermutationTests
     [Fact]
     public void SisoMapping_EveryCombination_ShowsExactlyTheTypesThatPassEveryFilterAndTheSearch()
     {
-        var sheet = new SisoMappingSheetViewModel(_host);
+        var sheet = new SisoMappingSheetViewModel(_host) { IsGrouped = false }; // code order: these test the filters
         IReadOnlyList<SimulationSystem> systems = _data.Workbook.Systems;
         List<SisoEntityType> codes = systems.SelectMany(s => s.Entities).Select(e => e.SisoType).OfType<SisoEntityType>().Distinct().Order().ToList();
         var failures = new List<string>();
@@ -198,7 +198,7 @@ public sealed class FilterPermutationTests
         string[] chips = ["SISO Tag", "SISO Status", "Kind", "Domain", "Country", "Category"];
         foreach (string chip in chips)
         {
-            var sheet = new SystemSheetViewModel(_host, _data.Alpha);
+            var sheet = new SystemSheetViewModel(_host, _data.Alpha) { IsGrouped = false };
             sheet.SetFilterCommand.Execute(TagFilter.Tagged);
             sheet.SetStatusCommand.Execute(StatusFilter.Current);
             Assert.Null(Choose(sheet.CodeFilter, [1, 1, 222, 1]));

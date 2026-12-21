@@ -8,7 +8,7 @@ using SisoEntityMapper.Infrastructure.Tables;
 namespace SisoEntityMapper.App.ViewModels;
 
 /// <summary>
-/// The Export dialog of a system sheet: CSV or Excel, all rows or only the rows the filters show, and which columns
+/// The Export dialog of a system sheet (always an Excel file): all rows or only the rows the filters show, and which columns
 /// (kept in the sheet's order; Entity Name always). It previews the first rows and says whether the file can be
 /// imported back. The sheet writes the file once the dialog is accepted.
 /// </summary>
@@ -22,12 +22,14 @@ public sealed partial class ExportDialogViewModel : ObservableObject
     private readonly List<ExportColumnOptionViewModel> _options;
     private bool _updating;
 
-    public ExportDialogViewModel(Workbook workbook, SimulationSystem system, IReadOnlyList<NativeEntity> shownEntities, IReadOnlyList<string>? rememberedColumns)
+    public ExportDialogViewModel(
+        Workbook workbook, SimulationSystem system, IReadOnlyList<NativeEntity> shownEntities, IReadOnlyList<string>? rememberedColumns, bool grouped = false)
     {
         ArgumentNullException.ThrowIfNull(workbook);
         ArgumentNullException.ThrowIfNull(system);
         ArgumentNullException.ThrowIfNull(shownEntities);
         _updating = true; // the tick boxes report changes while they are made
+        GroupRows = grouped;
         _workbook = workbook;
         _systemId = system.Id;
         _shown = shownEntities;
@@ -69,17 +71,6 @@ public sealed partial class ExportDialogViewModel : ObservableObject
     public IReadOnlyList<ExportColumnGroupViewModel> Groups { get; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsCsv))]
-    public partial bool IsExcel { get; set; }
-
-    /// <summary>The other format chip (two-way, for the radio buttons).</summary>
-    public bool IsCsv
-    {
-        get => !IsExcel;
-        set => IsExcel = !value;
-    }
-
-    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(AllRows))]
     public partial bool OnlyShownRows { get; set; }
 
@@ -93,18 +84,19 @@ public sealed partial class ExportDialogViewModel : ObservableObject
     [ObservableProperty]
     public partial bool RememberColumns { get; set; }
 
+    /// <summary>
+    /// Rows in the grouped sheet's order (Kind › Domain › Category); in an Excel file each group starts with a grey row
+    /// that Excel collapses and expands. Starts as the sheet is: on when it is grouped.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool GroupRows { get; set; }
+
     [ObservableProperty]
     public partial IReadOnlyList<string> PreviewHeaders { get; private set; } = [];
 
     [ObservableProperty]
     public partial IReadOnlyList<IReadOnlyList<string>> PreviewRows { get; private set; } = [];
 
-    /// <summary>The first lines of the CSV file, shown when CSV is chosen.</summary>
-    [ObservableProperty]
-    public partial string PreviewText { get; private set; } = string.Empty;
-
-    [ObservableProperty]
-    public partial string PreviewTitle { get; private set; } = string.Empty;
 
     /// <summary>The file has Entity Name, Entity Type and SISO Entity Type, so it can be imported back.</summary>
     [ObservableProperty]
@@ -124,14 +116,13 @@ public sealed partial class ExportDialogViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsClearPicked { get; private set; }
 
-    public TableFileFormat Format => IsExcel ? TableFileFormat.Xlsx : TableFileFormat.Csv;
 
     /// <summary>The ticked columns, in sheet order.</summary>
     public IReadOnlyList<EntityExportColumn> ChosenColumns => _options.Where(o => o.IsChecked).Select(o => o.Column).ToList();
 
     /// <summary>What gets written: the chosen columns for all rows, or only the rows the filters show.</summary>
     public ExportTable BuildTable() =>
-        EntityExporter.Export(_workbook, _systemId, ChosenColumns, OnlyShownRows && IsFiltered ? _shown : null);
+        EntityExporter.Export(_workbook, _systemId, ChosenColumns, OnlyShownRows && IsFiltered ? _shown : null, GroupRows);
 
     /// <summary>Ticks exactly the columns an import reads (Entity Name, Entity Type, custom columns, SISO Entity Type).</summary>
     [RelayCommand]
@@ -144,9 +135,9 @@ public sealed partial class ExportDialogViewModel : ObservableObject
     [RelayCommand]
     private void ClearColumns() => Tick(_ => false);
 
-    partial void OnIsExcelChanged(bool value) => Update();
-
     partial void OnOnlyShownRowsChanged(bool value) => Update();
+
+    partial void OnGroupRowsChanged(bool value) => Update();
 
     private static bool IsDefault(EntityExportColumn column) => column.Kind != EntityExportColumnKind.Check;
 
@@ -176,8 +167,6 @@ public sealed partial class ExportDialogViewModel : ObservableObject
         ExportTable preview = table with { Rows = table.Rows.Take(PreviewRowCount).ToList() };
         PreviewHeaders = preview.Headers;
         PreviewRows = preview.Rows.Select(r => (IReadOnlyList<string>)r.Select(c => c.Text).ToList()).ToList();
-        PreviewText = TableFiles.ToCsv(preview);
-        PreviewTitle = IsExcel ? Strings.ExportPreviewRows : Strings.ExportPreviewLines;
         IsForReimportPicked = _options.All(o => o.IsChecked == o.Column.IsImported);
         IsEverythingPicked = _options.All(o => o.IsChecked);
         IsClearPicked = _options.All(o => o.IsChecked == o.IsAlways);

@@ -1,3 +1,4 @@
+using System.Windows.Data;
 using SisoEntityMapper.App.Resources;
 using SisoEntityMapper.App.ViewModels;
 using SisoEntityMapper.Core;
@@ -30,7 +31,7 @@ public sealed class SystemSheetViewModelTests : IDisposable
 
         _sheet.SetFilterCommand.Execute(TagFilter.NotTagged);
 
-        Assert.Equal(["UAV_Recon_B", "Truck_Cargo_B", "Generic_Fighter", "Generic_Land"], Shown().Select(r => r.Name));
+        Assert.Equal(["Generic_Fighter", "Generic_Land", "Truck_Cargo_B", "UAV_Recon_B"], Shown().Select(r => r.Name).Order()); // any order: the sheet is grouped
         Assert.Equal("4 of 9 entities shown · 3 custom columns", _sheet.StatusText);
         Assert.Equal("Not Mapped", Row("Generic_Land").CheckText);
     }
@@ -335,19 +336,35 @@ public sealed class SystemSheetViewModelTests : IDisposable
         Assert.Equal(("Fighter_Gen4_A", string.Empty, "Not Mapped"), (fighter.Name, fighter.EntityType, fighter.CheckText));
     }
 
-    [Theory]
-    [InlineData("System B.csv", false)]
-    [InlineData("System B.xlsx", true)]
-    public void Export_ThenImportIntoAnotherSystem_CopiesTheEntities(string fileName, bool excel)
+    [Fact]
+    public void ClearCells_ARefusedTypeClear_StopsNothing_AndTheRestIsSaved()
     {
-        string file = Path.Combine(_folder, fileName);
-        _host.FakeDialogs.Export = export =>
-        {
-            export.IsExcel = excel;
-            return true;
-        };
+        long system = _sample.System("System B").Id;
+        EntityRowViewModel fighter = Row("Fighter_Gen4_A");
+        _sample.Workbook.SetEntityType(system, fighter.Entity!.Id, null);
+        NativeEntity twin = _sample.Workbook.AddEntity(system, "Fighter_Gen4_A", "20:1:2:0:0:0:0"); // same name, its own type
+        var sheet = new SystemSheetViewModel(_host, _sample.System("System B"));
+        EntityRowViewModel twinRow = sheet.Rows.Single(r => r.Entity == twin);
+        EntityRowViewModel other = sheet.Rows.First(r => r.Name != "Fighter_Gen4_A" && r.Entity?.SisoType is not null);
+        int commits = _host.Commits;
+
+        // Clearing the twin's type would give two "Fighter_Gen4_A" with no type: refused, and the next cell still clears.
+        sheet.ClearCells([(twinRow, 1), (other, sheet.SisoTypeColumn)]);
+
+        Assert.Equal("20:1:2:0:0:0:0", twin.EntityType.Value);
+        Assert.Null(other.Entity!.SisoType);
+        Assert.Equal(commits + 1, _host.Commits);
+        Assert.Contains("Fighter_Gen4_A", Assert.Single(_host.FakeDialogs.Messages).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Export_ThenImportIntoAnotherSystem_CopiesTheEntities()
+    {
+        string file = Path.Combine(_folder, "System B.xlsx");
+        _host.FakeDialogs.Export = _ => true;
         _host.FakeDialogs.FilesToSave.Enqueue(file);
         _sheet.ExportCommand.Execute(null);
+        Assert.Equal("Excel (*.xlsx)|*.xlsx", _host.FakeDialogs.LastSaveFilter); // exports are Excel only
 
         SimulationSystem copy = _sample.Workbook.AddSystem("System E");
         var target = new SystemSheetViewModel(_host, copy);
@@ -356,13 +373,13 @@ public sealed class SystemSheetViewModelTests : IDisposable
 
         Assert.Equal(9, target.Rows.Count);
         Assert.Equal("Imported 9 entities.", _host.FakeDialogs.Messages.Last().Message);
-        Assert.Equal("5", target.Rows[0][_sample.Rcs.Id]);
+        Assert.Equal("5", target.Rows.Single(r => r.Name == "Fighter_Gen4_A")[_sample.Rcs.Id]); // grouped export: not in sheet order
     }
 
     [Fact]
     public void Export_OnlyTheRowsTheFiltersShow_AndRemembersTheColumns()
     {
-        string file = Path.Combine(_folder, "shown.csv");
+        string file = Path.Combine(_folder, "shown.xlsx");
         _sheet.SetFilterCommand.Execute(TagFilter.NotTagged);
         _host.FakeDialogs.Export = export =>
         {
@@ -376,9 +393,9 @@ public sealed class SystemSheetViewModelTests : IDisposable
 
         _sheet.ExportCommand.Execute(null);
 
-        string[] lines = File.ReadAllText(file).TrimStart('\uFEFF').Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+        List<string> lines = ExcelLines(file);
         Assert.Equal("Entity Name,Entity Type,RCS (dBsm),IR (W/sr),ABC,SISO Entity Type", lines[0]);
-        Assert.Equal(5, lines.Length);
+        Assert.Equal(5, lines.Count(l => !Core.Sheets.SisoGroup.IsGroupRow(l.Split(',')))); // the header and 4 entities, between grey group rows
         Assert.Equal(["Entity Name", "Entity Type", "RCS (dBsm)", "IR (W/sr)", "ABC", "SISO Entity Type"], _host.RememberedExportColumns);
     }
 
@@ -394,7 +411,7 @@ public sealed class SystemSheetViewModelTests : IDisposable
     [Fact]
     public void ExportMapping_WritesTheChosenSystemsFile()
     {
-        string file = Path.Combine(_folder, "mapping.csv");
+        string file = Path.Combine(_folder, "mapping.xlsx");
         _host.FakeDialogs.MappingExport = export =>
         {
             Assert.Equal("System B", export.SelectedSystem.Name);
@@ -406,9 +423,9 @@ public sealed class SystemSheetViewModelTests : IDisposable
 
         _sheet.ExportMappingCommand.Execute(null);
 
-        string[] lines = File.ReadAllText(file).TrimStart('\uFEFF').Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+        List<string> lines = ExcelLines(file);
         Assert.Equal(["Entity Name,Entity Type,SISO Entity Type", "mdl_fighter_a,99:001:000:001:000:000:000,1:2:222:1:3:0:0"], lines.Take(2));
-        Assert.Equal(7, lines.Length);
+        Assert.Equal(7, lines.Count);
     }
 
     [Fact]
@@ -427,7 +444,7 @@ public sealed class SystemSheetViewModelTests : IDisposable
     }
 
     [Fact]
-    public void ImportCsv_WithExtraColumnsAndNoSisoEntityType_ImportsAndNamesTheSkippedColumns()
+    public void ImportCsv_WithExtraColumnsAndNoSisoEntityType_ImportsAndLeavesTheExtraColumnsOutQuietly()
     {
         SimulationSystem copy = _sample.Workbook.AddSystem("System E");
         var target = new SystemSheetViewModel(_host, copy);
@@ -438,22 +455,19 @@ public sealed class SystemSheetViewModelTests : IDisposable
         target.ImportCommand.Execute(null);
 
         Assert.Single(target.Rows);
-        Assert.Equal(
-            "Imported 1 entity." + Environment.NewLine + Environment.NewLine
-                + "These columns were not imported because the system has no column by that name: \"Owner\", \"Notes\".",
-            _host.FakeDialogs.Messages.Last().Message);
+        Assert.Equal("Imported 1 entity.", _host.FakeDialogs.Messages.Last().Message);
     }
 
     [Fact]
     public void ExportTemplate_SavesHeadersAndExplainsTextColumns()
     {
-        string file = Path.Combine(_folder, "template.csv");
+        string file = Path.Combine(_folder, "template.xlsx");
         _host.FakeDialogs.FilesToSave.Enqueue(file);
 
         _sheet.ExportTemplateCommand.Execute(null);
 
-        Assert.Equal("Entity Name,Entity Type,RCS (dBsm),IR (W/sr),ABC,SISO Entity Type\r\n", File.ReadAllText(file).TrimStart('\uFEFF'));
-        Assert.Contains("format those two columns as text first", Assert.Single(_host.FakeDialogs.Messages).Message, StringComparison.Ordinal);
+        Assert.Equal(["Entity Name,Entity Type,RCS (dBsm),IR (W/sr),ABC,SISO Entity Type"], ExcelLines(file));
+        Assert.Contains("formatted as text", Assert.Single(_host.FakeDialogs.Messages).Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -472,13 +486,66 @@ public sealed class SystemSheetViewModelTests : IDisposable
     [InlineData(1, "20:110:007:003:000:000:001", null)]
     [InlineData(1, "", null)]
     [InlineData(0, " ", "Entity name is required.")]
-    [InlineData(0, "fighter_gen4_a_late", "System B already has an entity called \"fighter_gen4_a_late\".")]
+    [InlineData(0, "fighter_gen4_a_late", null)] // that name is taken, but with another entity type
+    [InlineData(1, "20:110:7:3:1:0:0", null)] // Fighter_Gen4_A_Late's type, under another name
     [InlineData(0, "Fighter_Gen4_A", null)]
     [InlineData(2, "big", "RCS must be a number.")]
     [InlineData(2, "12", null)]
     public void TypedCellText_IsCheckedOnTheCellBeforeItCommits(int column, string text, string? problem)
     {
         Assert.Equal(problem, Row("Fighter_Gen4_A").CheckCellText(column, text)?.Reason);
+    }
+
+    [Fact]
+    public void Rows_AreGroupedByKindDomainAndCategory_ByDefault()
+    {
+        Assert.True(_sheet.IsGrouped);
+        Assert.Equal(
+            ["Fighter_Gen4_A", "Fighter_Gen4_A_Late", "Fighter_Gen4_C", "Helo_Attack_B", "Helo_Utility_B", "Generic_Fighter", "Generic_Land", "Truck_Cargo_B", "UAV_Recon_B"],
+            Shown().Select(r => r.Name));
+
+        var kinds = _sheet.RowsView.Groups!.Cast<CollectionViewGroup>().ToList();
+        Assert.Equal(["Kind 1", "No SISO type in the list"], kinds.Select(g => g.Name));
+        CollectionViewGroup air = Assert.Single(kinds[0].Items.Cast<CollectionViewGroup>());
+        Assert.Equal("Domain 1:2", air.Name);
+        Assert.Equal(
+            [("Category 1:2:*:1", 3), ("Category 1:2:*:20", 1), ("Category 1:2:*:21", 1)],
+            air.Items.Cast<CollectionViewGroup>().Select(g => ((string)g.Name, g.ItemCount)));
+    }
+
+    [Fact]
+    public void GroupOff_ShowsTheRowsInSheetOrder()
+    {
+        _sheet.IsGrouped = false;
+
+        Assert.Null(_sheet.RowsView.Groups);
+        Assert.Equal(_sample.System("System B").Entities.Select(e => e.Name), Shown().Select(r => r.Name));
+
+        _sheet.IsGrouped = true;
+        Assert.Equal("Fighter_Gen4_A", Shown()[0].Name);
+    }
+
+    [Fact]
+    public void ARowMappedToAnotherType_MovesToThatGroup_OnceItsEditEnds()
+    {
+        Row("Generic_Land").SisoText = "1:1:222:1:1:0:0";
+        _sheet.OnRowEditEnded();
+
+        // Land (Domain 1:1) comes before Air (Domain 1:2).
+        Assert.Equal("Generic_Land", Shown()[0].Name);
+        Assert.Equal(("Kind 1", "Domain 1:1", "Category 1:1:*:1"), (Row("Generic_Land").GroupKind, Row("Generic_Land").GroupDomain, Row("Generic_Land").GroupCategory));
+    }
+
+    [Fact]
+    public void EntityTypeCell_RefusesATypeThatTheSameNameAlreadyHas()
+    {
+        // A second Fighter_Gen4_A is fine with its own type; Fighter_Gen4_A's row may not take that type too.
+        _sample.Workbook.AddEntity(_sample.System("System B").Id, "fighter_gen4_a", "20:110:007:003:009:000:000");
+
+        Assert.Equal(
+            "System B already has an entity called \"Fighter_Gen4_A\" with the entity type 20:110:7:3:9:0:0. The same name needs a different entity type.",
+            Row("Fighter_Gen4_A").CheckCellText(1, "20:110:7:3:9:0:0")?.Reason);
+        Assert.Null(Row("Fighter_Gen4_A").CheckCellText(1, "20:110:007:003:008:000:000")?.Reason);
     }
 
     [Fact]
@@ -616,6 +683,15 @@ public sealed class SystemSheetViewModelTests : IDisposable
     }
 
     private EntityRowViewModel Row(string name) => _sheet.Rows.Single(r => r.Name == name);
+
+    /// <summary>An exported Excel file's rows, each as its cells' text joined with commas.</summary>
+    private static List<string> ExcelLines(string file)
+    {
+        using var document = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(file, isEditable: false);
+        return document.WorkbookPart!.WorksheetParts.Single().Worksheet!.Descendants<DocumentFormat.OpenXml.Spreadsheet.Row>()
+            .Select(r => string.Join(",", r.Elements<DocumentFormat.OpenXml.Spreadsheet.Cell>().Select(c => c.InnerText)))
+            .ToList();
+    }
 
     private List<EntityRowViewModel> Shown() => _sheet.RowsView.Cast<EntityRowViewModel>().ToList();
 }

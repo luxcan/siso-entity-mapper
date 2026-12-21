@@ -24,8 +24,9 @@
   <SolidColorBrush x:Key="AccentHoverBrush" Color="#60CDFF" />
   <SolidColorBrush x:Key="AccentPressedBrush" Color="#3AA6E0" />
   <SolidColorBrush x:Key="OnAccentBrush" Color="#000000" />
-  <SolidColorBrush x:Key="ReadOnlyBrush" Color="#2A2A2A" />
-  <SolidColorBrush x:Key="ReadOnlyHeaderBrush" Color="#303030" />
+  <!-- Calm greys, as in the light theme: read-only cells are the surface colour (their lock and grey text say so). -->
+  <SolidColorBrush x:Key="ReadOnlyBrush" Color="#252526" />
+  <SolidColorBrush x:Key="ReadOnlyHeaderBrush" Color="#2D2D2D" />
   <SolidColorBrush x:Key="SelectedRowBrush" Color="#2A3A4A" />
   <SolidColorBrush x:Key="DangerBrush" Color="#F1707A" />
   <SolidColorBrush x:Key="DangerHoverBrush" Color="#F58A92" />
@@ -40,10 +41,10 @@
   <SolidColorBrush x:Key="OkBorderBrush" Color="#2E5A3A" />
   <SolidColorBrush x:Key="CustomTextBrush" Color="#99D9FF" />
   <SolidColorBrush x:Key="CustomHeaderBrush" Color="#2F4255" />
-  <SolidColorBrush x:Key="SectionBrush" Color="#333333" />
+  <SolidColorBrush x:Key="SectionBrush" Color="#2D2D2D" />
   <SolidColorBrush x:Key="DividerBrush" Color="#3C3C3C" />
-  <SolidColorBrush x:Key="SubtleBrush" Color="#2B2B2B" />
-  <SolidColorBrush x:Key="SubtleBorderBrush" Color="#3A3A3A" />
+  <SolidColorBrush x:Key="SubtleBrush" Color="#2D2D2D" />
+  <SolidColorBrush x:Key="SubtleBorderBrush" Color="#3C3C3C" />
   <SolidColorBrush x:Key="ControlBorderBrush" Color="#5A5A5A" />
   <SolidColorBrush x:Key="StrongBorderBrush" Color="#9E9E9E" />
   <SolidColorBrush x:Key="MutedTextBrush" Color="#9E9E9E" />
@@ -58,4 +59,13 @@
   <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#7A7A7A" />
   <!-- The part of a cell the search matched: a dark amber the light text stays readable on. -->
   <SolidColorBrush x:Key="SearchHighlightBrush" Color="#7A5A00" />
+  <!-- Grouped sheets' dividers: the light theme's slate ladder for dark rows (#252526). Kind strongest, Category nearest the rows. -->
+  <SolidColorBrush x:Key="GroupKindBrush" Color="#55657A" />
+  <SolidColorBrush x:Key="GroupKindLineBrush" Color="#55657A" />
+  <SolidColorBrush x:Key="GroupKindTextBrush" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="GroupDomainBrush" Color="#3A4552" />
+  <SolidColorBrush x:Key="GroupDomainLineBrush" Color="#3A4552" />
+  <SolidColorBrush x:Key="GroupCategoryBrush" Color="#2E3640" />
+  <SolidColorBrush x:Key="GroupCategoryLineBrush" Color="#3A4552" />
+  <SolidColorBrush x:Key="GroupTextBrush" Color="#E8E8E8" />
 </ResourceDictionary>

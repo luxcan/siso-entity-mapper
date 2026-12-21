@@ -731,6 +731,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
         return saved;
     }
 
+    bool ISheetHost.CommitGroupStates() => TrySave(() => Session!.SaveGroupStates());
+
     bool ISheetHost.CommitSisoImport()
     {
         bool saved = TrySave(() => Session!.SaveSisoImport());

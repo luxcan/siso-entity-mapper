@@ -14,7 +14,7 @@ public sealed class SheetPasteTests
     public SheetPasteTests()
     {
         _host = new FakeSheetHost(_sample.Workbook);
-        _systemB = new SystemSheetViewModel(_host, _sample.System("System B"));
+        _systemB = new SystemSheetViewModel(_host, _sample.System("System B")) { IsGrouped = false }; // sheet order: paste follows the rows shown
     }
 
     [Fact]
@@ -115,6 +115,33 @@ public sealed class SheetPasteTests
         Assert.Equal("SAM Decoy", _sample.Workbook.SisoList.FindCustom(SisoEntityType.Parse("1:1:222:28:1:0:200"))!.Name);
         Assert.False(list.Rows[index + 1].IsCustom);
         Assert.Contains("1 read-only cell was skipped.", Assert.Single(_host.FakeDialogs.Messages).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void NameAndType_PastedOverARow_AreCheckedTogether_SoASharedNameWithItsOwnTypeGoesIn()
+    {
+        long system = _sample.System("System B").Id;
+        _sample.Workbook.SetEntityType(system, Row("UAV_Recon_B").Entity!.Id, null);
+        _sample.Workbook.SetEntityType(system, Row("Truck_Cargo_B").Entity!.Id, null);
+
+        // One at a time, the rename would be checked against the row's old (blank) type, and refused.
+        _systemB.PasteText("UAV_Recon_B\t20:1:2:0:0:0:0\r\n", [(Row("Truck_Cargo_B"), 0)]);
+
+        Assert.Empty(_host.FakeDialogs.Messages);
+        Assert.Equal(2, _systemB.Rows.Count(r => r.Name == "UAV_Recon_B"));
+        Assert.Contains(_systemB.Rows, r => r.Name == "UAV_Recon_B" && r.EntityType == "20:1:2:0:0:0:0");
+    }
+
+    [Fact]
+    public void NewRow_WithAnInvalidType_SaysTheTypeIsWrong_NotThatTheNameIsTaken()
+    {
+        _sample.Workbook.SetEntityType(_sample.System("System B").Id, Row("UAV_Recon_B").Entity!.Id, null);
+
+        _systemB.PasteText("UAV_Recon_B\t20:x:1\r\n", [(null, 0)]);
+
+        string message = Assert.Single(_host.FakeDialogs.Messages).Message;
+        Assert.Contains("20:x:1", message, StringComparison.Ordinal);
+        Assert.DoesNotContain("already has", message, StringComparison.Ordinal);
     }
 
     private EntityRowViewModel Row(string name) => _systemB.Rows.Single(r => r.Name == name);

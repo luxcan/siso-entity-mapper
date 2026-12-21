@@ -30,6 +30,17 @@ public sealed class MappingRowViewModel
 
     public int SheetRow { get; internal set; }
 
+    /// <summary>The Kind divider the row sits under when grouped, e.g. "Platform · Kind 1".</summary>
+    public string GroupKind { get; internal set; } = Core.Sheets.SisoGroup.NotListedLabel;
+
+    /// <summary>The Domain divider, e.g. "Air · Domain 1:2"; empty in the last group (not in the list).</summary>
+    public string GroupDomain { get; internal set; } = string.Empty;
+
+    /// <summary>The Category divider, e.g. "Fighter/Air Defense · Category 1:2:*:1"; empty in the last group.</summary>
+    public string GroupCategory { get; internal set; } = string.Empty;
+
+    internal long GroupOrder { get; set; } = Core.Sheets.SisoGroup.NotListed.Order;
+
     public string CodeText => Code.ToString();
 
     /// <summary>The entry's whole name, or that the code is not in the SISO Entity List.</summary>

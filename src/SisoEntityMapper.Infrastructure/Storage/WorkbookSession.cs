@@ -37,6 +37,11 @@ public sealed class WorkbookSession : IDisposable
     public void SaveChanges() =>
         Guard("Your changes couldn't be saved", () => SqliteWorkbookRepository.SaveContent(_connection, Workbook));
 
+    /// <summary>Saves only which groups each sheet has open or closed (<see cref="Workbook.GroupStates"/>).</summary>
+    /// <exception cref="WorkbookStorageException">The write failed; the file keeps its previous group states.</exception>
+    public void SaveGroupStates() =>
+        Guard("The open and closed groups couldn't be saved", () => SqliteWorkbookRepository.SaveGroupStates(_connection, Workbook));
+
     /// <summary>Saves the imported SISO entries and version in one transaction, after <see cref="Workbook.ReplaceImported"/>.</summary>
     /// <exception cref="WorkbookStorageException">The write failed; the file keeps its previous SISO entries.</exception>
     public void SaveSisoImport() =>

@@ -28,6 +28,108 @@ public class WorkbookTests
     }
 
     [Fact]
+    public void AddEntity_AllowsTheSameName_WithADifferentEntityType()
+    {
+        var workbook = new Workbook();
+        SimulationSystem a = workbook.AddSystem("System A");
+        workbook.AddEntity(a.Id, "R_Tank", "20:100:007:001:000:000:000");
+
+        NativeEntity second = workbook.AddEntity(a.Id, "r_tank", "20:100:007:002:000:000:000");
+
+        Assert.Equal(2, a.Entities.Count);
+        Assert.Equal("20:100:007:002:000:000:000", second.EntityType.Value);
+    }
+
+    [Fact]
+    public void SetEntityNameAndType_ChecksTheNewNameAgainstTheNewType()
+    {
+        var workbook = new Workbook();
+        SimulationSystem a = workbook.AddSystem("System A");
+        workbook.AddEntity(a.Id, "Tank", null);
+        NativeEntity truck = workbook.AddEntity(a.Id, "Truck", null);
+
+        workbook.SetEntityNameAndType(a.Id, truck.Id, "Tank", "20:1:2"); // a rename alone would meet "Tank" with no type
+        Assert.Equal(("Tank", "20:1:2:0:0:0:0"), (truck.Name, truck.EntityType.Value));
+
+        Assert.Throws<DomainRuleException>(() => workbook.SetEntityNameAndType(a.Id, truck.Id, "Tank", null));
+        Assert.Equal(("Tank", "20:1:2:0:0:0:0"), (truck.Name, truck.EntityType.Value)); // unchanged when refused
+    }
+
+    [Theory]
+    [InlineData("20:100:007:001:000:000:000")] // as typed
+    [InlineData("20:100:7:1:0:0:0")] // the same numbers, typed without leading zeros
+    [InlineData("20:100:7:1")] // completed with 0s
+    public void AddEntity_RejectsTheSameNameWithTheSameEntityType(string sameType)
+    {
+        var workbook = new Workbook();
+        SimulationSystem a = workbook.AddSystem("System A");
+        workbook.AddEntity(a.Id, "R_Tank", "20:100:007:001:000:000:000");
+
+        DomainRuleException error = Assert.Throws<DomainRuleException>(() => workbook.AddEntity(a.Id, "R_TANK", sameType));
+
+        Assert.True(NativeEntityType.TryComplete(sameType, out NativeEntityType completed, out _));
+        Assert.Equal(
+            $"System A already has an entity called \"R_TANK\" with the entity type {completed}. The same name needs a different entity type.",
+            error.Message);
+        Assert.Single(a.Entities);
+    }
+
+    [Fact]
+    public void TwoBlankEntityTypes_AreTheSameType()
+    {
+        var workbook = new Workbook();
+        SimulationSystem a = workbook.AddSystem("System A");
+        workbook.AddEntity(a.Id, "R_Truck");
+
+        DomainRuleException error = Assert.Throws<DomainRuleException>(() => workbook.AddEntity(a.Id, "R_Truck"));
+
+        Assert.Equal("System A already has an entity called \"R_Truck\" with no entity type. Give one of them an entity type, or another name.", error.Message);
+    }
+
+    [Fact]
+    public void SetEntityType_RejectsATypeThatTheSameNameAlreadyHas()
+    {
+        var workbook = new Workbook();
+        SimulationSystem a = workbook.AddSystem("System A");
+        workbook.AddEntity(a.Id, "R_Tank", "20:100:007:001:000:000:000");
+        NativeEntity second = workbook.AddEntity(a.Id, "R_Tank", "20:100:007:002:000:000:000");
+
+        Assert.NotNull(workbook.EntityTypeProblem(a.Id, second.Id, "20:100:7:1:0:0:0"));
+        Assert.Throws<DomainRuleException>(() => workbook.SetEntityType(a.Id, second.Id, "20:100:7:1:0:0:0"));
+        Assert.Equal("20:100:007:002:000:000:000", second.EntityType.Value);
+
+        Assert.Null(workbook.EntityTypeProblem(a.Id, second.Id, "20:100:007:003:000:000:000"));
+        Assert.Null(workbook.EntityTypeProblem(a.Id, second.Id, "20:100:007:002:000:000:000")); // its own type
+    }
+
+    [Fact]
+    public void RenameEntity_ChecksTheNewNameWithTheEntitysOwnType()
+    {
+        var workbook = new Workbook();
+        SimulationSystem a = workbook.AddSystem("System A");
+        workbook.AddEntity(a.Id, "R_Tank", "20:100:007:001:000:000:000");
+        NativeEntity other = workbook.AddEntity(a.Id, "R_Car", "20:100:007:001:000:000:000");
+        NativeEntity truck = workbook.AddEntity(a.Id, "R_Truck", "20:100:007:006:000:000:000");
+
+        Assert.NotNull(workbook.EntityNameProblem(a.Id, other.Id, "r_tank"));
+        Assert.Throws<DomainRuleException>(() => workbook.RenameEntity(a.Id, other.Id, "r_tank"));
+
+        Assert.Null(workbook.EntityNameProblem(a.Id, truck.Id, "R_Tank"));
+        workbook.RenameEntity(a.Id, truck.Id, "R_Tank");
+        Assert.Equal("R_Tank", truck.Name);
+    }
+
+    [Theory]
+    [InlineData("20:100:007:001:000:000:000", "20:100:7:1:0:0:0", true)]
+    [InlineData("20:100:007:001:000:000:000", "20:100:007:002:000:000:000", false)]
+    [InlineData("", "", true)]
+    [InlineData("", "20:100:007:001:000:000:000", false)]
+    public void IsSameTypeAs_ComparesTheNumbers(string a, string b, bool same)
+    {
+        Assert.Equal(same, NativeEntityType.Parse(a).IsSameTypeAs(NativeEntityType.Parse(b)));
+    }
+
+    [Fact]
     public void SetEntityType_FillsMissingPartsWithZero_AndRejectsTextThatCannotBeOne()
     {
         var sample = new SampleWorkbook();

@@ -69,7 +69,14 @@ public abstract partial class SheetViewModel
                     continue; // the new row was refused; its error is listed
                 }
 
-                for (int c = 0; c < block[r].Count; c++)
+                int first = 0;
+                if (row is not null && block[r].Count >= 2 && PastesNameAndType(row, firstColumn))
+                {
+                    PasteNameAndType(row, firstColumn, block[r][0], block[r][1], outcome);
+                    first = 2;
+                }
+
+                for (int c = first; c < block[r].Count; c++)
                 {
                     if (row is null || firstColumn + c >= ColumnCount)
                     {
@@ -109,6 +116,30 @@ public abstract partial class SheetViewModel
 
     /// <summary>After a paste changed something (it is saved already): refresh the rows, checks and counts.</summary>
     protected abstract void AfterPaste();
+
+    /// <summary>
+    /// Whether a pasted row starting at <paramref name="column"/> puts a name and an entity type in together (they are
+    /// checked as a pair). False on sheets without that pair.
+    /// </summary>
+    protected virtual bool PastesNameAndType(object item, int column) => false;
+
+    /// <summary>Applies a pasted name and entity type together, without saving (see <see cref="PastesNameAndType"/>).</summary>
+    /// <exception cref="DomainRuleException">The workbook rejects the pair; the message says why.</exception>
+    protected virtual void ApplyPastedNameAndType(object item, string name, string entityType) =>
+        throw new NotSupportedException("This sheet has no name and entity type pair.");
+
+    private void PasteNameAndType(object item, int column, string name, string entityType, PasteOutcome outcome)
+    {
+        try
+        {
+            ApplyPastedNameAndType(item, name, entityType);
+            outcome.Pasted += 2;
+        }
+        catch (Exception ex) when (ex is DomainRuleException or FormatException)
+        {
+            outcome.Errors.Add(CellLabel(item, column) + ": " + ex.Message);
+        }
+    }
 
     /// <summary>A row for pasted values below the last row; null when this sheet does not add rows that way.</summary>
     private protected virtual object? AddRowForPaste(IReadOnlyList<string> values, int firstColumn, PasteOutcome outcome) => null;

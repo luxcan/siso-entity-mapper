@@ -158,7 +158,7 @@ public class EntityTableTests
         Assert.False(result.IsValid);
         Assert.Empty(result.Rows);
         Assert.Contains("Line 3: RCS (dBsm) must be a number, but it is \"big\".", result.Errors);
-        Assert.Contains("Line 4: the name \"good\" is already used on line 2. Entity names must be unique.", result.Errors);
+        Assert.Contains("Line 4: \"good\" with the entity type 1:2:3:4:5:6:7 is already on line 2. The same name needs a different entity type.", result.Errors);
         Assert.Contains(result.Errors, e => e.StartsWith("Line 5: Entity Type", StringComparison.Ordinal));
         Assert.Contains("Line 6: Entity Name is empty. Every entity needs a name.", result.Errors);
         Assert.Contains("Line 7 has 5 values, but the header line has only 4. Put any value that contains a comma in quotes.", result.Errors);
@@ -167,13 +167,40 @@ public class EntityTableTests
     }
 
     [Fact]
-    public void Import_NameAlreadyInTheSystem_IsAnError()
+    public void Import_NameAndTypeAlreadyInTheSystem_IsAnError()
     {
         SimulationSystem systemB = _sample.System("System B");
 
-        EntityImportResult result = Read(systemB.Id, "Entity Name,Entity Type,SISO Entity Type", "fighter_gen4_a,,");
+        // Fighter_Gen4_A is 20:110:007:003:000:000:000: the same numbers, typed without leading zeros.
+        EntityImportResult result = Read(systemB.Id, "Entity Name,Entity Type,SISO Entity Type", "fighter_gen4_a,20:110:7:3:0:0:0,");
 
-        Assert.Equal("Line 2: System B already has an entity named \"fighter_gen4_a\".", Assert.Single(result.Errors));
+        Assert.Equal(
+            "Line 2: System B already has an entity called \"fighter_gen4_a\" with the entity type 20:110:7:3:0:0:0. The same name needs a different entity type.",
+            Assert.Single(result.Errors));
+    }
+
+    [Fact]
+    public void Import_TheSameName_WithDifferentEntityTypes_IsImported()
+    {
+        SimulationSystem systemB = _sample.System("System B");
+        int before = systemB.Entities.Count;
+
+        // One name already in System B with another type, and one name twice in the file with two types.
+        EntityImportResult result = Read(
+            systemB.Id,
+            "Entity Name,Entity Type,SISO Entity Type",
+            "Fighter_Gen4_A,20:110:007:003:009:000:000,",
+            "R_Tank,20:100:007:001:000:000:000,1:1:13:1:1:0:0",
+            "R_Tank,20:100:007:002:000:000:000,");
+
+        Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Errors));
+        EntityImporter.Apply(_sample.Workbook, systemB.Id, result);
+
+        Assert.Equal(before + 3, systemB.Entities.Count);
+        Assert.Equal(2, systemB.Entities.Count(e => e.Name == "Fighter_Gen4_A"));
+        Assert.Equal(
+            ["20:100:007:001:000:000:000", "20:100:007:002:000:000:000"],
+            systemB.Entities.Where(e => e.Name == "R_Tank").Select(e => e.EntityType.Value));
     }
 
     [Theory]
@@ -182,6 +209,15 @@ public class EntityTableTests
     public void Import_EmptyFile_IsAnError(string text)
     {
         Assert.StartsWith("The file is empty.", Assert.Single(Read(text).Errors), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Import_ANameThatLooksLikeAGroupLabel_IsStillAnEntity_OutsideAMergedGroupRow()
+    {
+        EntityImportResult result = Read("Entity Name,Entity Type,SISO Entity Type", "Kind 1,,", "No SISO type in the list,,");
+
+        Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Errors));
+        Assert.Equal(["Kind 1", "No SISO type in the list"], result.Rows.Select(r => r.Name));
     }
 
     [Fact]
@@ -315,7 +351,7 @@ public class EntityTableTests
 
         EntityImportResult result = EntityImporter.Read(stream, TableFileFormat.Xlsx, _sample.Workbook, _target.Id);
 
-        Assert.Equal("Excel row 6: the name \"Five_E\" is already used on Excel row 5. Entity names must be unique.", Assert.Single(result.Errors));
+        Assert.Equal("Excel row 6: \"Five_E\" with no entity type is already on Excel row 5. The same name needs a different entity type.", Assert.Single(result.Errors));
     }
 
     [Fact]
@@ -389,6 +425,54 @@ public class EntityTableTests
         Assert.Equal([1u, 5u], columns.Where(c => c.Style?.Value == 2).Select(c => c.Min!.Value - 1));
         Assert.Equal("1000", sheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>().Single(c => c.CellReference == "C2").CellValue!.Text);
         Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(document));
+    }
+
+    [Fact]
+    public void GroupedExcel_HasAGreyRowPerGroup_InExcelsOutline_AndImportsBack()
+    {
+        SimulationSystem systemB = _sample.System("System B");
+        ExportTable table = EntityExporter.Export(_sample.Workbook, systemB.Id, EntityExporter.Columns(_sample.Workbook), grouped: true);
+
+        using MemoryStream file = Write(table, TableFileFormat.Xlsx);
+        using (var document = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(file, isEditable: false))
+        {
+            var sheet = document.WorkbookPart!.WorksheetParts.Single().Worksheet!;
+            var rows = sheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Row>().Skip(1)
+                .Select(r => (Text: r.Elements<DocumentFormat.OpenXml.Spreadsheet.Cell>().First().InnerText, Level: r.OutlineLevel?.Value ?? 0))
+                .ToList();
+
+            // System B: three fighters (two countries, one Category), two helicopters, four with no SISO type in the list.
+            Assert.Equal(
+                [
+                    ("Kind 1", 0), ("Domain 1:2", 1),
+                    ("Category 1:2:*:1", 2), ("Fighter_Gen4_A", 3), ("Fighter_Gen4_A_Late", 3), ("Fighter_Gen4_C", 3),
+                    ("Category 1:2:*:20", 2), ("Helo_Attack_B", 3),
+                    ("Category 1:2:*:21", 2), ("Helo_Utility_B", 3),
+                    ("No SISO type in the list", 0), ("Generic_Fighter", 1), ("Generic_Land", 1), ("Truck_Cargo_B", 1), ("UAV_Recon_B", 1),
+                ],
+                rows.Select(r => (r.Text, (int)r.Level)));
+            Assert.Equal(6, sheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.MergeCell>().Count());
+            Assert.False(sheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.OutlineProperties>().Single().SummaryBelow!.Value);
+            Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(document));
+        }
+
+        file.Position = 0;
+        EntityImportResult result = EntityImporter.Read(file, TableFileFormat.Xlsx, _sample.Workbook, _target.Id);
+        Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Errors));
+        Assert.Equal(9, result.Rows.Count); // the group rows are skipped
+    }
+
+    [Fact]
+    public void GroupedCsv_IsInTheGroupedOrder_WithNoGroupRows()
+    {
+        SimulationSystem systemB = _sample.System("System B");
+        ExportTable table = EntityExporter.Export(_sample.Workbook, systemB.Id, EntityExporter.Columns(_sample.Workbook), grouped: true);
+
+        string[] names = TableFiles.ToCsv(table).Split("\r\n", StringSplitOptions.RemoveEmptyEntries).Skip(1).Select(l => l.Split(',')[0]).ToArray();
+
+        Assert.Equal(
+            ["Fighter_Gen4_A", "Fighter_Gen4_A_Late", "Fighter_Gen4_C", "Helo_Attack_B", "Helo_Utility_B", "Generic_Fighter", "Generic_Land", "Truck_Cargo_B", "UAV_Recon_B"],
+            names);
     }
 
     [Fact]

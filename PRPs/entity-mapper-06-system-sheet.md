@@ -16,7 +16,7 @@ This is where most mapping work happens. The user must be able to tag entities q
 
 | Col | Header | Editable | Content |
 |---|---|---|---|
-| A | Entity Name | yes | Unique within the system |
+| A | Entity Name | yes | Unique within the system together with Entity Type: the same name is allowed with a different type (two blank types count as the same) |
 | B | Entity Type | yes | The system's own 7-part number, monospace (e.g. `20:110:007:003:000:000:000`) |
 | C… | custom columns | yes | Header tinted `#E8F1FB` and labelled `Name (Unit)` when a unit is set. Number columns are right-aligned. |
 | next | SISO Entity Type | yes | Monospace, with the autocomplete editor |
@@ -170,3 +170,23 @@ Manual walkthrough (state the result of each step):
 - **Export Mapping dialog:** one system's mapping file (Entity Name, Entity Type, SISO Entity Type; SISO Name optional; unmapped entities optional), CSV or Excel. Export is off while a SISO type is not in the SISO Entity List.
 - **Autocomplete rows:** code, then the own name, then a grey line with the country and the levels above it, e.g. "Australia (AUS) · Fighter/Air Defense"; country 0 reads "No country". Until the Country names are read (in the background at start-up) the line shows the parent path alone. Hover shows the country and the whole name. Matching and ranking are unchanged.
 - **Open edits:** a cell still being edited is applied before a search, before an import, and when the search box takes the focus (as clicking another cell would); a value the cell refuses keeps the cursor there with its reason, and the import does not start (`RequestEndEdit` returns false).
+
+## As Built (2026-12-21): grouped by Kind › Domain › Category
+
+- **On by default**, with a **Group** toggle in the toolbar (off: sheet order, as before). Rows sit under full-width grey dividers for the Kind, Domain and Category of the SISO type they are mapped to: Kind darkest and bold (#C4C4C4), Domain mid and semibold (#D6D6D6), Category lightest (#E6E6E6); dark theme the same ladder lighter than its rows. No indent: the shade says the level.
+- Each divider shows its name and code (`Platform · Kind 1`, `Land · Domain 1:1`, `Tank · Category 1:1:*:1`) and how many entities it holds; names come from SISO-REF-010 (codes alone until they are read). **Category is grouped by its number across countries** and named after the lowest country's entry.
+- **Click a divider to collapse or expand its group.** Collapsed groups are kept by name while the sheet is open, through regrouping and scrolling.
+- Within a Category, rows are sorted by **entity name A–Z**. Entities with no SISO type, or one the list does not have, are last under `No SISO type in the list`.
+- A row whose SISO Entity Type or name changes moves to its new group when its edit ends; the cursor stays on it. Dividers are not rows: row numbers, copy, paste, search and filters work on the entities.
+- **Export:** `Group by Kind › Domain › Category` in the Export dialog (on when the sheet is grouped): a merged grey row per group, in Excel's outline (− / + boxes, 1 2 3 4 buttons; summary rows above). The file imports back (group rows are skipped).
+- **Exports are Excel only** (decided 2026-12-21): Export, Export Template and Export Mapping write .xlsx; the CSV choice is gone. Import still reads CSV and Excel.
+
+## As Built (2026-12-21): calm greys, grouping on every tab, remembered groups
+
+- **Calm greys** (light theme): grey only means chrome. Cells are white, read-only ones too (lock in the header, grey text); chrome #F5F5F5; one line colour #E3E3E3; control borders #C4C4C4; text #1B1B1B and #5C5C5C. Dark theme the same roles.
+- **Slate group dividers** on all grouped tabs: Kind #3B4654 with white text, Domain #D5DEE8, Category #EAEFF5 (dark theme #5A6B80 / #3A4552 / #2E3640). Excel export group rows use the same three colours.
+- **SISO Mapping and SISO Entity List are grouped too**, by the type's own Kind › Domain › Category, with a Group toggle; their dividers count types. Every tab opens with every group open, the SISO Entity List (27,301 rows) too: it shows in about 2 s, because the grid builds only the rows on screen.
+- **Each tab remembers which groups are open**, per system sheet, SISO Mapping and SISO Entity List, saved in the workbook (settings group_state:system:<id>, group_state:mapping and group_state:siso_list; each holds the groups turned from the default, by the code part of the divider ("Kind 1", "Category 1:2:*:50"), so renaming an entry or field keeps the state). Going to a row (a link, a problem, a new custom entry) opens its groups; while searching every group shows open, and the saved state comes back when the search is cleared.
+- **Divider rule (speed):** a group's rows are shown from the start and hidden only when the group is closed. Rows that start hidden and are shown a moment later make the grid lay the whole group out at once (about 30 s for the list); a test guards it. The divider's name and count stay at the window's left edge when the sheet scrolls right.
+- **Import into a grouped sheet** fills the rows ungrouped and groups them once (one by one, each row was placed past the rows before it: 4.6 s for 8,000 rows). Only a grouped export's merged grey rows are skipped on import; a lone name such as "Kind 1" in a CSV is an entity.
+- **Paste of Entity Name with Entity Type** onto an existing row checks the pair together, so a shared name with its own type goes in. Delete on many cells clears every cell it can, saves them, and lists any it could not clear.

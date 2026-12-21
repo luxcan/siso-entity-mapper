@@ -279,6 +279,11 @@ public abstract partial class SheetViewModel : ObservableObject
     {
         SearchQuery = SisoSuggestionService.Normalize(value);
         SearchTerm = value.Trim();
+        if (GroupState is { } groups)
+        {
+            groups.ShowAll = SearchQuery.Length > 0; // no hit hides in a closed group; the saved state comes back after
+        }
+
         RequestEndEdit(); // as the filters do: an open cell edit would hold the search back until it ends
         OnSearchChanged();
     }
@@ -326,9 +331,64 @@ public abstract partial class SheetViewModel : ObservableObject
         return Host.CommitChanges();
     }
 
+    // ---- Grouping (Kind › Domain › Category under collapsible dividers) ----
+
+    /// <summary>
+    /// Which groups are open, on a sheet that groups its rows; null on one that does not. Kept with the workbook, so the
+    /// sheet reopens as it was left: each click on a divider saves it.
+    /// </summary>
+    public GroupExpansion? GroupState { get; private set; }
+
+    /// <summary>Gives the sheet its group state, as last saved for it (every group open, or closed, until the user turns one).</summary>
+    protected void UseGroupState(bool collapsedByDefault)
+    {
+        string key = Workbook.GroupStateKey(Kind, SystemId);
+        GroupState = new GroupExpansion(collapsedByDefault, Workbook.GroupStates.GetValueOrDefault(key));
+        GroupState.Changed += (_, _) =>
+        {
+            Workbook.SetGroupState(key, GroupState.Toggled);
+            Host.CommitGroupStates();
+        };
+    }
+
+    /// <summary>
+    /// Groups a sheet's rows under Kind, Domain and Category dividers (their GroupKind, GroupDomain and GroupCategory),
+    /// in <paramref name="order"/>; or, not grouped, back to one list in the rows' own order. Without an order the rows
+    /// must already be in grouped order (as the SISO Entity List builds them): a view that sorts while it groups puts
+    /// each row into its group by comparing it with the group's rows, which takes half a minute for 27,000 rows.
+    /// </summary>
+    protected static void GroupRows<T>(System.Windows.Data.ListCollectionView view, bool grouped, IComparer<T>? order)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        using (view.DeferRefresh())
+        {
+            view.GroupDescriptions.Clear();
+            view.CustomSort = null;
+            if (grouped)
+            {
+                foreach (string level in new[] { "GroupKind", "GroupDomain", "GroupCategory" })
+                {
+                    view.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(level));
+                }
+
+                if (order is not null)
+                {
+                    view.CustomSort = Comparer<object>.Create((a, b) => a is T x && b is T y ? order.Compare(x, y) : 0);
+                }
+            }
+        }
+    }
+
+    /// <summary>Whether the rows are SISO types (dividers count "types") rather than entities.</summary>
+    public virtual bool RowsAreTypes => false;
+
+    /// <summary>The names of the groups a row sits in (its dividers' text), to open them when going to it.</summary>
+    protected virtual IEnumerable<string> GroupNamesOf(object item) => [];
+
     /// <summary>Asks the view to show a row and select one of its cells, optionally editing it (e.g. the name of an entry just added).</summary>
     protected void RequestSelect(object item, int column, bool beginEdit = false)
     {
+        GroupState?.Expand(GroupNamesOf(item)); // a row in a closed group could not be shown
         OnCurrentCellChanged(item, column);
         var request = new SelectCellRequestedEventArgs(item, column) { BeginEdit = beginEdit };
         if (SelectCellRequested is null)

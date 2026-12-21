@@ -401,9 +401,9 @@ public sealed class FilterTests
 
     // ---- Helpers ----
 
-    private SystemSheetViewModel Alpha() => new(_host, _data.Alpha);
+    private SystemSheetViewModel Alpha() => new(_host, _data.Alpha) { IsGrouped = false }; // sheet order: these test the filters
 
-    private SystemSheetViewModel Bravo() => new(_host, _data.Bravo);
+    private SystemSheetViewModel Bravo() => new(_host, _data.Bravo) { IsGrouped = false };
 
     private static List<string> Shown(SystemSheetViewModel sheet) =>
         sheet.RowsView.OfType<EntityRowViewModel>().Where(r => !r.IsPending).Select(r => r.Name).ToList();

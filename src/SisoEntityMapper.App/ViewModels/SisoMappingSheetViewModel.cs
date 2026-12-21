@@ -29,8 +29,25 @@ public sealed partial class SisoMappingSheetViewModel : SheetViewModel
     public SisoMappingSheetViewModel(ISheetHost host)
         : base(host, SheetKind.SisoMapping, null, Strings.SisoMapping)
     {
+        UseGroupState(collapsedByDefault: false); // every group open until the user closes one; saved with the workbook
         Rebuild();
     }
+
+    // ---- Grouping by the type's Kind › Domain › Category ----
+
+    /// <summary>The SISO types under Kind, Domain and Category dividers (on by default); off, one list in code order.</summary>
+    [ObservableProperty]
+    public partial bool IsGrouped { get; set; } = true;
+
+    public override bool RowsAreTypes => true;
+
+    partial void OnIsGroupedChanged(bool value) => Rebuild(); // the rows in grouped order, or in code order
+
+    protected override IEnumerable<string> GroupNamesOf(object item) =>
+        item is MappingRowViewModel row ? [row.GroupKind, row.GroupDomain, row.GroupCategory] : [];
+
+    /// <summary>Groups the view; the rows are already in grouped order (<see cref="Rebuild"/>), so it need not sort.</summary>
+    private void ApplyGrouping() => GroupRows<MappingRowViewModel>(RowsView, IsGrouped, order: null);
 
     /// <summary>The systems, in tab order; each has one column.</summary>
     public IReadOnlyList<SimulationSystem> Systems => Workbook.Systems;
@@ -253,13 +270,18 @@ public sealed partial class SisoMappingSheetViewModel : SheetViewModel
     private void Rebuild()
     {
         List<MappingRowViewModel> rows = MappingCoverage.Build(Workbook).Select(NewRow).ToList();
+        var groups = new SisoGroups(Workbook.SisoList, Workbook.SisoFieldNames);
         for (int i = 0; i < rows.Count; i++)
         {
             rows[i].SheetRow = i + Core.Checks.EntityCheck.FirstDataRow;
+            SisoGroup group = groups.Of(rows[i].Code);
+            (rows[i].GroupKind, rows[i].GroupDomain, rows[i].GroupCategory, rows[i].GroupOrder) = (group.KindLabel, group.DomainLabel, group.CategoryLabel, group.Order);
         }
 
-        Rows = new ObservableCollection<MappingRowViewModel>(rows);
+        // Grouped: the rows in group order (Kind › Domain › Category, then code), so the view only has to group them.
+        Rows = new ObservableCollection<MappingRowViewModel>(IsGrouped ? rows.OrderBy(r => r.GroupOrder).ThenBy(r => r.SheetRow) : rows);
         RowsView = new ListCollectionView(Rows) { Filter = IsShown };
+        ApplyGrouping();
         ForgetHiddenCurrentCell(RowsView); // the rows are new: the old current row is not among them
         HasNoMappedTypes = rows.Count == 0;
         CodeFilter.Refresh();

@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SisoEntityMapper.Core;
 using SisoEntityMapper.Core.Checks;
+using SisoEntityMapper.Core.Sheets;
 
 namespace SisoEntityMapper.App.ViewModels;
 
@@ -98,6 +99,24 @@ public sealed partial class EntityRowViewModel : ObservableObject, ICellTextChec
 
     public TagState? Tag { get; private set; }
 
+    /// <summary>The Kind group the row sits under when the sheet is grouped, e.g. "Platform · Kind 1" (the grey divider's text).</summary>
+    public string GroupKind { get; private set; } = SisoGroup.NotListedLabel;
+
+    /// <summary>The Domain group, e.g. "Land · Domain 1:1"; empty in the last group (no SISO type in the list).</summary>
+    public string GroupDomain { get; private set; } = string.Empty;
+
+    /// <summary>The Category group, e.g. "Tank · Category 1:1:*:1"; empty in the last group.</summary>
+    public string GroupCategory { get; private set; } = string.Empty;
+
+    /// <summary>Orders the groups as their codes do; the last group (no SISO type in the list) after every other.</summary>
+    internal long GroupOrder { get; private set; } = SisoGroup.NotListed.Order;
+
+    /// <summary>What decides the row's place in a grouped sheet: its groups and its name. The sheet regroups when it changes.</summary>
+    internal string GroupPlace => $"{GroupOrder}\n{GroupKind}\n{GroupDomain}\n{GroupCategory}\n{Name}";
+
+    /// <summary><see cref="GroupPlace"/> when the sheet last grouped its rows.</summary>
+    internal string? GroupedAt { get; set; }
+
     internal SystemSheetViewModel Sheet => _sheet;
 
     [RelayCommand]
@@ -118,8 +137,12 @@ public sealed partial class EntityRowViewModel : ObservableObject, ICellTextChec
         || Core.Search.SisoSuggestionService.Matches(normalizedQuery, Entity?.SisoType?.ToString() ?? string.Empty, SisoFullName.ToLowerInvariant(), term);
 
     /// <summary>Updates the calculated cells and raises change notifications for every cell.</summary>
-    internal void Update(int? sheetRow, CheckResult? check, SisoEntry? entry)
+    internal void Update(int? sheetRow, CheckResult? check, SisoEntry? entry, SisoGroup group)
     {
+        GroupKind = group.KindLabel;
+        GroupDomain = group.DomainLabel;
+        GroupCategory = group.CategoryLabel;
+        GroupOrder = group.Order;
         SheetRow = sheetRow;
         CheckKind = check?.Kind;
         CheckText = check?.Text ?? string.Empty;

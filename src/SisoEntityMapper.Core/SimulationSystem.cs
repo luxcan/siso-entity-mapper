@@ -20,8 +20,14 @@ public sealed class SimulationSystem
 
     public NativeEntity? FindEntity(long entityId) => _entities.Find(e => e.Id == entityId);
 
-    internal bool HasEntityNamed(string name, long? exceptId = null) =>
-        _entities.Exists(e => e.Id != exceptId && string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase));
+    /// <summary>
+    /// Whether another entity (not <paramref name="exceptId"/>) has this name, ignoring case, and the same entity type
+    /// (<see cref="NativeEntityType.IsSameTypeAs"/>; two blank types are the same). The same name with a different type is allowed.
+    /// </summary>
+    internal bool HasEntity(string name, NativeEntityType entityType, long? exceptId = null) =>
+        _entities.Exists(e => e.Id != exceptId
+            && string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase)
+            && e.EntityType.IsSameTypeAs(entityType));
 
     internal void AddEntity(NativeEntity entity) => _entities.Add(entity);
 

@@ -79,7 +79,7 @@ public sealed class SisoMappingSheetViewModelTests
     {
         _sample.Workbook.SetSisoFieldNames(new SisoFieldNames(
             new Dictionary<int, string>(), [], new Dictionary<int, string>(), deprecatedCountries: new HashSet<int> { 225 }));
-        var sheet = new SisoMappingSheetViewModel(_host);
+        var sheet = new SisoMappingSheetViewModel(_host) { IsGrouped = false }; // code order: this tests the filters
         Assert.Equal(("All (10)", "Imported (8)", "Custom (2)"), (sheet.SourceAllLabel, sheet.ImportedLabel, sheet.CustomLabel));
         Assert.Equal(("Current (9)", "Deprecated (1)"), (sheet.CurrentLabel, sheet.DeprecatedLabel));
         Assert.Equal(("In Every System (3)", "Missing in Some (7)"), (sheet.InEverySystemLabel, sheet.MissingInSomeLabel));

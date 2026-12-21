@@ -35,8 +35,102 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
         _usage = UsageIndex.Build(Workbook);
         Rows = new ObservableCollection<EntityRowViewModel>(system.Entities.Select(e => new EntityRowViewModel(this, e)));
         RowsView = new ListCollectionView(Rows) { Filter = IsShown };
+        UseGroupState(collapsedByDefault: false); // every group open until the user closes one; saved with the workbook
         BuildColumns();
         RefreshChecks();
+        ApplyGrouping();
+    }
+
+    // ---- Grouping by Kind › Domain › Category ----
+
+    private SisoGroups? _groups;
+    private (int Count, SisoFieldNames Names) _groupsBuiltFor;
+
+    /// <summary>
+    /// Rows grouped under grey dividers by their mapped SISO type's Kind, Domain and Category (on by default), names A–Z
+    /// within a Category, entities with no SISO type in the list last. Off: the rows in sheet order, as before.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool IsGrouped { get; set; } = true;
+
+    /// <summary>The groups an entity row sits in: its Kind, Domain and Category dividers.</summary>
+    protected override IEnumerable<string> GroupNamesOf(object item) =>
+        item is EntityRowViewModel row ? [row.GroupKind, row.GroupDomain, row.GroupCategory] : [];
+
+    partial void OnIsGroupedChanged(bool value)
+    {
+        RequestEndEdit();
+        ApplyGrouping();
+    }
+
+    /// <summary>The SISO groups, worked out again only when the list or its field names have changed.</summary>
+    private SisoGroups Groups()
+    {
+        (int, SisoFieldNames) now = (Workbook.SisoList.Count, Workbook.SisoFieldNames);
+        if (_groups is null || _groupsBuiltFor != now)
+        {
+            _groups = new SisoGroups(Workbook.SisoList, Workbook.SisoFieldNames);
+            _groupsBuiltFor = now;
+        }
+
+        return _groups;
+    }
+
+    private void ApplyGrouping()
+    {
+        if (IsEditingRow(RowsView))
+        {
+            return; // applied when the row edit ends (ApplyFilter)
+        }
+
+        using (RowsView.DeferRefresh())
+        {
+            RowsView.GroupDescriptions.Clear();
+            if (IsGrouped)
+            {
+                RowsView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(EntityRowViewModel.GroupKind)));
+                RowsView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(EntityRowViewModel.GroupDomain)));
+                RowsView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(EntityRowViewModel.GroupCategory)));
+            }
+
+            RowsView.CustomSort = IsGrouped ? GroupedOrder.Instance : null;
+        }
+
+        MarkGrouped();
+    }
+
+    private void MarkGrouped()
+    {
+        foreach (EntityRowViewModel row in Rows)
+        {
+            row.GroupedAt = row.GroupPlace;
+        }
+    }
+
+    /// <summary>Whether a row's groups or name changed since the rows were last grouped, so it belongs elsewhere now.</summary>
+    private bool NeedsRegrouping() => IsGrouped && Rows.Any(r => !r.IsPending && r.GroupedAt != r.GroupPlace);
+
+    /// <summary>Groups in code order, then entity names A–Z, then sheet order; rows still being added last.</summary>
+    private sealed class GroupedOrder : System.Collections.IComparer
+    {
+        public static readonly GroupedOrder Instance = new();
+
+        public int Compare(object? x, object? y)
+        {
+            if (x is not EntityRowViewModel a || y is not EntityRowViewModel b)
+            {
+                return 0;
+            }
+
+            int byGroup = a.GroupOrder.CompareTo(b.GroupOrder);
+            if (byGroup != 0)
+            {
+                return byGroup;
+            }
+
+            int byName = StringComparer.CurrentCultureIgnoreCase.Compare(a.Name, b.Name);
+            return byName != 0 ? byName : (a.SheetRow ?? int.MaxValue).CompareTo(b.SheetRow ?? int.MaxValue);
+        }
     }
 
     /// <summary>The custom columns were added, removed, renamed or retyped: the view regenerates its columns.</summary>
@@ -178,6 +272,12 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
         }
     }
 
+    /// <summary>A pasted row from Entity Name on sets the name and the entity type together, checked as a pair.</summary>
+    protected override bool PastesNameAndType(object item, int column) => column == 0 && item is EntityRowViewModel { Entity: not null };
+
+    protected override void ApplyPastedNameAndType(object item, string name, string entityType) =>
+        Workbook.SetEntityNameAndType(_system.Id, ((EntityRowViewModel)item).Entity!.Id, name, entityType);
+
     protected override void AfterPaste()
     {
         RefreshChecks();
@@ -194,16 +294,22 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
             return null;
         }
 
+        // With the Entity Type pasted beside the name, add both at once: pasted rows may share a name, each with its own
+        // type. A type that isn't valid is left to its own cell, which reports it.
+        string pastedType = values.Count > 1 ? values[1] : string.Empty;
+        string? typeProblem = null;
+        bool validType = NativeEntityType.TryComplete(pastedType, out _, out typeProblem);
         try
         {
-            var row = new EntityRowViewModel(this, Workbook.AddEntity(_system.Id, name));
+            var row = new EntityRowViewModel(this, Workbook.AddEntity(_system.Id, name, validType ? pastedType : null));
             Rows.Add(row);
             outcome.RowsAdded++;
             return row;
         }
         catch (DomainRuleException ex)
         {
-            outcome.Errors.Add(ex.Message);
+            // Added without its (invalid) type, the name met one with no type: the type is what to fix, so say that.
+            outcome.Errors.Add(validType ? ex.Message : $"{Strings.EntityType} \"{pastedType.Trim()}\": {typeProblem}");
             return null;
         }
     }
@@ -230,8 +336,9 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
             return string.IsNullOrWhiteSpace(text) ? null : Strings.TypeNameFirst;
         }
 
+        // Entity Type: a valid type, and not one this entity's name already has (the same name needs a different type).
         return column == 1
-            ? (NativeEntityType.TryComplete(text, out _, out string? problem) ? null : problem)
+            ? Workbook.EntityTypeProblem(_system.Id, row.Entity.Id, text)
             : column - 2 < Columns.Count ? Workbook.CustomValueProblem(Columns[column - 2].Id, text) : null;
     }
 
@@ -281,11 +388,15 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
             return;
         }
 
-        TryChange(() =>
+        // Each cell on its own: clearing an Entity Type can be refused (another entity has the name with no type), and that
+        // must not stop the other cells or leave the ones already cleared unsaved. The refusals are listed together.
+        var refused = new List<string>();
+        bool changed = false;
+        foreach ((EntityRowViewModel row, int column) in editable)
         {
-            foreach ((EntityRowViewModel row, int column) in editable)
+            long entityId = row.Entity!.Id;
+            try
             {
-                long entityId = row.Entity!.Id;
                 if (column == 1)
                 {
                     Workbook.SetEntityType(_system.Id, entityId, null);
@@ -298,8 +409,25 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
                 {
                     Workbook.SetCustomValue(_system.Id, entityId, Columns[column - 2].Id, null);
                 }
+
+                changed = true;
             }
-        });
+            catch (DomainRuleException ex)
+            {
+                refused.Add(ex.Message);
+            }
+        }
+
+        if (changed)
+        {
+            Host.CommitChanges();
+        }
+
+        if (refused.Count > 0)
+        {
+            Host.Dialogs.ShowMessage(Strings.CannotChangeTitle, string.Join(Environment.NewLine, refused.Distinct()));
+        }
+
         RefreshChecks();
     }
 
@@ -495,10 +623,28 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
     private void ApplyFilter()
     {
         // With nothing filtered every row shows already; a refresh would only cost the grid its current cell.
+        // Grouped, a row whose SISO type or name changed moves to its new place (the grid then keeps the cursor on it).
         bool filtering = Filter != TagFilter.All || StatusFilter != StatusFilter.All || CodeFilter.IsActive || SearchQuery.Length > 0;
-        if ((filtering || RowsView.OfType<EntityRowViewModel>().Count() < Rows.Count) && !IsEditingRow(RowsView))
+        bool groupingStale = IsGrouped != (RowsView.GroupDescriptions.Count > 0); // turned on or off during a row edit
+        bool regroup = groupingStale || NeedsRegrouping();
+        if ((filtering || regroup || RowsView.OfType<EntityRowViewModel>().Count() < Rows.Count) && !IsEditingRow(RowsView))
         {
-            RowsView.Refresh();
+            object? current = CurrentItem;
+            int column = CurrentColumn;
+            if (groupingStale)
+            {
+                ApplyGrouping();
+            }
+            else
+            {
+                RowsView.Refresh();
+                MarkGrouped();
+            }
+
+            if (regroup && current is not null && column >= 0 && RowsView.Contains(current))
+            {
+                RequestSelect(current, column);
+            }
         }
 
         ForgetHiddenCurrentCell(RowsView); // hidden by the filter, or gone (deleted, or replaced by an import)
@@ -632,13 +778,8 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
         if (TryChange(() => EntityImporter.Apply(Workbook, _system.Id, result)))
         {
             ReloadRows();
+            // Columns the app has no column for are left out quietly (decided): the message only says what came in.
             string message = string.Format(CultureInfo.CurrentCulture, Strings.EntityImportedMessage, CountText.Plural(result.Rows.Count, Strings.CountEntity, Strings.CountEntities));
-            if (result.SkippedHeaders.Count > 0)
-            {
-                string skipped = string.Join(", ", result.SkippedHeaders.Select(h => $"\"{h}\""));
-                message += Environment.NewLine + Environment.NewLine + string.Format(CultureInfo.CurrentCulture, Strings.EntityImportSkippedColumns, skipped);
-            }
-
             Host.Dialogs.ShowMessage(Strings.ImportTitle, message);
         }
     }
@@ -649,20 +790,20 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
     {
         RequestEndEdit();
         List<NativeEntity> shown = RowsView.OfType<EntityRowViewModel>().Select(r => r.Entity).OfType<NativeEntity>().ToList();
-        var export = new ExportDialogViewModel(Workbook, _system, shown, Host.RememberedExportColumns);
+        var export = new ExportDialogViewModel(Workbook, _system, shown, Host.RememberedExportColumns, IsGrouped);
         if (!Host.Dialogs.ShowExport(export))
         {
             return;
         }
 
         Host.RememberExportColumns(export.RememberColumns ? export.ChosenColumns.Select(c => c.Header).ToList() : null);
-        WriteTable(export.Title, SafeFileName(_system.Name), export.Format, export.BuildTable(), doneMessage: null);
+        WriteTable(export.Title, SafeFileName(_system.Name), TableFileFormat.Xlsx, export.BuildTable(), doneMessage: null);
     }
 
-    /// <summary>The header of the columns an import reads, as CSV or Excel (by the extension chosen).</summary>
+    /// <summary>The header of the columns an import reads, as an Excel file.</summary>
     [RelayCommand]
     private void ExportTemplate() =>
-        WriteTable(Strings.ExportTemplateTitle, Strings.TemplateFileName, null, EntityExporter.Template(Workbook), Strings.TemplateSavedMessage);
+        WriteTable(Strings.ExportTemplateTitle, Strings.TemplateFileName, TableFileFormat.Xlsx, EntityExporter.Template(Workbook), Strings.TemplateSavedMessage);
 
     /// <summary>The Export Mapping dialog: a system's mapping file for a simulation to load.</summary>
     [RelayCommand]
@@ -676,22 +817,13 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
         }
 
         string fileName = string.Format(CultureInfo.CurrentCulture, Strings.MappingFileName, SafeFileName(export.SelectedSystem.Name));
-        WriteTable(Strings.MappingExportTitle, fileName, export.Format, table, doneMessage: null);
+        WriteTable(Strings.MappingExportTitle, fileName, TableFileFormat.Xlsx, table, doneMessage: null);
     }
 
-    /// <summary>
-    /// Asks where to save, then writes the table. With a <paramref name="format"/> the Save dialog offers only it;
-    /// without one it offers both and the extension chosen decides.
-    /// </summary>
-    private void WriteTable(string title, string fileName, TableFileFormat? format, ExportTable table, string? doneMessage)
+    /// <summary>Asks where to save, then writes the table. Exports are Excel only (decided 2026-12-21).</summary>
+    private void WriteTable(string title, string fileName, TableFileFormat format, ExportTable table, string? doneMessage)
     {
-        string filter = format switch
-        {
-            TableFileFormat.Csv => Strings.CsvFileFilter,
-            TableFileFormat.Xlsx => Strings.ExcelFileFilter,
-            _ => Strings.SaveTableFilter,
-        };
-        string? path = Host.Dialogs.ChooseFileToSave(title, filter, fileName + TableFiles.ExtensionOf(format ?? TableFileFormat.Csv));
+        string? path = Host.Dialogs.ChooseFileToSave(title, Strings.ExcelFileFilter, fileName + TableFiles.ExtensionOf(format));
         if (path is null)
         {
             return;
@@ -700,7 +832,7 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
         try
         {
             using FileStream stream = File.Create(path);
-            TableFiles.Write(table, format ?? TableFiles.FormatOf(path), stream);
+            TableFiles.Write(table, format, stream);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -734,6 +866,7 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
     private void RefreshChecks()
     {
         _usage = UsageIndex.Build(Workbook);
+        SisoGroups groups = Groups();
         IReadOnlyList<CheckResult> checks = EntityCheck.EvaluateAll(_system, Workbook.SisoList);
         var indexById = new Dictionary<long, int>();
         for (int i = 0; i < _system.Entities.Count; i++)
@@ -746,11 +879,11 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
             if (row.Entity is { } entity && indexById.TryGetValue(entity.Id, out int index))
             {
                 SisoEntry? entry = entity.SisoType is SisoEntityType code && Workbook.SisoList.TryGet(code, out SisoEntry found) ? found : null;
-                row.Update(index + EntityCheck.FirstDataRow, checks[index], entry);
+                row.Update(index + EntityCheck.FirstDataRow, checks[index], entry, groups.Of(entity.SisoType));
             }
             else
             {
-                row.Update(null, null, null);
+                row.Update(null, null, null, SisoGroup.NotListed);
             }
         }
 
@@ -776,8 +909,23 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
             CountText.Plural(_system.Entities.Count, Strings.CountEntity, Strings.CountEntities), CountText.Plural(Columns.Count, Strings.CountCustomColumn, Strings.CountCustomColumns));
     }
 
+    /// <summary>
+    /// The rows again from the system (after an import). Ungrouped while the rows go in, then grouped once: a grouped,
+    /// sorted view would put each added row into its group by comparing it with the group's rows (seconds for thousands
+    /// of rows), and before RefreshChecks every new row is in the same group.
+    /// </summary>
     private void ReloadRows()
     {
+        bool regroup = IsGrouped && !IsEditingRow(RowsView);
+        if (regroup)
+        {
+            using (RowsView.DeferRefresh())
+            {
+                RowsView.GroupDescriptions.Clear();
+                RowsView.CustomSort = null;
+            }
+        }
+
         Rows.Clear();
         foreach (NativeEntity entity in _system.Entities)
         {
@@ -785,6 +933,11 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
         }
 
         RefreshChecks();
+        if (regroup)
+        {
+            ApplyGrouping(); // every row placed once, now that each knows its group
+        }
+
         ApplyFilter();
     }
 

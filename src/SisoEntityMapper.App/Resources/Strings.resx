@@ -346,9 +346,6 @@
   <data name="EntityImportedMessage" xml:space="preserve">
     <value>Imported {0}.</value>
   </data>
-  <data name="EntityImportSkippedColumns" xml:space="preserve">
-    <value>These columns were not imported because the system has no column by that name: {0}.</value>
-  </data>
   <data name="TemplateFileName" xml:space="preserve">
     <value>Entity Import Template</value>
   </data>
@@ -440,6 +437,12 @@ Added: {1:N0} · Removed: {2:N0} · Unchanged: {3:N0}</value>
   <data name="CountEntities" xml:space="preserve">
     <value>entities</value>
   </data>
+  <data name="CountType" xml:space="preserve">
+    <value>type</value>
+  </data>
+  <data name="CountTypes" xml:space="preserve">
+    <value>types</value>
+  </data>
   <data name="CountEntityTitle" xml:space="preserve">
     <value>Entity</value>
   </data>
@@ -517,6 +520,15 @@ Added: {1:N0} · Removed: {2:N0} · Unchanged: {3:N0}</value>
   </data>
   <data name="ColumnsButton" xml:space="preserve">
     <value>Columns</value>
+  </data>
+  <data name="GroupButton" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="GroupTypesTip" xml:space="preserve">
+    <value>Group the SISO types by Kind, Domain and Category, under dividers you can collapse. Off: one list in code order.</value>
+  </data>
+  <data name="GroupTip" xml:space="preserve">
+    <value>Group the rows by their SISO type's Kind, Domain and Category, under grey dividers you can collapse. Off: the rows in sheet order.</value>
   </data>
   <data name="CustomColumnsTitle" xml:space="preserve">
     <value>Custom Columns</value>
@@ -703,6 +715,12 @@ Added: {1:N0} · Removed: {2:N0} · Unchanged: {3:N0}</value>
   </data>
   <data name="DetailsUserFormat" xml:space="preserve">
     <value>{0} · {1}</value>
+  </data>
+  <data name="DetailsUserTypedFormat" xml:space="preserve">
+    <value>{0} · {1} ({2})</value>
+  </data>
+  <data name="DetailsNoEntityType" xml:space="preserve">
+    <value>no entity type</value>
   </data>
   <data name="DetailsNotUsed" xml:space="preserve">
     <value>Not used by any system.</value>
@@ -920,12 +938,6 @@ Added: {1:N0} · Removed: {2:N0} · Unchanged: {3:N0}</value>
   <data name="TableFileFilter" xml:space="preserve">
     <value>CSV or Excel (*.csv;*.xlsx)|*.csv;*.xlsx|CSV (*.csv)|*.csv|Excel (*.xlsx)|*.xlsx</value>
   </data>
-  <data name="SaveTableFilter" xml:space="preserve">
-    <value>CSV (*.csv)|*.csv|Excel (*.xlsx)|*.xlsx</value>
-  </data>
-  <data name="CsvFileFilter" xml:space="preserve">
-    <value>CSV (*.csv)|*.csv</value>
-  </data>
   <data name="ExcelFileFilter" xml:space="preserve">
     <value>Excel (*.xlsx)|*.xlsx</value>
   </data>
@@ -962,9 +974,6 @@ Added: {1:N0} · Removed: {2:N0} · Unchanged: {3:N0}</value>
   <data name="ExportFormat" xml:space="preserve">
     <value>Format</value>
   </data>
-  <data name="FormatCsv" xml:space="preserve">
-    <value>CSV (.csv)</value>
-  </data>
   <data name="FormatExcel" xml:space="preserve">
     <value>Excel (.xlsx)</value>
   </data>
@@ -973,6 +982,12 @@ Added: {1:N0} · Removed: {2:N0} · Unchanged: {3:N0}</value>
   </data>
   <data name="ExportShownRows" xml:space="preserve">
     <value>Only the Rows the Filters Show</value>
+  </data>
+  <data name="ExportGroupRows" xml:space="preserve">
+    <value>Group by Kind › Domain › Category</value>
+  </data>
+  <data name="ExportGroupRowsTip" xml:space="preserve">
+    <value>Each group starts with a grey row, which Excel's outline collapses and expands. The file still imports back.</value>
   </data>
   <data name="ExportColumnsTitle" xml:space="preserve">
     <value>Columns</value>
@@ -1000,9 +1015,6 @@ Added: {1:N0} · Removed: {2:N0} · Unchanged: {3:N0}</value>
   </data>
   <data name="ExportPreviewRows" xml:space="preserve">
     <value>Preview · First Rows</value>
-  </data>
-  <data name="ExportPreviewLines" xml:space="preserve">
-    <value>Preview · First Lines</value>
   </data>
   <data name="ExportCanImportBack" xml:space="preserve">
     <value>This file can be imported back into a system: it has Entity Name and Entity Type. SISO Name, SISO Status and Check are skipped on import.</value>
@@ -1083,7 +1095,7 @@ Added: {1:N0} · Removed: {2:N0} · Unchanged: {3:N0}</value>
     <value>The change applies now, but it won't be remembered next time: {0}</value>
   </data>
   <data name="TemplateSavedMessage" xml:space="preserve">
-    <value>The template has the column headers only. Excel templates keep Entity Type and SISO Entity Type as text; if you fill in a CSV template in Excel, format those two columns as text first, so codes stay as typed.</value>
+    <value>The template has the column headers only. Entity Type and SISO Entity Type are formatted as text, so codes stay as typed.</value>
   </data>
   <data name="CopyFailedMessage" xml:space="preserve">
     <value>The clipboard is in use by another program, so nothing was copied. Try again.</value>

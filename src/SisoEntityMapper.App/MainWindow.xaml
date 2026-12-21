@@ -69,6 +69,9 @@
                 </views:FiltersButton.ShowContent>
               </views:FiltersButton>
               <Border Style="{StaticResource ToolbarSeparator}" Margin="2,4,10,8" />
+              <!-- Grouping by Kind › Domain › Category under grey dividers: on by default; off shows the rows in sheet order. -->
+              <ToggleButton Content="{x:Static res:Strings.GroupButton}" IsChecked="{Binding IsGrouped}" Style="{StaticResource FilterChip}" MinHeight="32" Margin="0,0,6,4"
+                            ToolTip="{x:Static res:Strings.GroupTip}" />
               <ToggleButton Content="{x:Static res:Strings.ColumnsButton}" IsChecked="{Binding IsColumnsPanelOpen}" Style="{StaticResource FilterChip}" MinHeight="32" Margin="0,0,6,4" />
               <!-- One Import / Export button: its menu has Import, Export, Export Template and Export Mapping (CSV or Excel). -->
               <Button Click="OnMenuButtonClick" Margin="0,0,0,4" MinHeight="32" ToolTip="{x:Static res:Strings.ImportExportTip}"
@@ -140,6 +143,7 @@
                   </Grid>
                 </views:FiltersButton.ShowContent>
               </views:FiltersButton>
+              <ToggleButton Content="{x:Static res:Strings.GroupButton}" IsChecked="{Binding IsGrouped}" Style="{StaticResource FilterChip}" MinHeight="32" Margin="0,0,8,4" ToolTip="{x:Static res:Strings.GroupTypesTip}" />
             </WrapPanel>
             <views:FilterStrip />
           </StackPanel>
@@ -193,6 +197,7 @@
                   </Grid>
                 </views:FiltersButton.ShowContent>
               </views:FiltersButton>
+              <ToggleButton Content="{x:Static res:Strings.GroupButton}" IsChecked="{Binding IsGrouped}" Style="{StaticResource FilterChip}" MinHeight="32" Margin="0,0,8,4" ToolTip="{x:Static res:Strings.GroupTypesTip}" />
             </WrapPanel>
             <views:FilterStrip />
           </StackPanel>

@@ -16,6 +16,8 @@
 
   <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
 
+
+
   <!-- Buttons: white with a grey border; Primary (accent) and Danger (red) variants. -->
   <Style x:Key="BaseButton" TargetType="ButtonBase">
     <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
@@ -486,7 +488,9 @@
     <Setter Property="RowHeight" Value="26" />
     <Setter Property="FontSize" Value="13" />
     <Setter Property="EnableRowVirtualization" Value="True" />
-    <Setter Property="EnableColumnVirtualization" Value="True" />
+    <!-- Off: with every group closed there are no rows, and a column-virtualized grid then builds no column headers either.
+         Sheets have about a dozen columns; rows stay virtualized, which is what matters for 27,000 of them. -->
+    <Setter Property="EnableColumnVirtualization" Value="False" />
     <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
     <Setter Property="VirtualizingPanel.IsVirtualizingWhenGrouping" Value="True" />
     <Setter Property="ColumnHeaderStyle" Value="{StaticResource SheetColumnHeader}" />
@@ -906,4 +910,88 @@
       </Trigger>
     </Style.Triggers>
   </Style>
+  <!-- Grouped sheets (system sheets, SISO Mapping, SISO Entity List): rows under full-width dividers by Kind › Domain ›
+       Category, a slate ladder (Kind dark with white text, Domain, Category lightest). Click a divider to open or close its
+       group; the sheet's GroupState keeps it, with the workbook. A level the last group does not have shows no divider. -->
+  <views:GroupCountConverter x:Key="GroupCount" />
+  <!-- A group's rows on a virtualizing panel, as the grid's own: only the rows on screen are built, in groups of thousands too. -->
+  <ItemsPanelTemplate x:Key="GroupRowsPanel">
+    <VirtualizingStackPanel />
+  </ItemsPanelTemplate>
+  <Style x:Key="GroupDividerButton" TargetType="views:GroupHeaderButton">
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="views:GroupHeaderButton">
+          <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="0,0,0,1" Height="27">
+            <!-- The name and count stay at the left of the window when the sheet scrolls right, so a divider is never an unlabelled bar. -->
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0" TextElement.Foreground="{TemplateBinding Foreground}">
+              <StackPanel.RenderTransform>
+                <TranslateTransform X="{Binding HorizontalOffset, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" />
+              </StackPanel.RenderTransform>
+              <TextBlock x:Name="Chevron" Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="10" VerticalAlignment="Center" Margin="0,1,10,0" />
+              <TextBlock Text="{Binding Name}" />
+              <TextBlock FontWeight="Normal" Margin="16,0,0,0" Opacity="0.85">
+                <TextBlock.Text>
+                  <MultiBinding Converter="{StaticResource GroupCount}">
+                    <Binding Path="ItemCount" />
+                    <Binding Path="DataContext.RowsAreTypes" RelativeSource="{RelativeSource AncestorType=DataGrid}" />
+                  </MultiBinding>
+                </TextBlock.Text>
+              </TextBlock>
+            </StackPanel>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsChecked" Value="False">
+              <Setter TargetName="Chevron" Property="Text" Value="&#xE76C;" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <ControlTemplate x:Key="GroupDivider" TargetType="GroupItem">
+    <!-- The parts are named as in WPF's own GroupItem template (PART_Header, ItemsPresenter): the grid's virtualization finds the header by that name to size each group; unnamed, laying out 27,000 grouped rows took half a minute. -->
+    <DockPanel>
+      <views:GroupHeaderButton x:Name="PART_Header" DockPanel.Dock="Top" Style="{StaticResource GroupDividerButton}"
+                               Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                               Foreground="{TemplateBinding Foreground}" FontWeight="{TemplateBinding FontWeight}"
+                               GroupState="{Binding DataContext.GroupState, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                               AutomationProperties.Name="{Binding Name}" />
+      <!-- Shown from the start and hidden only once the sheet's state says closed: rows shown later (hidden, then shown) make
+           the grid lay out a whole group without virtualizing it, half a minute for the 27,000-row SISO Entity List. -->
+      <ItemsPresenter x:Name="ItemsPresenter" />
+    </DockPanel>
+    <ControlTemplate.Triggers>
+      <Trigger SourceName="PART_Header" Property="IsChecked" Value="False">
+        <Setter TargetName="ItemsPresenter" Property="Visibility" Value="Collapsed" />
+      </Trigger>
+      <DataTrigger Binding="{Binding Name}" Value="">
+        <Setter TargetName="PART_Header" Property="Visibility" Value="Collapsed" />
+      </DataTrigger>
+    </ControlTemplate.Triggers>
+  </ControlTemplate>
+  <Style x:Key="KindGroup" TargetType="GroupItem">
+    <Setter Property="Template" Value="{StaticResource GroupDivider}" />
+    <Setter Property="Background" Value="{DynamicResource GroupKindBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GroupKindLineBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource GroupKindTextBrush}" />
+    <Setter Property="FontWeight" Value="Bold" />
+  </Style>
+  <Style x:Key="DomainGroup" TargetType="GroupItem">
+    <Setter Property="Template" Value="{StaticResource GroupDivider}" />
+    <Setter Property="Background" Value="{DynamicResource GroupDomainBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GroupDomainLineBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource GroupTextBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style x:Key="CategoryGroup" TargetType="GroupItem">
+    <Setter Property="Template" Value="{StaticResource GroupDivider}" />
+    <Setter Property="Background" Value="{DynamicResource GroupCategoryBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GroupCategoryLineBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource GroupTextBrush}" />
+    <Setter Property="FontWeight" Value="Normal" />
+  </Style>
+
 </ResourceDictionary>

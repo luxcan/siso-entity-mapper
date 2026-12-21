@@ -3,6 +3,7 @@ using System.Xml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
+using SisoEntityMapper.Core.Sheets;
 using CustomColumnDefinition = SisoEntityMapper.Core.CustomColumnDefinition;
 
 namespace SisoEntityMapper.Infrastructure.Tables;
@@ -28,24 +29,106 @@ internal static class XlsxTable
 
         WorksheetPart sheetPart = workbookPart.AddNewPart<WorksheetPart>();
         var data = new SheetData();
+        var merged = new MergeCells();
         IReadOnlySet<int> textColumns = table.TextColumns ?? new HashSet<int>();
         data.Append(Row(1, table.Headers.Select(h => new ExportCell(h)), _ => BoldStyle));
+        uint index = 2;
+        string? kind = null, domain = null, category = null;
         for (int i = 0; i < table.Rows.Count; i++)
         {
-            data.Append(Row((uint)(i + 2), table.Rows[i], c => textColumns.Contains(c) ? TextStyle : PlainStyle));
+            byte level = 0;
+            if (table.RowGroups is { } groups)
+            {
+                // A grey row before each new Kind, Domain and Category; the rows under it are one outline level deeper.
+                SisoGroup group = groups[i];
+                if (group.KindLabel != kind)
+                {
+                    data.Append(GroupRow(index++, group.KindLabel, 0, KindStyle, table.Headers.Count, merged));
+                    (kind, domain, category) = (group.KindLabel, null, null);
+                }
+
+                if (group.DomainLabel.Length > 0 && group.DomainLabel != domain)
+                {
+                    data.Append(GroupRow(index++, group.DomainLabel, 1, DomainStyle, table.Headers.Count, merged));
+                    (domain, category) = (group.DomainLabel, null);
+                }
+
+                if (group.CategoryLabel.Length > 0 && group.CategoryLabel != category)
+                {
+                    data.Append(GroupRow(index++, group.CategoryLabel, 2, CategoryStyle, table.Headers.Count, merged));
+                    category = group.CategoryLabel;
+                }
+
+                level = group.IsNotListed ? (byte)1 : (byte)3;
+            }
+
+            Row row = Row(index++, table.Rows[i], c => textColumns.Contains(c) ? TextStyle : PlainStyle);
+            if (level > 0)
+            {
+                row.OutlineLevel = level;
+            }
+
+            data.Append(row);
         }
 
-        sheetPart.Worksheet = new Worksheet(
-            new SheetViews(new SheetView(new Pane
-            {
-                VerticalSplit = 1,
-                TopLeftCell = "A2",
-                ActivePane = PaneValues.BottomLeft,
-                State = PaneStateValues.Frozen,
-            }) { WorkbookViewId = 0 }),
-            Columns(table, textColumns),
-            data);
+        var worksheet = new Worksheet();
+        if (table.RowGroups is not null)
+        {
+            // Each group row sits above the rows it groups, so Excel's − / + boxes and 1 2 3 4 buttons collapse them.
+            worksheet.Append(new SheetProperties(new OutlineProperties { SummaryBelow = false }));
+        }
+
+        worksheet.Append(new SheetViews(new SheetView(new Pane
+        {
+            VerticalSplit = 1,
+            TopLeftCell = "A2",
+            ActivePane = PaneValues.BottomLeft,
+            State = PaneStateValues.Frozen,
+        }) { WorkbookViewId = 0 }));
+        if (table.RowGroups is not null)
+        {
+            worksheet.Append(new SheetFormatProperties { DefaultRowHeight = 15, OutlineLevelRow = 3 });
+        }
+
+        worksheet.Append(Columns(table, textColumns));
+        worksheet.Append(data);
+        if (merged.HasChildren)
+        {
+            worksheet.Append(merged);
+        }
+
+        sheetPart.Worksheet = worksheet;
         workbookPart.Workbook.AppendChild(new Sheets(new Sheet { Id = workbookPart.GetIdOfPart(sheetPart), SheetId = 1, Name = SheetName }));
+    }
+
+    /// <summary>A grey group row: its text in the first cell, merged across every column, at an outline level.</summary>
+    private static Row GroupRow(uint index, string text, byte level, uint style, int columnCount, MergeCells merged)
+    {
+        string number = index.ToString(CultureInfo.InvariantCulture);
+        var row = new Row { RowIndex = index };
+        if (level > 0)
+        {
+            row.OutlineLevel = level;
+        }
+
+        row.Append(new Cell
+        {
+            CellReference = "A" + number,
+            DataType = CellValues.InlineString,
+            InlineString = new InlineString(new Text(text) { Space = SpaceProcessingModeValues.Preserve }),
+            StyleIndex = style,
+        });
+        for (int c = 1; c < columnCount; c++)
+        {
+            row.Append(new Cell { CellReference = ColumnName(c) + number, StyleIndex = style });
+        }
+
+        if (columnCount > 1)
+        {
+            merged.Append(new MergeCell { Reference = $"A{number}:{ColumnName(columnCount - 1)}{number}" });
+        }
+
+        return row;
     }
 
     /// <exception cref="FormatException">
@@ -77,6 +160,7 @@ internal static class XlsxTable
         }
 
         SharedStringTable? shared = workbookPart.SharedStringTablePart?.SharedStringTable;
+        HashSet<uint> mergedRows = MergedRows(sheetPart.Worksheet);
         var records = new List<TableRecord>();
         uint rowNumber = 0;
         foreach (Row row in sheetPart.Worksheet?.GetFirstChild<SheetData>()?.Elements<Row>() ?? [])
@@ -102,11 +186,40 @@ internal static class XlsxTable
 
             if (fields.Any(f => f.Length > 0))
             {
-                records.Add(new TableRecord((int)rowNumber, fields));
+                records.Add(new TableRecord((int)rowNumber, fields, mergedRows.Contains(rowNumber)));
             }
         }
 
         return records;
+    }
+
+    /// <summary>The rows whose first cell is merged across that one row ("A5:F5"), as a grouped export writes its group rows.</summary>
+    private static HashSet<uint> MergedRows(Worksheet? worksheet)
+    {
+        var rows = new HashSet<uint>();
+        foreach (MergeCell merge in worksheet?.Elements<MergeCells>().SelectMany(m => m.Elements<MergeCell>()) ?? [])
+        {
+            string[] ends = (merge.Reference?.Value ?? string.Empty).Split(':');
+            if (ends.Length == 2 && RowOf(ends[0], "A") is uint first && RowOf(ends[1], null) == first)
+            {
+                rows.Add(first);
+            }
+        }
+
+        return rows;
+    }
+
+    /// <summary>The row number of a cell reference ("A5" is 5), when its column is <paramref name="column"/> (any when null).</summary>
+    private static uint? RowOf(string reference, string? column)
+    {
+        int digits = 0;
+        while (digits < reference.Length && char.IsAsciiLetter(reference[digits]))
+        {
+            digits++;
+        }
+
+        bool columnMatches = column is null ? digits > 0 : string.Equals(reference[..digits], column, StringComparison.OrdinalIgnoreCase);
+        return columnMatches && uint.TryParse(reference.AsSpan(digits), NumberStyles.None, CultureInfo.InvariantCulture, out uint row) ? row : null;
     }
 
     private static Row Row(uint index, IEnumerable<ExportCell> cells, Func<int, uint> styleOf)
@@ -156,17 +269,35 @@ internal static class XlsxTable
     private const uint PlainStyle = 0;
     private const uint BoldStyle = 1;
     private const uint TextStyle = 2;
+    private const uint KindStyle = 3;
+    private const uint DomainStyle = 4;
+    private const uint CategoryStyle = 5;
     private const uint TextNumberFormat = 49; // Excel's built-in "@" (Text) format
 
-    /// <summary>Styles by index: <see cref="PlainStyle"/>, <see cref="BoldStyle"/> (the header row), <see cref="TextStyle"/>.</summary>
+    /// <summary>
+    /// Styles by index: <see cref="PlainStyle"/>, <see cref="BoldStyle"/> (the header row), <see cref="TextStyle"/>, and the
+    /// group rows in the sheet's slate ladder: <see cref="KindStyle"/> dark slate with white bold text,
+    /// <see cref="DomainStyle"/> bold, <see cref="CategoryStyle"/> lightest.
+    /// </summary>
     private static Stylesheet Stylesheet() => new(
-        new Fonts(new Font(), new Font(new Bold())),
-        new Fills(new Fill(new PatternFill { PatternType = PatternValues.None }), new Fill(new PatternFill { PatternType = PatternValues.Gray125 })),
+        new Fonts(new Font(), new Font(new Bold()), new Font(new Bold(), new Color { Rgb = "FFFFFFFF" })),
+        new Fills(
+            new Fill(new PatternFill { PatternType = PatternValues.None }),
+            new Fill(new PatternFill { PatternType = PatternValues.Gray125 }),
+            SolidFill("FF3B4654"),
+            SolidFill("FFD5DEE8"),
+            SolidFill("FFEAEFF5")),
         new Borders(new Border()),
         new CellFormats(
             new CellFormat(),
             new CellFormat { FontId = 1, ApplyFont = true },
-            new CellFormat { NumberFormatId = TextNumberFormat, ApplyNumberFormat = true }));
+            new CellFormat { NumberFormatId = TextNumberFormat, ApplyNumberFormat = true },
+            new CellFormat { FontId = 2, FillId = 2, ApplyFont = true, ApplyFill = true },
+            new CellFormat { FontId = 1, FillId = 3, ApplyFont = true, ApplyFill = true },
+            new CellFormat { FontId = 0, FillId = 4, ApplyFill = true }));
+
+    private static Fill SolidFill(string argb) =>
+        new(new PatternFill(new ForegroundColor { Rgb = argb }, new BackgroundColor { Indexed = 64 }) { PatternType = PatternValues.Solid });
 
     private static string TextOf(Cell cell, SharedStringTable? shared)
     {

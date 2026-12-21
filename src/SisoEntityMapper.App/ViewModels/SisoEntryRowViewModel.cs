@@ -41,6 +41,30 @@ public sealed partial class SisoEntryRowViewModel : ObservableObject, ICellTextC
 
     public int? SheetRow { get; private set; }
 
+    /// <summary>The Kind divider the row sits under when grouped, e.g. "Platform · Kind 1".</summary>
+    public string GroupKind { get; private set; } = Core.Sheets.SisoGroup.NotListedLabel;
+
+    /// <summary>The Domain divider, e.g. "Land · Domain 1:1".</summary>
+    public string GroupDomain { get; private set; } = string.Empty;
+
+    /// <summary>The Category divider, e.g. "Tank · Category 1:1:*:1".</summary>
+    public string GroupCategory { get; private set; } = string.Empty;
+
+    internal long GroupOrder { get; private set; } = Core.Sheets.SisoGroup.NotListed.Order;
+
+    /// <summary>Its place in a grouped list: its sheet row, or just after the row a new row was added below.</summary>
+    internal double SortRow { get; private set; } = double.MaxValue;
+
+    /// <summary>Puts the row in its group, sorted by <paramref name="sortRow"/> within it.</summary>
+    internal void SetGroup(Core.Sheets.SisoGroup group, double sortRow)
+    {
+        (GroupKind, GroupDomain, GroupCategory, GroupOrder, SortRow) = (group.KindLabel, group.DomainLabel, group.CategoryLabel, group.Order, sortRow);
+    }
+
+    /// <summary>A new row added below <paramref name="near"/>: same group, sorted just after it, so it opens where the user right-clicked.</summary>
+    internal void SetGroupNear(SisoEntryRowViewModel near) =>
+        (GroupKind, GroupDomain, GroupCategory, GroupOrder, SortRow) = (near.GroupKind, near.GroupDomain, near.GroupCategory, near.GroupOrder, near.SortRow + 0.5);
+
     /// <summary>The code; typing it is how a new row becomes a custom entity, and how an unused custom entry's code changes.</summary>
     public string Code
     {

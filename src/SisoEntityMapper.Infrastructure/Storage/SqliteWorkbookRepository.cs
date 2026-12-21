@@ -17,6 +17,9 @@ internal static class SqliteWorkbookRepository
     private const string CreatedUtcKey = "created_utc";
     private const string SisoFieldNamesKey = "siso_field_names";
 
+    /// <summary>A sheet's group state is the setting "group_state:" + its key, the turned groups as a JSON list.</summary>
+    private const string GroupStatePrefix = "group_state:";
+
     public static void WriteNewFileSettings(SqliteConnection connection, DateTime createdUtc)
     {
         using SqliteTransaction transaction = connection.BeginTransaction();
@@ -47,6 +50,18 @@ internal static class SqliteWorkbookRepository
 
             LoadSystemsAndColumns(connection, transaction, workbook);
             LoadEntities(connection, transaction, workbook);
+            foreach ((string key, string value) in settings.Where(s => s.Key.StartsWith(GroupStatePrefix, StringComparison.Ordinal)))
+            {
+                // Only how groups were left open or closed: a state that can't be read is dropped, not the workbook.
+                try
+                {
+                    workbook.SetGroupState(key[GroupStatePrefix.Length..], System.Text.Json.JsonSerializer.Deserialize<List<string>>(value) ?? []);
+                }
+                catch (System.Text.Json.JsonException)
+                {
+                }
+            }
+
             transaction.Commit();
             return workbook;
         }
@@ -73,7 +88,30 @@ internal static class SqliteWorkbookRepository
         PutSetting(connection, transaction, CustomExtraMinKey, workbook.CustomExtraMin.ToString(CultureInfo.InvariantCulture));
         PutSetting(connection, transaction, SisoVersionKey, workbook.SisoVersion);
         SaveSystemsAndColumns(connection, transaction, workbook);
+        SaveGroupStates(connection, transaction, workbook);
         transaction.Commit();
+    }
+
+    /// <summary>Saves only which groups each sheet has open or closed (a click on a divider), in one transaction.</summary>
+    public static void SaveGroupStates(SqliteConnection connection, Workbook workbook)
+    {
+        using SqliteTransaction transaction = connection.BeginTransaction();
+        SaveGroupStates(connection, transaction, workbook);
+        transaction.Commit();
+    }
+
+    private static void SaveGroupStates(SqliteConnection connection, SqliteTransaction transaction, Workbook workbook)
+    {
+        using (SqliteCommand clear = Command(connection, transaction, "DELETE FROM setting WHERE key LIKE $prefix"))
+        {
+            clear.Parameters.AddWithValue("$prefix", GroupStatePrefix + "%");
+            clear.ExecuteNonQuery();
+        }
+
+        foreach ((string key, IReadOnlyCollection<string> names) in workbook.LiveGroupStates())
+        {
+            PutSetting(connection, transaction, GroupStatePrefix + key, System.Text.Json.JsonSerializer.Serialize(names));
+        }
     }
 
     /// <summary>Replaces the imported SISO entries, the SISO version and its field names, in one transaction. Custom entries and mappings are untouched.</summary>
@@ -162,8 +200,8 @@ internal static class SqliteWorkbookRepository
             while (reader.Read())
             {
                 long systemId = reader.GetInt64(0);
-                NativeEntity entity = workbook.RestoreEntity(systemId, reader.GetInt64(1), reader.GetString(2));
-                workbook.SetEntityType(systemId, entity.Id, reader.GetString(3));
+                // Name and type together: a system may hold the same name more than once, each with its own type.
+                NativeEntity entity = workbook.RestoreEntity(systemId, reader.GetInt64(1), reader.GetString(2), reader.GetString(3));
                 workbook.SetEntitySiso(systemId, entity.Id, reader.GetString(4));
             }
         }

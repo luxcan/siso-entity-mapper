@@ -122,7 +122,6 @@ namespace SisoEntityMapper.App.Resources
         public static string EntityImportFailedTitle => ResourceManager.GetString("EntityImportFailedTitle", Culture)!;
         public static string EntityImportFailedMessage => ResourceManager.GetString("EntityImportFailedMessage", Culture)!;
         public static string EntityImportedMessage => ResourceManager.GetString("EntityImportedMessage", Culture)!;
-        public static string EntityImportSkippedColumns => ResourceManager.GetString("EntityImportSkippedColumns", Culture)!;
         public static string TemplateFileName => ResourceManager.GetString("TemplateFileName", Culture)!;
         public static string DeleteCustomEntry => ResourceManager.GetString("DeleteCustomEntry", Culture)!;
         public static string DeleteCustomEntryTitle => ResourceManager.GetString("DeleteCustomEntryTitle", Culture)!;
@@ -153,6 +152,8 @@ namespace SisoEntityMapper.App.Resources
         public static string AndMore => ResourceManager.GetString("AndMore", Culture)!;
         public static string CountEntity => ResourceManager.GetString("CountEntity", Culture)!;
         public static string CountEntities => ResourceManager.GetString("CountEntities", Culture)!;
+        public static string CountType => ResourceManager.GetString("CountType", Culture)!;
+        public static string CountTypes => ResourceManager.GetString("CountTypes", Culture)!;
         public static string CountEntityTitle => ResourceManager.GetString("CountEntityTitle", Culture)!;
         public static string CountEntitiesTitle => ResourceManager.GetString("CountEntitiesTitle", Culture)!;
         public static string CountCustomColumn => ResourceManager.GetString("CountCustomColumn", Culture)!;
@@ -179,6 +180,9 @@ namespace SisoEntityMapper.App.Resources
         public static string TypeNameFirst => ResourceManager.GetString("TypeNameFirst", Culture)!;
         public static string XmlFileFilter => ResourceManager.GetString("XmlFileFilter", Culture)!;
         public static string ColumnsButton => ResourceManager.GetString("ColumnsButton", Culture)!;
+        public static string GroupButton => ResourceManager.GetString("GroupButton", Culture)!;
+        public static string GroupTip => ResourceManager.GetString("GroupTip", Culture)!;
+        public static string GroupTypesTip => ResourceManager.GetString("GroupTypesTip", Culture)!;
         public static string CustomColumnsTitle => ResourceManager.GetString("CustomColumnsTitle", Culture)!;
         public static string CustomColumnsHelp => ResourceManager.GetString("CustomColumnsHelp", Culture)!;
         public static string AddColumn => ResourceManager.GetString("AddColumn", Culture)!;
@@ -227,6 +231,8 @@ namespace SisoEntityMapper.App.Resources
         public static string DetailsNotListed => ResourceManager.GetString("DetailsNotListed", Culture)!;
 
         public static string DetailsUserFormat => ResourceManager.GetString("DetailsUserFormat", Culture)!;
+        public static string DetailsUserTypedFormat => ResourceManager.GetString("DetailsUserTypedFormat", Culture)!;
+        public static string DetailsNoEntityType => ResourceManager.GetString("DetailsNoEntityType", Culture)!;
 
         public static string DetailsNotUsed => ResourceManager.GetString("DetailsNotUsed", Culture)!;
 
@@ -412,8 +418,6 @@ namespace SisoEntityMapper.App.Resources
         public static string MappingSystemTip => ResourceManager.GetString("MappingSystemTip", Culture)!;
         public static string GoToEntityRow => ResourceManager.GetString("GoToEntityRow", Culture)!;
         public static string TableFileFilter => ResourceManager.GetString("TableFileFilter", Culture)!;
-        public static string SaveTableFilter => ResourceManager.GetString("SaveTableFilter", Culture)!;
-        public static string CsvFileFilter => ResourceManager.GetString("CsvFileFilter", Culture)!;
         public static string ExcelFileFilter => ResourceManager.GetString("ExcelFileFilter", Culture)!;
         public static string ImportExportButton => ResourceManager.GetString("ImportExportButton", Culture)!;
         public static string ImportExportTip => ResourceManager.GetString("ImportExportTip", Culture)!;
@@ -426,10 +430,11 @@ namespace SisoEntityMapper.App.Resources
         public static string ExportSystemTitle => ResourceManager.GetString("ExportSystemTitle", Culture)!;
         public static string ExportIntro => ResourceManager.GetString("ExportIntro", Culture)!;
         public static string ExportFormat => ResourceManager.GetString("ExportFormat", Culture)!;
-        public static string FormatCsv => ResourceManager.GetString("FormatCsv", Culture)!;
         public static string FormatExcel => ResourceManager.GetString("FormatExcel", Culture)!;
         public static string ExportRowsOf => ResourceManager.GetString("ExportRowsOf", Culture)!;
         public static string ExportShownRows => ResourceManager.GetString("ExportShownRows", Culture)!;
+        public static string ExportGroupRows => ResourceManager.GetString("ExportGroupRows", Culture)!;
+        public static string ExportGroupRowsTip => ResourceManager.GetString("ExportGroupRowsTip", Culture)!;
         public static string ExportColumnsTitle => ResourceManager.GetString("ExportColumnsTitle", Culture)!;
         public static string ExportForReimport => ResourceManager.GetString("ExportForReimport", Culture)!;
         public static string ExportEverything => ResourceManager.GetString("ExportEverything", Culture)!;
@@ -439,7 +444,6 @@ namespace SisoEntityMapper.App.Resources
         public static string ExportGroupSiso => ResourceManager.GetString("ExportGroupSiso", Culture)!;
         public static string ExportAlways => ResourceManager.GetString("ExportAlways", Culture)!;
         public static string ExportPreviewRows => ResourceManager.GetString("ExportPreviewRows", Culture)!;
-        public static string ExportPreviewLines => ResourceManager.GetString("ExportPreviewLines", Culture)!;
         public static string ExportCanImportBack => ResourceManager.GetString("ExportCanImportBack", Culture)!;
         public static string ExportCannotImportBack => ResourceManager.GetString("ExportCannotImportBack", Culture)!;
         public static string ExportRemember => ResourceManager.GetString("ExportRemember", Culture)!;

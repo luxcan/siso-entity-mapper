@@ -38,8 +38,8 @@ Infrastructure services that turn external files into domain data and back:
 - UTF-8 (with or without BOM). Comma separator. Quoted fields per RFC 4180. Header row required.
 - **Required headers:** `Entity Name`, `Entity Type`. Optional: `SISO Entity Type` (left out → the entities import unmapped), and custom columns by name (case-insensitive), with or without their unit in brackets, e.g. `RCS` or `RCS (dBsm)`.
 - **Validation:**
-  - Unknown headers are **skipped**, and the success message names each once. A header that looks like a known column (same letters and digits, or one typo away for names of 6+ letters, e.g. `SISO Entity Types`; `Entity Note` is a column of its own and is skipped) is an **error**, so a typo never drops its values.
-  - Within a row: an invalid Entity Type, a non-numeric value in a Number column, or a duplicate entity name → errors collected per row (line number + reason), and nothing is imported.
+  - Unknown headers are **skipped quietly** (decided 2026-12-21: the success message no longer names them). A header that looks like a known column (same letters and digits, or one typo away for names of 6+ letters, e.g. `SISO Entity Types`; `Entity Note` is a column of its own and is skipped) is an **error**, so a typo never drops its values.
+  - Within a row: an invalid Entity Type, a non-numeric value in a Number column, or a duplicate entity (the same name with the same Entity Type; the same name with another type is fine) → errors collected per row (line number + reason), and nothing is imported.
   - Unknown or unparseable SISO codes are **allowed**. They are kept as typed and show `Not in SISO Entity List` in Check.
 
 ### Bundled SISO entity list
@@ -55,7 +55,7 @@ Infrastructure services that turn external files into domain data and back:
 
 - `EntityImporter.Read(stream, format, workbook, systemId)` reads CSV or Excel (.xlsx) → `EntityImportResult(Rows, Errors, SkippedHeaders)`; `Apply(...)` adds the rows only when there are no errors. (Planned as `EntityCsvImporter`; renamed when Excel import was added.)
 - **Headers are matched by name, in any order** (case and extra spaces ignored). Custom columns by name or `Name (Unit)`; a clearly different unit is an unknown header and is skipped. `SISO Name`, `SISO Status` and `Check` are accepted and ignored, so an exported file imports back unchanged; so is `Fallback Target` from older files. Excel cells right of the last header are ignored.
-- **Errors** (all reported, nothing imported): a header that looks like a known column, a missing required header (Entity Name, Entity Type), two headers for the same column, more values than headers (CSV only), blank or duplicate entity name (in the file or already in the system), invalid Entity Type, non-number in a Number column, malformed quotes. Messages are plain sentences that say what to do, e.g. "Line 3: Entity Type "1:2:3" is not valid. An entity type needs 7 numbers separated by ':', …".
+- **Errors** (all reported, nothing imported): a header that looks like a known column, a missing required header (Entity Name, Entity Type), two headers for the same column, more values than headers (CSV only), blank entity name, or the same name with the same Entity Type (in the file or already in the system; the same name with a different type imports), invalid Entity Type, non-number in a Number column, malformed quotes. Messages are plain sentences that say what to do, e.g. "Line 3: Entity Type "1:2:3" is not valid. An entity type needs 7 numbers separated by ':', …".
 - **Export** (the Export dialog, PRP 06) writes the chosen columns in the sheet's order, as CSV or Excel: Entity Name (always), Entity Type, custom columns (`Name (Unit)`), SISO Entity Type, SISO Name, SISO Status, Check. Fallback Target is no longer exported. CRLF; write the file as UTF-8 with BOM (`EntityCsvColumns.FileEncoding`) so Excel reads non-ASCII names.
 - The custom-column number rule lives in `CustomColumnDefinition.IsValidValue` (Core), shared by the sheet and the import.
 
@@ -106,9 +106,9 @@ Run the shared gates from PRP 00. Required tests:
 - **XML:** the fixture yields the expected count, a few exact codes with their path names, the version string, a warning for the duplicate, and a clear error (nothing imported) for a truncated file.
 - **CSV import:**
   - the happy path with custom columns, with and without units in the header
-  - unknown headers → skipped and listed once; a look-alike header (`SISO Entity Types`) → error
+  - unknown headers → skipped (the result still lists them; the app does not show them); a look-alike header (`SISO Entity Types`) → error
   - a non-numeric Number value → a row error with its line number
-  - a duplicate entity name → error
+  - the same name with the same Entity Type → error; the same name with a different type → imported
   - an unknown SISO code is kept
   - quoted commas and quotes inside values
 - **CSV export:** export → import gives the same entities and values.
@@ -117,3 +117,7 @@ Run the shared gates from PRP 00. Required tests:
 
 - [x] The importer is verified against the real SISO-REF-010 XML structure (fixture from the user's file).
 - [x] No CSV or XML packages added; all tests pass.
+
+### Grouped export rows (2026-12-21)
+
+- An Excel export grouped by Kind › Domain › Category has a grey group row before each group ("Platform · Kind 1", "Land · Domain 1:1", "Tank · Category 1:1:*:1", "No SISO type in the list"). The import skips a row whose only filled cell reads like one (`SisoGroup.IsGroupRow`), so the file imports back.

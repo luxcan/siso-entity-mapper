@@ -36,26 +36,19 @@
           <RowDefinition Height="Auto" />
           <RowDefinition Height="*" />
         </Grid.RowDefinitions>
+        <!-- Exports are Excel only (decided 2026-12-21); CSV files can still be imported. -->
         <StackPanel>
           <TextBlock Text="{x:Static res:Strings.ExportFormat}" Style="{StaticResource ChoiceLabel}" />
-          <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" ClipToBounds="True">
-            <Grid>
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition />
-                <ColumnDefinition Width="1" />
-                <ColumnDefinition />
-              </Grid.ColumnDefinitions>
-              <RadioButton Style="{StaticResource SwitchHalf}" Content="{x:Static res:Strings.FormatCsv}" IsChecked="{Binding IsCsv}" GroupName="ExportFormat" Margin="1,1,0,1" />
-              <Border Grid.Column="1" Background="{DynamicResource BorderBrush}" />
-              <RadioButton Grid.Column="2" Style="{StaticResource SwitchHalf}" Content="{x:Static res:Strings.FormatExcel}" IsChecked="{Binding IsExcel}" GroupName="ExportFormat" Margin="0,1,1,1" />
-            </Grid>
-          </Border>
+          <TextBlock Text="{x:Static res:Strings.FormatExcel}" />
         </StackPanel>
 
         <StackPanel Grid.Row="1" Margin="0,12,0,0">
           <TextBlock Text="{Binding RowsTitle}" Style="{StaticResource ChoiceLabel}" />
           <RadioButton Style="{StaticResource RoundChoice}" Content="{Binding AllRowsText}" IsChecked="{Binding AllRows}" GroupName="ExportRows" />
           <RadioButton Style="{StaticResource RoundChoice}" Content="{x:Static res:Strings.ExportShownRows}" IsChecked="{Binding OnlyShownRows}" IsEnabled="{Binding IsFiltered}" GroupName="ExportRows" />
+          <!-- Grouped like the sheet: grey group rows Excel can collapse. -->
+          <CheckBox Style="{StaticResource TickBox}" Content="{x:Static res:Strings.ExportGroupRows}" IsChecked="{Binding GroupRows}" Margin="0,6,0,0"
+                    ToolTip="{x:Static res:Strings.ExportGroupRowsTip}" />
         </StackPanel>
 
         <StackPanel Grid.Row="2" Margin="0,12,0,0">
@@ -99,14 +92,8 @@
 
       <!-- Right: the preview, then whether the file imports back. -->
       <StackPanel Grid.Column="2">
-        <TextBlock Text="{Binding PreviewTitle}" Style="{StaticResource ChoiceLabel}" Margin="0,0,0,10" />
-        <views:TablePreview Headers="{Binding PreviewHeaders}" Rows="{Binding PreviewRows}" Visibility="{Binding IsExcel, Converter={StaticResource BoolToVisibility}}" />
-        <Border BorderBrush="{DynamicResource GridLineBrush}" BorderThickness="1" CornerRadius="4" Background="{DynamicResource SubtleBrush}" Padding="12,10"
-                Visibility="{Binding IsCsv, Converter={StaticResource BoolToVisibility}}">
-          <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="300">
-            <TextBlock Text="{Binding PreviewText}" FontFamily="Consolas, Cascadia Mono" FontSize="12" LineHeight="18" TextWrapping="Wrap" />
-          </ScrollViewer>
-        </Border>
+        <TextBlock Text="{x:Static res:Strings.ExportPreviewRows}" Style="{StaticResource ChoiceLabel}" Margin="0,0,0,10" />
+        <views:TablePreview Headers="{Binding PreviewHeaders}" Rows="{Binding PreviewRows}" />
         <Border Margin="0,10,0,0">
           <Border.Style>
             <Style TargetType="Border" BasedOn="{StaticResource NoteBox}">

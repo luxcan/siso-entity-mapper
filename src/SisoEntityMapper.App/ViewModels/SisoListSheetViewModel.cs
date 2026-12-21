@@ -47,8 +47,37 @@ public sealed partial class SisoListSheetViewModel : SheetViewModel
     public SisoListSheetViewModel(ISheetHost host)
         : base(host, SheetKind.SisoEntityList, null, Strings.SisoEntityList)
     {
+        UseGroupState(collapsedByDefault: false); // every group open until the user closes one, as on the other tabs; saved with the workbook
         Rebuild();
     }
+
+    // ---- Grouping by the type's Kind › Domain › Category ----
+
+    /// <summary>The list under Kind, Domain and Category dividers (on by default); off, one list in code order.</summary>
+    [ObservableProperty]
+    public partial bool IsGrouped { get; set; } = true;
+
+    public override bool RowsAreTypes => true;
+
+    partial void OnIsGroupedChanged(bool value)
+    {
+        if (!RequestEndEdit())
+        {
+            _rebuildAfterEdit = true; // a refused code keeps the row open; regroup once its edit ends, not under it
+            return;
+        }
+
+        Rebuild(); // the rows in grouped order, or in code order
+    }
+
+    protected override IEnumerable<string> GroupNamesOf(object item) =>
+        item is SisoEntryRowViewModel row ? [row.GroupKind, row.GroupDomain, row.GroupCategory] : [];
+
+    /// <summary>
+    /// Groups the view. The rows are already in grouped order (<see cref="Rebuild"/>), so the view groups without sorting:
+    /// a sorting view would take half a minute to group 27,000 rows.
+    /// </summary>
+    private void ApplyGrouping() => GroupRows<SisoEntryRowViewModel>(RowsView, IsGrouped, order: null);
 
     [ObservableProperty]
     public partial ObservableCollection<SisoEntryRowViewModel> Rows { get; private set; }
@@ -251,6 +280,15 @@ public sealed partial class SisoListSheetViewModel : SheetViewModel
         }
 
         var row = new SisoEntryRowViewModel(this, null, null);
+        if (near is not null)
+        {
+            row.SetGroupNear(near); // grouped, the new row opens in near's group, just below it
+        }
+        else if (Rows.FirstOrDefault() is { } first)
+        {
+            row.SetGroup(new SisoGroup(first.GroupKind, first.GroupDomain, first.GroupCategory, first.GroupOrder), -1);
+        }
+
         _addedNear = near;
         int at = near is null ? 0 : Rows.IndexOf(near) + 1;
         Rows.Insert(at, row);
@@ -683,6 +721,7 @@ public sealed partial class SisoListSheetViewModel : SheetViewModel
     {
         UsageIndex usage = UsageIndex.Build(Workbook);
         IReadOnlyList<SisoEntry> entries = Workbook.SisoList.Entries;
+        var groups = new SisoGroups(Workbook.SisoList, Workbook.SisoFieldNames);
         var rows = new List<SisoEntryRowViewModel>(entries.Count);
         for (int i = 0; i < entries.Count; i++)
         {
@@ -693,12 +732,16 @@ public sealed partial class SisoListSheetViewModel : SheetViewModel
                 i + EntityCheck.FirstDataRow,
                 usage.SystemsUsing(entry.Code).Select(s => s.Name).ToList(),
                 CustomEntryCheck.Evaluate(entry, Workbook.SisoList, Workbook.CustomExtraMin));
+            row.SetGroup(groups.Of(entry.Code), i);
             SetStatusOf(row);
             rows.Add(row);
         }
 
-        Rows = new ObservableCollection<SisoEntryRowViewModel>(rows);
+        // Grouped: the rows in group order (Kind › Domain › Category, then code), so the view only has to group them.
+        IEnumerable<SisoEntryRowViewModel> ordered = IsGrouped ? rows.OrderBy(r => r.GroupOrder).ThenBy(r => r.SortRow) : rows;
+        Rows = new ObservableCollection<SisoEntryRowViewModel>(ordered);
         RowsView = new ListCollectionView(Rows) { Filter = IsShown };
+        ApplyGrouping();
         ForgetHiddenCurrentCell(RowsView); // the rows are new: the old current row is not among them
         _filterAfterEdit = false;
 

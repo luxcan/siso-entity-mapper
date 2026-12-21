@@ -53,7 +53,14 @@ internal sealed class FakeDialogService : IDialogService
 
     public string? ChooseFileToOpen(string title, string filter) => FilesToOpen.Dequeue();
 
-    public string? ChooseFileToSave(string title, string filter, string fileName) => FilesToSave.Dequeue();
+    /// <summary>The file types the last Save dialog offered.</summary>
+    public string? LastSaveFilter { get; private set; }
+
+    public string? ChooseFileToSave(string title, string filter, string fileName)
+    {
+        LastSaveFilter = filter;
+        return FilesToSave.Dequeue();
+    }
 
     public PasswordPromptResult PromptPassword(PasswordPrompt prompt, Func<string, Task<string?>> attempt)
     {

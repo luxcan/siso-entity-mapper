@@ -233,14 +233,28 @@ public sealed partial class SisoTypeDetailsViewModel(ISisoTypeNavigator navigato
         return _workbook!.SisoList.TryGet(level, out SisoEntry entry) ? SisoNameParts.Of(entry.Name).Own : Strings.DetailsNotListed;
     }
 
+    /// <summary>
+    /// "System A · R_Tank"; with the entity type, "System A · R_Tank (20:100:7:1:0:0:0)", when the system has another
+    /// entity of that name (the same name is allowed with a different type), so the two can be told apart.
+    /// </summary>
+    private static string UserText(SimulationSystem system, NativeEntity entity)
+    {
+        bool shared = system.Entities.Any(e => e.Id != entity.Id && string.Equals(e.Name, entity.Name, StringComparison.OrdinalIgnoreCase));
+        if (!shared)
+        {
+            return string.Format(CultureInfo.CurrentCulture, Strings.DetailsUserFormat, system.Name, entity.Name);
+        }
+
+        string type = entity.EntityType.IsEmpty ? Strings.DetailsNoEntityType : entity.EntityType.Value;
+        return string.Format(CultureInfo.CurrentCulture, Strings.DetailsUserTypedFormat, system.Name, entity.Name, type);
+    }
+
     /// <summary>The entities that map to it, as links to their rows (several in a system are fine).</summary>
     private void BuildUsedBy(SisoEntityType code)
     {
         IReadOnlyList<(SimulationSystem System, NativeEntity Entity)> users = _workbook!.EntitiesMappedTo(code);
         UsedBy = users.Take(ShownItems)
-            .Select(u => new DetailLinkViewModel(
-                string.Format(CultureInfo.CurrentCulture, Strings.DetailsUserFormat, u.System.Name, u.Entity.Name),
-                new RelayCommand(() => _navigator.RevealEntity(u.System.Id, u.Entity.Id))))
+            .Select(u => new DetailLinkViewModel(UserText(u.System, u.Entity), new RelayCommand(() => _navigator.RevealEntity(u.System.Id, u.Entity.Id))))
             .ToList();
         string summary = users.Count switch
         {
