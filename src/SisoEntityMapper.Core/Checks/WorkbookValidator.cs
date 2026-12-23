@@ -17,11 +17,9 @@ public static class WorkbookValidator
     {
         ArgumentNullException.ThrowIfNull(workbook);
         var problems = new List<Problem>();
-        IReadOnlyList<CustomColumnDefinition> customColumns = workbook.CustomColumns;
-        int sisoColumn = SheetColumns.SystemSisoEntityTypeIndex(customColumns.Count);
-
         foreach (SimulationSystem system in workbook.Systems)
         {
+            int sisoColumn = system.IndexOf(SystemColumnKind.SisoEntityType);
             IReadOnlyList<CheckResult> checks = EntityCheck.EvaluateAll(system, workbook.SisoList);
             for (int row = 0; row < checks.Count; row++)
             {
@@ -31,13 +29,13 @@ public static class WorkbookValidator
                     problems.Add(SystemProblem(system, row, sisoColumn, SheetColumns.SisoEntityTypeName, checks[row].Text, entity.Name, severity));
                 }
 
-                for (int c = 0; c < customColumns.Count; c++)
+                for (int c = 0; c < system.Columns.Count; c++)
                 {
-                    CustomColumnDefinition column = customColumns[c];
-                    if (entity.CustomValues.TryGetValue(column.Id, out string? value) && !CustomColumnDefinition.IsValidValue(column.Type, value))
+                    if (system.Columns[c].CustomColumnId is long columnId
+                        && system.FindCustomColumn(columnId) is { } column
+                        && entity.CustomValues.TryGetValue(column.Id, out string? value) && !CustomColumnDefinition.IsValidValue(column.Type, value))
                     {
-                        int index = SheetColumns.SystemCustomColumnIndex(c);
-                        problems.Add(SystemProblem(system, row, index, column.HeaderText, NotANumberText, entity.Name, ProblemSeverity.Warning));
+                        problems.Add(SystemProblem(system, row, c, column.HeaderText, NotANumberText, entity.Name, ProblemSeverity.Warning));
                     }
                 }
             }

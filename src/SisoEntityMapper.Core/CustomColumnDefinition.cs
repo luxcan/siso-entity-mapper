@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace SisoEntityMapper.Core;
 
-/// <summary>A user-defined attribute column (e.g. RCS, IR) shown on every system sheet. The unit is a display label only.</summary>
+/// <summary>A user-defined attribute column (e.g. RCS, IR) on one system's sheet. The unit is a display label only.</summary>
 public sealed class CustomColumnDefinition
 {
     internal CustomColumnDefinition(long id, string name, string unit, CustomColumnType type)

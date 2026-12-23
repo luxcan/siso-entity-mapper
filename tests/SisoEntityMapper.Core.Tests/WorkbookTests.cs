@@ -1,3 +1,5 @@
+using SisoEntityMapper.Core.Sheets;
+
 namespace SisoEntityMapper.Core.Tests;
 
 public class WorkbookTests
@@ -163,24 +165,74 @@ public class WorkbookTests
     {
         var sample = new SampleWorkbook();
 
-        sample.Workbook.RenameCustomColumn(sample.Rcs.Id, "Radar Cross Section");
+        CustomColumnDefinition rcs = sample.Rcs;
 
-        Assert.Equal("Radar Cross Section (dBsm)", sample.Rcs.HeaderText);
-        Assert.Equal("5", sample.Entity("System B", "Fighter_Gen4_A").CustomValues[sample.Rcs.Id]);
+        sample.Workbook.RenameCustomColumn(rcs.Id, "Radar Cross Section");
+
+        Assert.Equal("Radar Cross Section (dBsm)", rcs.HeaderText);
+        Assert.Equal("5", sample.Entity("System B", "Fighter_Gen4_A").CustomValues[rcs.Id]);
+        Assert.Equal("RCS (dBsm)", sample.Column("System A", "RCS").HeaderText); // System A's own is not renamed
     }
 
     [Fact]
-    public void RemoveCustomColumn_RemovesItsValuesInEverySystem()
+    public void RemoveCustomColumn_RemovesItAndItsValues_AndLeavesOtherSystemsAlone()
     {
         var sample = new SampleWorkbook();
-        Assert.Equal(3, sample.Workbook.CountValues(sample.Rcs.Id));
+        CustomColumnDefinition rcs = sample.Rcs;
+        SimulationSystem systemB = sample.System("System B");
+        Assert.Equal(2, sample.Workbook.CountValues(rcs.Id));
 
-        sample.Workbook.RemoveCustomColumn(sample.Rcs.Id);
+        sample.Workbook.RemoveCustomColumn(rcs.Id);
 
-        Assert.DoesNotContain(sample.Rcs, sample.Workbook.CustomColumns);
-        Assert.All(
-            sample.Workbook.Systems.SelectMany(s => s.Entities),
-            e => Assert.False(e.CustomValues.ContainsKey(sample.Rcs.Id)));
+        Assert.Equal(["IR", "ABC"], systemB.CustomColumns.Select(c => c.Name));
+        Assert.DoesNotContain(systemB.Columns, c => c.CustomColumnId == rcs.Id);
+        Assert.All(systemB.Entities, e => Assert.False(e.CustomValues.ContainsKey(rcs.Id)));
+        Assert.Equal("5", sample.Entity("System A", "Fighter_RedA").CustomValues[sample.Column("System A", "RCS").Id]);
+    }
+
+    [Fact]
+    public void ACustomColumn_IsOnlyOnTheSystemItWasAddedTo()
+    {
+        var workbook = new Workbook();
+        SimulationSystem a = workbook.AddSystem("System A");
+        SimulationSystem b = workbook.AddSystem("System B");
+        NativeEntity tank = workbook.AddEntity(b.Id, "Tank");
+
+        CustomColumnDefinition remarks = workbook.AddCustomColumn(a.Id, "Remarks", null, CustomColumnType.Text);
+
+        Assert.Equal([remarks], a.CustomColumns);
+        Assert.Empty(b.CustomColumns);
+        Assert.Equal((7, 6), (a.Columns.Count, b.Columns.Count));
+        Assert.Throws<DomainRuleException>(() => workbook.SetCustomValue(b.Id, tank.Id, remarks.Id, "note"));
+    }
+
+    [Fact]
+    public void SetColumnOrder_PutsACustomColumnLast_AndTheNextOneGoesAfterIt()
+    {
+        var workbook = new Workbook();
+        SimulationSystem system = workbook.AddSystem("System A");
+        SystemColumn[] fixedColumns = [.. system.Columns];
+        SystemColumn remarks = new(SystemColumnKind.Custom, workbook.AddCustomColumn(system.Id, "Remarks", null, CustomColumnType.Text).Id);
+        Assert.Equal(2, system.Columns.ToList().IndexOf(remarks)); // a new one goes before SISO Entity Type
+
+        workbook.SetColumnOrder(system.Id, [.. fixedColumns, remarks]);
+        Assert.Equal([.. fixedColumns, remarks], system.Columns);
+
+        long next = workbook.AddCustomColumn(system.Id, "Owner", null, CustomColumnType.Text).Id;
+        Assert.Equal([.. fixedColumns, remarks, new(SystemColumnKind.Custom, next)], system.Columns);
+    }
+
+    [Fact]
+    public void SetColumnOrder_IgnoresUnknownColumns_AndKeepsTheOnesLeftOut()
+    {
+        var workbook = new Workbook();
+        SimulationSystem system = workbook.AddSystem("System A");
+
+        workbook.SetColumnOrder(system.Id, [new(SystemColumnKind.Check), new(SystemColumnKind.Custom, 99), new(SystemColumnKind.EntityName), new(SystemColumnKind.Check)]);
+
+        Assert.Equal(
+            [SystemColumnKind.Check, SystemColumnKind.EntityName, SystemColumnKind.EntityType, SystemColumnKind.SisoEntityType, SystemColumnKind.SisoName, SystemColumnKind.SisoStatus],
+            system.Columns.Select(c => c.Kind));
     }
 
     [Fact]
@@ -330,7 +382,7 @@ public class WorkbookTests
         SimulationSystem system = workbook.AddSystem("System A");
         workbook.AddSystem("System B");
         NativeEntity entity = workbook.AddEntity(system.Id, "Tank");
-        CustomColumnDefinition column = workbook.AddCustomColumn("Notes", null, CustomColumnType.Text);
+        CustomColumnDefinition column = workbook.AddCustomColumn(system.Id, "Notes", null, CustomColumnType.Text);
         SisoEntityType custom = Code("1:1:225:1:0:0:200");
         workbook.AddCustomEntry(custom, "Custom tank");
         var edits = new (string Name, Action Edit)[]
@@ -344,7 +396,8 @@ public class WorkbookTests
             ("SetEntityNameAndType", () => workbook.SetEntityNameAndType(system.Id, entity.Id, "Tank3", "20:101")),
             ("SetEntitySiso", () => workbook.SetEntitySiso(system.Id, entity.Id, "1:1:225:1:0:0:0")),
             ("SetCustomValue", () => workbook.SetCustomValue(system.Id, entity.Id, column.Id, "note")),
-            ("AddCustomColumn", () => workbook.AddCustomColumn("Size", "m", CustomColumnType.Number)),
+            ("AddCustomColumn", () => workbook.AddCustomColumn(system.Id, "Size", "m", CustomColumnType.Number)),
+            ("SetColumnOrder", () => workbook.SetColumnOrder(system.Id, system.Columns.Reverse())),
             ("RenameCustomColumn", () => workbook.RenameCustomColumn(column.Id, "Remarks")),
             ("SetCustomColumnUnit", () => workbook.SetCustomColumnUnit(column.Id, "kg")),
             ("SetCustomColumnType", () => workbook.SetCustomColumnType(column.Id, CustomColumnType.Number)),

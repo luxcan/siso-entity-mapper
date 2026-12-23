@@ -18,7 +18,7 @@ public static class EntityImporter
     private static readonly string[] s_required = [EntityColumns.EntityName, EntityColumns.EntityType];
     private static readonly string[] s_fixed = [.. s_required, EntityColumns.SisoEntityType];
 
-    /// <summary>Reads and validates the file against the workbook's custom columns and the system's existing entities.</summary>
+    /// <summary>Reads and validates the file against the system's custom columns and existing entities.</summary>
     public static EntityImportResult Read(Stream input, TableFileFormat format, Workbook workbook, long systemId)
     {
         ArgumentNullException.ThrowIfNull(input);
@@ -44,7 +44,7 @@ public static class EntityImporter
 
         var errors = new List<string>();
         var skipped = new List<string>();
-        Column?[] columns = MapHeaders(records[0].Fields, workbook.CustomColumns, errors, skipped);
+        Column?[] columns = MapHeaders(records[0].Fields, system.CustomColumns, errors, skipped);
         if (errors.Count > 0)
         {
             return new EntityImportResult([], errors, skipped);

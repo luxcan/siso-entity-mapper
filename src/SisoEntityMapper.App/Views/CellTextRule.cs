@@ -17,14 +17,17 @@ public sealed class CellTextRule : ValidationRule
     {
     }
 
-    /// <summary>The sheet column the rule checks.</summary>
+    /// <summary>The sheet column the rule checks, on a sheet whose columns stay in place.</summary>
     public int Column { get; set; }
+
+    /// <summary>On a sheet whose columns can be dragged: the grid column, whose position now is the sheet column.</summary>
+    public DataGridColumn? GridColumn { get; set; }
 
     // Without the binding there is no row to ask; the grid always passes it.
     public override ValidationResult Validate(object value, CultureInfo cultureInfo) => ValidationResult.ValidResult;
 
     public override ValidationResult Validate(object value, CultureInfo cultureInfo, BindingExpressionBase owner) =>
-        (owner as BindingExpression)?.DataItem is ICellTextCheck row && row.CheckCellText(Column, value as string) is { } problem
+        (owner as BindingExpression)?.DataItem is ICellTextCheck row && row.CheckCellText(GridColumn?.DisplayIndex ?? Column, value as string) is { } problem
             ? new ValidationResult(false, problem)
             : ValidationResult.ValidResult;
 }

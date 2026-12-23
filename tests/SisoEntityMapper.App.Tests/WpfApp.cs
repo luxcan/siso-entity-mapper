@@ -20,8 +20,9 @@ public sealed class WpfApp : IDisposable
         {
             try
             {
-                var app = new App();
+                var app = new App { ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown }; // tests close their windows
                 app.InitializeComponent();
+                RemoveStartup(app);
                 dispatcher = Dispatcher.CurrentDispatcher;
             }
             catch (Exception ex)
@@ -57,6 +58,13 @@ public sealed class WpfApp : IDisposable
         Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, () => frame.Continue = false);
         Dispatcher.PushFrame(frame);
     }
+
+    /// <summary>
+    /// Takes off the app's own startup, which WPF runs as soon as the dispatcher does: it would open the last workbook of
+    /// whoever runs the tests, and upgrade that file to the version being tested.
+    /// </summary>
+    private static void RemoveStartup(App app) =>
+        app.Startup -= (System.Windows.StartupEventHandler)Delegate.CreateDelegate(typeof(System.Windows.StartupEventHandler), app, "OnStartup");
 
     public void Dispose()
     {

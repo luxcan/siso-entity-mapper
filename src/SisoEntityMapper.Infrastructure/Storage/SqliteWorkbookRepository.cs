@@ -170,22 +170,30 @@ internal static class SqliteWorkbookRepository
 
     private static void LoadSystemsAndColumns(SqliteConnection connection, SqliteTransaction transaction, Workbook workbook)
     {
-        using (SqliteCommand command = Command(connection, transaction, "SELECT id, name FROM system ORDER BY sort_order"))
+        var orders = new List<(long SystemId, string Order)>();
+        using (SqliteCommand command = Command(connection, transaction, "SELECT id, name, column_order FROM system ORDER BY sort_order"))
         using (SqliteDataReader reader = command.ExecuteReader())
         {
             while (reader.Read())
             {
                 workbook.RestoreSystem(reader.GetInt64(0), reader.GetString(1));
+                orders.Add((reader.GetInt64(0), reader.GetString(2)));
             }
         }
 
-        using (SqliteCommand command = Command(connection, transaction, "SELECT id, name, unit, type FROM custom_column ORDER BY sort_order"))
+        using (SqliteCommand command = Command(connection, transaction, "SELECT system_id, id, name, unit, type FROM custom_column ORDER BY sort_order"))
         using (SqliteDataReader reader = command.ExecuteReader())
         {
             while (reader.Read())
             {
-                workbook.RestoreCustomColumn(reader.GetInt64(0), reader.GetString(1), reader.GetString(2), Enum.Parse<CustomColumnType>(reader.GetString(3)));
+                workbook.RestoreCustomColumn(
+                    reader.GetInt64(0), reader.GetInt64(1), reader.GetString(2), reader.GetString(3), Enum.Parse<CustomColumnType>(reader.GetString(4)));
             }
+        }
+
+        foreach ((long systemId, string order) in orders)
+        {
+            workbook.SetColumnOrder(systemId, ColumnOrderText.Read(order));
         }
     }
 
@@ -240,10 +248,10 @@ internal static class SqliteWorkbookRepository
 
     private static void SaveSystemsAndColumns(SqliteConnection connection, SqliteTransaction transaction, Workbook workbook)
     {
-        using SqliteCommand system = Command(connection, transaction, "INSERT INTO system (id, name, sort_order) VALUES ($id, $name, $order)");
-        SqliteParameter[] sp = AddParameters(system, "$id", "$name", "$order");
-        using SqliteCommand column = Command(connection, transaction, "INSERT INTO custom_column (id, name, unit, type, sort_order) VALUES ($id, $name, $unit, $type, $order)");
-        SqliteParameter[] cp = AddParameters(column, "$id", "$name", "$unit", "$type", "$order");
+        using SqliteCommand system = Command(connection, transaction, "INSERT INTO system (id, name, sort_order, column_order) VALUES ($id, $name, $order, $columns)");
+        SqliteParameter[] sp = AddParameters(system, "$id", "$name", "$order", "$columns");
+        using SqliteCommand column = Command(connection, transaction, "INSERT INTO custom_column (id, system_id, name, unit, type, sort_order) VALUES ($id, $system, $name, $unit, $type, $order)");
+        SqliteParameter[] cp = AddParameters(column, "$id", "$system", "$name", "$unit", "$type", "$order");
         using SqliteCommand entity = Command(
             connection,
             transaction,
@@ -255,16 +263,16 @@ internal static class SqliteWorkbookRepository
         using SqliteCommand value = Command(connection, transaction, "INSERT INTO entity_custom_value (entity_id, column_id, value) VALUES ($entity, $column, $value)");
         SqliteParameter[] vp = AddParameters(value, "$entity", "$column", "$value");
 
-        for (int i = 0; i < workbook.CustomColumns.Count; i++)
-        {
-            CustomColumnDefinition c = workbook.CustomColumns[i];
-            Run(column, cp, c.Id, c.Name, c.Unit, c.Type.ToString(), i);
-        }
-
         for (int i = 0; i < workbook.Systems.Count; i++)
         {
             SimulationSystem s = workbook.Systems[i];
-            Run(system, sp, s.Id, s.Name, i);
+            Run(system, sp, s.Id, s.Name, i, ColumnOrderText.Write(s.Columns));
+            for (int c = 0; c < s.CustomColumns.Count; c++)
+            {
+                CustomColumnDefinition d = s.CustomColumns[c];
+                Run(column, cp, d.Id, s.Id, d.Name, d.Unit, d.Type.ToString(), c);
+            }
+
             for (int row = 0; row < s.Entities.Count; row++)
             {
                 NativeEntity e = s.Entities[row];

@@ -190,9 +190,11 @@ public sealed class WorkbookDatabaseTests : IDisposable
     [Fact]
     public void VersionOneFile_IsUpgraded_KeepingEveryEntityAndCustomValue()
     {
-        string expected = CreateSample();
+        CreateSample();
         using (SqliteConnection raw = WorkbookConnection.Open(DbPath, Password, SqliteOpenMode.ReadWrite))
         {
+            BackToSharedColumns(raw);
+
             // Back to version 1's entity table, whose rule was one name per system.
             SqliteCommands.Execute(raw, "PRAGMA foreign_keys = OFF");
             SqliteCommands.Execute(
@@ -219,7 +221,7 @@ public sealed class WorkbookDatabaseTests : IDisposable
 
         using (WorkbookSession upgraded = OpenOrFail(Password))
         {
-            Assert.Equal(expected, WorkbookDump.Of(upgraded.Workbook));
+            AssertUpgradedSample(upgraded.Workbook);
 
             // The upgraded file takes a second entity of the same name with another type.
             SimulationSystem system = upgraded.Workbook.Systems[0];
@@ -231,6 +233,99 @@ public sealed class WorkbookDatabaseTests : IDisposable
         using WorkbookSession reopened = OpenOrFail(Password);
         SimulationSystem reread = reopened.Workbook.Systems[0];
         Assert.Equal(2, reread.Entities.Count(e => e.Name == reread.Entities[0].Name));
+    }
+
+    [Fact]
+    public void VersionTwoFile_GivesEachSharedColumnToTheSystemsThatUseIt_KeepingEveryValue()
+    {
+        CreateSample();
+        using (SqliteConnection raw = WorkbookConnection.Open(DbPath, Password, SqliteOpenMode.ReadWrite))
+        {
+            BackToSharedColumns(raw);
+        }
+
+        string upgradedDump;
+        using (WorkbookSession upgraded = OpenOrFail(Password))
+        {
+            AssertUpgradedSample(upgraded.Workbook);
+            upgraded.SaveChanges();
+            upgradedDump = WorkbookDump.Of(upgraded.Workbook);
+        }
+
+        using WorkbookSession reopened = OpenOrFail(Password);
+        Assert.Equal(upgradedDump, WorkbookDump.Of(reopened.Workbook));
+    }
+
+    [Fact]
+    public void ColumnOrder_IsRemembered_ForEachSystem()
+    {
+        CreateSample();
+        SystemColumn[] order;
+        using (WorkbookSession session = OpenOrFail(Password))
+        {
+            SimulationSystem b = session.Workbook.Systems.Single(s => s.Name == "System B");
+            var remarks = new SystemColumn(SystemColumnKind.Custom, session.Workbook.AddCustomColumn(b.Id, "Remarks", null, CustomColumnType.Text).Id);
+            order = [.. b.Columns.Where(c => c != remarks), remarks]; // behind Check
+            session.Workbook.SetColumnOrder(b.Id, order);
+            session.SaveChanges();
+        }
+
+        using WorkbookSession reopened = OpenOrFail(Password);
+
+        Assert.Equal(order, reopened.Workbook.Systems.Single(s => s.Name == "System B").Columns);
+        SimulationSystem a = reopened.Workbook.Systems.Single(s => s.Name == "System A");
+        Assert.Equal(SystemColumnKind.Check, a.Columns[^1].Kind);
+        Assert.DoesNotContain(a.CustomColumns, c => c.Name == "Remarks");
+    }
+
+    [Fact]
+    public void DamagedColumnOrder_OnlyLosesTheOrder_NotTheWorkbook()
+    {
+        string expected = CreateSample();
+        using (SqliteConnection raw = WorkbookConnection.Open(DbPath, Password, SqliteOpenMode.ReadWrite))
+        {
+            SqliteCommands.Execute(raw, "UPDATE system SET column_order = 'x,Custom:y,Custom:,99,,Custom:123456'");
+        }
+
+        using WorkbookSession reopened = OpenOrFail(Password);
+
+        Assert.Equal(expected, WorkbookDump.Of(reopened.Workbook));
+    }
+
+    /// <summary>
+    /// The sample file as version 2 had it: one RCS, IR and ABC shared by all systems, no column order, and a column nobody
+    /// has filled in.
+    /// </summary>
+    private static void BackToSharedColumns(SqliteConnection raw)
+    {
+        SqliteCommands.Execute(raw, "PRAGMA foreign_keys = OFF");
+        SqliteCommands.Execute(
+            raw,
+            """
+            CREATE TABLE custom_column_v2 (
+              id INTEGER PRIMARY KEY, name TEXT NOT NULL, unit TEXT NOT NULL DEFAULT '',
+              type TEXT NOT NULL CHECK (type IN ('Text','Number')), sort_order INTEGER NOT NULL
+            );
+            INSERT INTO custom_column_v2 SELECT MIN(id), name, unit, type, sort_order FROM custom_column GROUP BY name;
+            INSERT INTO custom_column_v2 (name, type, sort_order) VALUES ('Unused', 'Text', 3);
+            UPDATE entity_custom_value SET column_id =
+              (SELECT v2.id FROM custom_column_v2 v2 JOIN custom_column c ON c.name = v2.name WHERE c.id = entity_custom_value.column_id);
+            DROP TABLE custom_column;
+            ALTER TABLE custom_column_v2 RENAME TO custom_column;
+            ALTER TABLE system DROP COLUMN column_order;
+            PRAGMA user_version = 2;
+            """);
+    }
+
+    private static void AssertUpgradedSample(Workbook workbook)
+    {
+        Assert.Equal(
+            ["System A: RCS (dBsm) Number, IR (W/sr) Number, Unused Text", "System B: RCS (dBsm) Number, IR (W/sr) Number, ABC Text", "System C: ", "System D: "],
+            workbook.Systems.Select(s => $"{s.Name}: {string.Join(", ", s.CustomColumns.Select(c => $"{c.HeaderText} {c.Type}"))}"));
+        Assert.Equal(new SampleWorkbook().Workbook.Systems.SelectMany(Entities), workbook.Systems.SelectMany(Entities));
+
+        static IEnumerable<string> Entities(SimulationSystem s) => s.Entities.Select(e =>
+            $"{s.Name} {e.Name} {e.EntityType} {e.SisoText} " + string.Join(", ", s.CustomColumns.Where(c => e.CustomValues.ContainsKey(c.Id)).Select(c => $"{c.Name}={e.CustomValues[c.Id]}")));
     }
 
     [Fact]

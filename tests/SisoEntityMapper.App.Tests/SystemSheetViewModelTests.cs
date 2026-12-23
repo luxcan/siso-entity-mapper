@@ -3,6 +3,7 @@ using SisoEntityMapper.App.Resources;
 using SisoEntityMapper.App.ViewModels;
 using SisoEntityMapper.Core;
 using SisoEntityMapper.Core.Checks;
+using SisoEntityMapper.Core.Sheets;
 using SisoEntityMapper.Core.Tests;
 
 namespace SisoEntityMapper.App.Tests;
@@ -203,20 +204,20 @@ public sealed class SystemSheetViewModelTests : IDisposable
     }
 
     [Fact]
-    public void RemoveColumn_AsksInRed_CancelKeepsIt_ConfirmRemovesItsValuesEverywhere()
+    public void RemoveColumn_AsksInRed_CancelKeepsIt_ConfirmRemovesItWithItsValues()
     {
         CustomColumnViewModel rcs = _sheet.Columns.Single(c => c.Name == "RCS");
         _host.FakeDialogs.Confirmations.Enqueue(false);
         _host.FakeDialogs.Confirmations.Enqueue(true);
 
         rcs.RemoveCommand.Execute(null);
-        Assert.Equal(3, _sample.Workbook.CustomColumns.Count);
+        Assert.Equal(3, _sample.System("System B").CustomColumns.Count);
 
         rcs.RemoveCommand.Execute(null);
 
         (string title, string message, bool isDanger) = _host.FakeDialogs.ConfirmRequests[0];
         Assert.Equal("Remove Column \"RCS\"?", title);
-        Assert.Contains("and its 3 values from every system", message, StringComparison.Ordinal);
+        Assert.Contains("and its 2 values from this system", message, StringComparison.Ordinal);
         Assert.True(isDanger);
         Assert.Equal(["IR", "ABC"], _sheet.Columns.Select(c => c.Name));
         Assert.DoesNotContain(_sample.Workbook.Systems.SelectMany(s => s.Entities), e => e.CustomValues.ContainsKey(rcs.Id));
@@ -231,7 +232,7 @@ public sealed class SystemSheetViewModelTests : IDisposable
         abc.Type = CustomColumnType.Number;
 
         Assert.Contains("2 values in ABC aren't numbers", _host.FakeDialogs.ConfirmRequests.Single().Message, StringComparison.Ordinal);
-        Assert.Equal(CustomColumnType.Number, _sample.Workbook.CustomColumns.Single(c => c.Name == "ABC").Type);
+        Assert.Equal(CustomColumnType.Number, _sample.Abc.Type);
         EntityRowViewModel fighter = Row("Fighter_Gen4_A");
         Assert.Equal("Lot 1", fighter[abc.Id]);
         Assert.True(fighter.Invalid[abc.Id]);
@@ -258,6 +259,40 @@ public sealed class SystemSheetViewModelTests : IDisposable
         Assert.Equal(["New Column 1", "New Column 2"], _sheet.Columns.Skip(3).Select(c => c.Name));
         Assert.All(_sheet.Columns.Skip(3), c => Assert.Equal(CustomColumnType.Text, c.Type));
         Assert.Equal(7, _sheet.SisoTypeColumn);
+        Assert.Equal(3, new SystemSheetViewModel(_host, _sample.System("System A")).Columns.Count); // only on this system
+    }
+
+    [Fact]
+    public void MoveColumns_SavesTheOrder_AndTheCurrentCellKeepsItsColumn()
+    {
+        _sheet.OnCurrentCellChanged(Row("Fighter_Gen4_A"), 4);
+        Assert.Equal(("ABC", "Lot 1"), (_sheet.ColumnName(4), _sheet.CellValue));
+        SystemColumn abc = _sheet.ShownColumns[4];
+        int commits = _host.Commits;
+
+        _sheet.MoveColumns([.. _sheet.ShownColumns.Where(c => c != abc), abc]);
+
+        Assert.Equal(commits + 1, _host.Commits);
+        Assert.Equal((8, "Lot 1"), (_sheet.CurrentColumn, _sheet.CellValue));
+        Assert.EndsWith("· ABC", _sheet.NameBox, StringComparison.Ordinal);
+        Assert.Equal((4, 7, "ABC"), (_sheet.SisoTypeColumn, _sheet.CheckColumn, _sheet.ColumnName(8)));
+        Assert.Equal(8, new SystemSheetViewModel(_host, _sample.System("System B")).ShownColumns.ToList().IndexOf(abc)); // opened again
+        Assert.Equal(4, _sample.System("System A").Columns.ToList().FindLastIndex(c => c.Kind == SystemColumnKind.Custom)); // not moved there
+
+        _sheet.MoveColumns([.. _sheet.ShownColumns]);
+        Assert.Equal(commits + 1, _host.Commits); // dropped where it was: nothing to save
+    }
+
+    [Fact]
+    public void ClearCells_AfterAMove_ClearsTheColumnShownThere()
+    {
+        SystemColumn abc = _sheet.ShownColumns[4];
+        _sheet.MoveColumns([abc, .. _sheet.ShownColumns.Where(c => c != abc)]);
+        EntityRowViewModel fighter = Row("Fighter_Gen4_A");
+
+        _sheet.ClearCells([(fighter, 0), (fighter, 1), (fighter, _sheet.CheckColumn)]);
+
+        Assert.Equal((string.Empty, "Fighter_Gen4_A", "5"), (fighter[_sample.Abc.Id], fighter.Name, fighter[_sample.Rcs.Id]));
     }
 
     [Fact]
@@ -367,13 +402,14 @@ public sealed class SystemSheetViewModelTests : IDisposable
         Assert.Equal("Excel (*.xlsx)|*.xlsx", _host.FakeDialogs.LastSaveFilter); // exports are Excel only
 
         SimulationSystem copy = _sample.Workbook.AddSystem("System E");
+        _sample.AddColumns(copy.Id);
         var target = new SystemSheetViewModel(_host, copy);
         _host.FakeDialogs.FilesToOpen.Enqueue(file);
         target.ImportCommand.Execute(null);
 
         Assert.Equal(9, target.Rows.Count);
         Assert.Equal("Imported 9 entities.", _host.FakeDialogs.Messages.Last().Message);
-        Assert.Equal("5", target.Rows.Single(r => r.Name == "Fighter_Gen4_A")[_sample.Rcs.Id]); // grouped export: not in sheet order
+        Assert.Equal("5", target.Rows.Single(r => r.Name == "Fighter_Gen4_A")[_sample.Column("System E", "RCS").Id]); // grouped export: not in sheet order
     }
 
     [Fact]

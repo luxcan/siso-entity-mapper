@@ -56,10 +56,11 @@ SISO Tag: [All (n)] [Tagged (n)] [Not Tagged (n)]   [Columns…]  [Import CSV]  
     `Remove Column`
   **`Remove Column` is a red danger button** (background `#C42B1C`, white text, `#A4262C` on hover). It **always asks for confirmation** first:
     Title: `Remove Column "<Name>"?`
-    Body: `This Deletes The Column And Its Values In All Systems (<n> Values). This Cannot Be Undone.`
+    Body: `This deletes the column and its <n> values from this system. This can't be undone.`
     Buttons: **`Remove Column`** (red) and **`Cancel`** (default; Esc cancels).
   `Add Column` (accent button) adds "New Column N" of type Text, then focuses its name.
-  Custom columns are **shared by all systems** (open question 1). Changes apply to every system sheet at once.
+  Custom columns **belong to one system** (decided 2026-12-23): adding, changing or removing one leaves the other systems alone. A file from when they were shared gives each column to the systems with values in it; one with no values goes to the first system.
+  **Column order:** every column, fixed or custom, moves by dragging its header (a `Remarks` column can go behind Check). The order is saved per system in the workbook. Copy, paste, the name box and the export follow it. A new custom column goes after the last custom one, else before SISO Entity Type.
   **Changing Type from Text to Number** when existing values are not numeric: show how many values are invalid and ask for confirmation. Keep the values as text and flag them; never delete silently.
 
 ### SISO Entity Type editor (autocomplete)

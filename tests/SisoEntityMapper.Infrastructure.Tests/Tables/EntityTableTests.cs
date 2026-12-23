@@ -15,6 +15,7 @@ public class EntityTableTests
     public EntityTableTests()
     {
         _target = _sample.Workbook.AddSystem("System E");
+        _sample.AddColumns(_target.Id);
     }
 
     [Fact]
@@ -32,15 +33,15 @@ public class EntityTableTests
         Assert.Equal("Fighter_E", fighter.Name);
         Assert.Equal("20:110:007:003:000:000:000", fighter.EntityType.Value);
         Assert.Equal(SisoEntityType.Parse("1:2:222:1:3:0:0"), fighter.SisoType);
-        Assert.Equal("5", fighter.CustomValues[_sample.Rcs.Id]);
-        Assert.Equal("900", fighter.CustomValues[_sample.Ir.Id]);
-        Assert.Equal("Lot 1", fighter.CustomValues[_sample.Abc.Id]);
+        Assert.Equal("5", fighter.CustomValues[_sample.Column("System E", "RCS").Id]);
+        Assert.Equal("900", fighter.CustomValues[_sample.Column("System E", "IR").Id]);
+        Assert.Equal("Lot 1", fighter.CustomValues[_sample.Column("System E", "ABC").Id]);
 
         NativeEntity generic = _target.Entities[1];
         Assert.Equal("9:9:9", generic.SisoText);
         Assert.Null(generic.SisoType);
-        Assert.Equal("Lot, \"Two\"", generic.CustomValues[_sample.Abc.Id]);
-        Assert.False(generic.CustomValues.ContainsKey(_sample.Ir.Id));
+        Assert.Equal("Lot, \"Two\"", generic.CustomValues[_sample.Column("System E", "ABC").Id]);
+        Assert.False(generic.CustomValues.ContainsKey(_sample.Column("System E", "IR").Id));
     }
 
     [Fact]
@@ -70,7 +71,7 @@ public class EntityTableTests
     [Fact]
     public void Import_ANumberedColumnNextToACustomOne_IsSkippedNotAnError()
     {
-        _sample.Workbook.AddCustomColumn("Weapon 1", null, CustomColumnType.Text);
+        _sample.Workbook.AddCustomColumn(_target.Id, "Weapon 1", null, CustomColumnType.Text);
 
         EntityImportResult result = Read("Entity Name,Entity Type,Weapon 1,Weapon 2", "a,,x,y");
 
@@ -111,7 +112,7 @@ public class EntityTableTests
         EntityImporter.Apply(_sample.Workbook, _target.Id, result);
         NativeEntity fighter = Assert.Single(_target.Entities);
         Assert.Equal((string.Empty, (SisoEntityType?)null), (fighter.SisoText, fighter.SisoType));
-        Assert.Equal("5", fighter.CustomValues[_sample.Rcs.Id]);
+        Assert.Equal("5", fighter.CustomValues[_sample.Column("System E", "RCS").Id]);
     }
 
     [Fact]
@@ -274,7 +275,7 @@ public class EntityTableTests
     [Fact]
     public void Export_ChosenColumns_KeepTheSheetOrder()
     {
-        IReadOnlyList<EntityExportColumn> all = EntityExporter.Columns(_sample.Workbook);
+        IReadOnlyList<EntityExportColumn> all = EntityExporter.Columns(_sample.System("System B"));
         EntityExportColumn[] chosen = [all.Single(c => c.Header == EntityColumns.SisoName), all.Single(c => c.Header == "ABC"), all[0]];
 
         ExportTable table = EntityExporter.Export(_sample.Workbook, _sample.System("System B").Id, chosen);
@@ -286,7 +287,7 @@ public class EntityTableTests
     public void Export_NamesEachEntitysKindDomainAndCategory_LikeTheGroupRows_AndImportSkipsThem()
     {
         SimulationSystem systemB = _sample.System("System B");
-        IReadOnlyList<EntityExportColumn> all = EntityExporter.Columns(_sample.Workbook);
+        IReadOnlyList<EntityExportColumn> all = EntityExporter.Columns(_sample.System("System B"));
         EntityExportColumn[] chosen = [all[0], .. all.Where(c => c.Kind is EntityExportColumnKind.Kind or EntityExportColumnKind.Domain or EntityExportColumnKind.Category)];
 
         ExportTable table = EntityExporter.Export(_sample.Workbook, systemB.Id, chosen);
@@ -442,7 +443,7 @@ public class EntityTableTests
     public void GroupedExcel_HasAGreyRowPerGroup_InExcelsOutline_AndImportsBack()
     {
         SimulationSystem systemB = _sample.System("System B");
-        ExportTable table = EntityExporter.Export(_sample.Workbook, systemB.Id, EntityExporter.Columns(_sample.Workbook), grouped: true);
+        ExportTable table = EntityExporter.Export(_sample.Workbook, systemB.Id, EntityExporter.Columns(systemB), grouped: true);
 
         using MemoryStream file = Write(table, TableFileFormat.Xlsx);
         using (var document = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(file, isEditable: false))
@@ -477,7 +478,7 @@ public class EntityTableTests
     public void GroupedCsv_IsInTheGroupedOrder_WithNoGroupRows()
     {
         SimulationSystem systemB = _sample.System("System B");
-        ExportTable table = EntityExporter.Export(_sample.Workbook, systemB.Id, EntityExporter.Columns(_sample.Workbook), grouped: true);
+        ExportTable table = EntityExporter.Export(_sample.Workbook, systemB.Id, EntityExporter.Columns(systemB), grouped: true);
 
         string[] names = TableFiles.ToCsv(table).Split("\r\n", StringSplitOptions.RemoveEmptyEntries).Skip(1).Select(l => l.Split(',')[0]).ToArray();
 
@@ -489,14 +490,15 @@ public class EntityTableTests
     [Fact]
     public void Template_ForExcel_KeepsItsCodeColumnsAsText()
     {
-        Assert.Equal([1, 5], EntityExporter.Template(_sample.Workbook).TextColumns!.Order());
+        Assert.Equal([1, 5], EntityExporter.Template(_target).TextColumns!.Order());
     }
 
     [Fact]
     public void ACustomColumnNamedLikeACalculatedOne_IsImported_AndTheCalculatedOneSkipped()
     {
-        CustomColumnDefinition check = _sample.Workbook.AddCustomColumn("Check", null, CustomColumnType.Text);
         SimulationSystem systemB = _sample.System("System B");
+        CustomColumnDefinition check = _sample.Workbook.AddCustomColumn(systemB.Id, "Check", null, CustomColumnType.Text);
+        CustomColumnDefinition targetCheck = _sample.Workbook.AddCustomColumn(_target.Id, "Check", null, CustomColumnType.Text);
         _sample.Workbook.SetCustomValue(systemB.Id, systemB.Entities[0].Id, check.Id, "Reviewed");
 
         ExportTable table = Everything(systemB.Id);
@@ -504,13 +506,31 @@ public class EntityTableTests
         EntityImportResult result = EntityImporter.Read(Write(table, TableFileFormat.Csv), TableFileFormat.Csv, _sample.Workbook, _target.Id);
 
         Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Errors));
-        Assert.Equal("Reviewed", result.Rows[0].CustomValues[check.Id]);
+        Assert.Equal("Reviewed", result.Rows[0].CustomValues[targetCheck.Id]);
+    }
+
+    [Fact]
+    public void Export_FollowsTheSheetsColumnOrder_AndImportSkipsAColumnTheSystemDoesNotHave()
+    {
+        SimulationSystem systemB = _sample.System("System B");
+        var remarks = new SystemColumn(SystemColumnKind.Custom, _sample.Workbook.AddCustomColumn(systemB.Id, "Remarks", null, CustomColumnType.Text).Id);
+        _sample.Workbook.SetCustomValue(systemB.Id, systemB.Entities[0].Id, remarks.CustomColumnId!.Value, "Check again");
+        _sample.Workbook.SetColumnOrder(systemB.Id, [.. systemB.Columns.Where(c => c != remarks), remarks]);
+
+        ExportTable table = Everything(systemB.Id);
+        Assert.Equal(["SISO Name", "SISO Status", "Check", "Remarks"], table.Headers.TakeLast(4));
+        Assert.Equal("Check again", table.Rows[0][^1].Text);
+
+        EntityImportResult result = EntityImporter.Read(Write(table, TableFileFormat.Csv), TableFileFormat.Csv, _sample.Workbook, _target.Id);
+        Assert.True(result.IsValid, string.Join(Environment.NewLine, result.Errors));
+        Assert.Equal(["Remarks"], result.SkippedHeaders);
+        Assert.DoesNotContain(EntityExporter.Columns(_target), c => c.Header == "Remarks");
     }
 
     [Fact]
     public void Template_IsTheImportHeaderOnly_AndImportsAsNothing()
     {
-        ExportTable template = EntityExporter.Template(_sample.Workbook);
+        ExportTable template = EntityExporter.Template(_target);
 
         Assert.Equal("Entity Name,Entity Type,RCS (dBsm),IR (W/sr),ABC,SISO Entity Type\r\n", TableFiles.ToCsv(template));
         EntityImportResult result = EntityImporter.Read(Write(template, TableFileFormat.Xlsx), TableFileFormat.Xlsx, _sample.Workbook, _target.Id);
@@ -518,7 +538,7 @@ public class EntityTableTests
         Assert.Empty(result.Rows);
     }
 
-    private ExportTable Everything(long systemId) => EntityExporter.Export(_sample.Workbook, systemId, EntityExporter.Columns(_sample.Workbook));
+    private ExportTable Everything(long systemId) => EntityExporter.Export(_sample.Workbook, systemId, EntityExporter.Columns(_sample.Workbook.FindSystem(systemId)!));
 
     private static MemoryStream Write(ExportTable table, TableFileFormat format)
     {
@@ -535,6 +555,6 @@ public class EntityTableTests
 
     private static List<string> Rows(SimulationSystem system) =>
         system.Entities
-            .Select(e => $"{e.Name}|{e.EntityType}|{e.SisoText}|{string.Join(";", e.CustomValues.OrderBy(p => p.Key).Select(p => $"{p.Key}={p.Value}"))}")
+            .Select(e => $"{e.Name}|{e.EntityType}|{e.SisoText}|{string.Join(";", system.CustomColumns.Select(c => $"{c.Name}={e.CustomValues.GetValueOrDefault(c.Id)}"))}")
             .ToList();
 }

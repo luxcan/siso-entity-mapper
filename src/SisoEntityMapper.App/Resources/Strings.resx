@@ -510,7 +510,7 @@ Added: {1:N0} · Removed: {2:N0} · Unchanged: {3:N0}</value>
     <value>Remove Column "{0}"?</value>
   </data>
   <data name="RemoveColumnMessage" xml:space="preserve">
-    <value>This deletes the column and its {0} from every system. This can't be undone.</value>
+    <value>This deletes the column and its {0} from this system. This can't be undone.</value>
   </data>
   <data name="SisoRef010" xml:space="preserve">
     <value>SISO-REF-010</value>
@@ -540,7 +540,7 @@ Added: {1:N0} · Removed: {2:N0} · Unchanged: {3:N0}</value>
     <value>Custom Columns</value>
   </data>
   <data name="CustomColumnsHelp" xml:space="preserve">
-    <value>Add your own columns to track anything else about each entity. They appear on every system.</value>
+    <value>Add your own columns, such as Remarks, to this system only. To move any column, drag its header on the sheet; the order is remembered.</value>
   </data>
   <data name="AddColumn" xml:space="preserve">
     <value>Add Column</value>

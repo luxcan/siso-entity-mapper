@@ -146,15 +146,73 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
 
     protected override IEditableCollectionView EditableRows => RowsView;
 
+    /// <summary>The system's custom columns, for the Custom Columns panel (in the order they were added).</summary>
     public ObservableCollection<CustomColumnViewModel> Columns { get; } = [];
 
-    public int SisoTypeColumn => SheetColumns.SystemSisoEntityTypeIndex(Columns.Count);
+    /// <summary>
+    /// Every column, fixed and custom, in the order the sheet shows them. A column number anywhere on this sheet is a
+    /// position in this list, so copy, paste and the name box follow the columns wherever they are dragged.
+    /// </summary>
+    public IReadOnlyList<SystemColumn> ShownColumns => _system.Columns;
 
-    public int SisoNameColumn => SisoTypeColumn + 1;
+    public int NameColumn => _system.IndexOf(SystemColumnKind.EntityName);
 
-    public int SisoStatusColumn => SisoTypeColumn + 2;
+    public int EntityTypeColumn => _system.IndexOf(SystemColumnKind.EntityType);
 
-    public int CheckColumn => SisoTypeColumn + 3;
+    public int SisoTypeColumn => _system.IndexOf(SystemColumnKind.SisoEntityType);
+
+    public int SisoNameColumn => _system.IndexOf(SystemColumnKind.SisoName);
+
+    public int SisoStatusColumn => _system.IndexOf(SystemColumnKind.SisoStatus);
+
+    public int CheckColumn => _system.IndexOf(SystemColumnKind.Check);
+
+    /// <summary>The header text of a column.</summary>
+    public string ColumnName(SystemColumn column) => column.Kind switch
+    {
+        SystemColumnKind.EntityName => Strings.EntityName,
+        SystemColumnKind.EntityType => Strings.EntityType,
+        SystemColumnKind.Custom => _system.FindCustomColumn(column.CustomColumnId!.Value)?.HeaderText ?? string.Empty,
+        SystemColumnKind.SisoEntityType => Strings.SisoEntityType,
+        SystemColumnKind.SisoName => Strings.SisoName,
+        SystemColumnKind.SisoStatus => Strings.SisoStatus,
+        _ => Strings.Check,
+    };
+
+    /// <summary>
+    /// The user dragged a column header: the system's columns are now in <paramref name="order"/>, saved with the workbook.
+    /// The view has moved its columns already; the current cell keeps its column at the new position.
+    /// </summary>
+    public void MoveColumns(IEnumerable<SystemColumn> order)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        List<SystemColumn> moved = order.ToList();
+        if (moved.SequenceEqual(ShownColumns))
+        {
+            return;
+        }
+
+        SystemColumn? current = CurrentColumn >= 0 ? ShownColumns[CurrentColumn] : null;
+        TryChange(() => Workbook.SetColumnOrder(_system.Id, moved));
+        OnColumnPositionsChanged();
+        if (current is { } column && CurrentItem is { } item)
+        {
+            OnCurrentCellChanged(item, IndexOf(column));
+        }
+    }
+
+    private int IndexOf(SystemColumn column)
+    {
+        for (int i = 0; i < ShownColumns.Count; i++)
+        {
+            if (ShownColumns[i] == column)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
 
     [ObservableProperty]
     public partial TagFilter Filter { get; private set; }
@@ -187,28 +245,7 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
 
     public override int? SheetRowOf(object item) => (item as EntityRowViewModel)?.SheetRow;
 
-    public override string ColumnName(int column)
-    {
-        if (column == 0)
-        {
-            return Strings.EntityName;
-        }
-
-        if (column == 1)
-        {
-            return Strings.EntityType;
-        }
-
-        if (column < SisoTypeColumn)
-        {
-            return Columns[column - 2].HeaderText;
-        }
-
-        return column == SisoTypeColumn ? Strings.SisoEntityType
-            : column == SisoNameColumn ? Strings.SisoName
-            : column == SisoStatusColumn ? Strings.SisoStatus
-            : Strings.Check;
-    }
+    public override string ColumnName(int column) => ColumnName(ShownColumns[column]);
 
     public override string CellText(object item, int column)
     {
@@ -217,63 +254,64 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
             return string.Empty;
         }
 
-        if (column == 0)
+        SystemColumn shown = ShownColumns[column];
+        return shown.Kind switch
         {
-            return row.Name;
-        }
-
-        if (column == 1)
-        {
-            return row.EntityType;
-        }
-
-        if (column < SisoTypeColumn)
-        {
-            return row[Columns[column - 2].Id];
-        }
-
-        return column == SisoTypeColumn ? row.SisoText
-            : column == SisoNameColumn ? row.SisoFullName
-            : column == SisoStatusColumn ? row.StatusText
-            : row.CheckText;
+            SystemColumnKind.EntityName => row.Name,
+            SystemColumnKind.EntityType => row.EntityType,
+            SystemColumnKind.Custom => row[shown.CustomColumnId!.Value],
+            SystemColumnKind.SisoEntityType => row.SisoText,
+            SystemColumnKind.SisoName => row.SisoFullName,
+            SystemColumnKind.SisoStatus => row.StatusText,
+            _ => row.CheckText,
+        };
     }
 
     // ---- Paste ----
 
-    public override int ColumnCount => CheckColumn + 1;
+    public override int ColumnCount => ShownColumns.Count;
 
     protected override IReadOnlyList<object> RowsInViewOrder() =>
         RowsView.OfType<EntityRowViewModel>().Where(r => !r.IsPending).ToList<object>();
 
     /// <summary>Every editable cell: Entity Name, Entity Type, the custom columns and SISO Entity Type.</summary>
-    protected override bool CanPaste(object item, int column) => item is EntityRowViewModel { Entity: not null } && column <= SisoTypeColumn;
+    protected override bool CanPaste(object item, int column) => item is EntityRowViewModel { Entity: not null } && ShownColumns[column].IsEditable;
 
     protected override void ApplyPastedValue(object item, int column, string value)
     {
         NativeEntity entity = ((EntityRowViewModel)item).Entity!;
-        if (column == 0)
+        if (ShownColumns[column].Kind != SystemColumnKind.EntityName)
         {
-            if (!string.Equals(entity.Name, value.Trim(), StringComparison.Ordinal))
-            {
-                Workbook.RenameEntity(_system.Id, entity.Id, value);
-            }
+            SetCell(entity.Id, ShownColumns[column], value);
         }
-        else if (column == 1)
+        else if (!string.Equals(entity.Name, value.Trim(), StringComparison.Ordinal))
         {
-            Workbook.SetEntityType(_system.Id, entity.Id, value);
-        }
-        else if (column == SisoTypeColumn)
-        {
-            Workbook.SetEntitySiso(_system.Id, entity.Id, value);
-        }
-        else
-        {
-            Workbook.SetCustomValue(_system.Id, entity.Id, Columns[column - 2].Id, value);
+            Workbook.RenameEntity(_system.Id, entity.Id, value);
         }
     }
 
-    /// <summary>A pasted row from Entity Name on sets the name and the entity type together, checked as a pair.</summary>
-    protected override bool PastesNameAndType(object item, int column) => column == 0 && item is EntityRowViewModel { Entity: not null };
+    /// <summary>Sets an editable cell other than Entity Name, without saving.</summary>
+    private void SetCell(long entityId, SystemColumn column, string? value)
+    {
+        switch (column.Kind)
+        {
+            case SystemColumnKind.EntityType:
+                Workbook.SetEntityType(_system.Id, entityId, value);
+                break;
+            case SystemColumnKind.SisoEntityType:
+                Workbook.SetEntitySiso(_system.Id, entityId, value);
+                break;
+            case SystemColumnKind.Custom:
+                Workbook.SetCustomValue(_system.Id, entityId, column.CustomColumnId!.Value, value);
+                break;
+            default:
+                throw new ArgumentException($"{column.Kind} can't be set.", nameof(column));
+        }
+    }
+
+    /// <summary>A pasted row with both Entity Name and Entity Type sets them together, checked as a pair.</summary>
+    protected override (int Name, int Type)? NameAndTypeColumns(object item) =>
+        item is EntityRowViewModel { Entity: not null } ? (NameColumn, EntityTypeColumn) : null;
 
     protected override void ApplyPastedNameAndType(object item, string name, string entityType) =>
         Workbook.SetEntityNameAndType(_system.Id, ((EntityRowViewModel)item).Entity!.Id, name, entityType);
@@ -284,19 +322,21 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
         ApplyFilter();
     }
 
-    /// <summary>Rows pasted below the last entity become new entities, named by the first pasted column (Entity Name).</summary>
+    /// <summary>Rows pasted below the last entity become new entities, named by the pasted Entity Name column.</summary>
     private protected override object? AddRowForPaste(IReadOnlyList<string> values, int firstColumn, PasteOutcome outcome)
     {
-        string name = values.Count > 0 ? values[0].Trim() : string.Empty;
-        if (firstColumn != 0 || name.Length == 0)
+        string Pasted(int column) => column >= firstColumn && column - firstColumn < values.Count ? values[column - firstColumn] : string.Empty;
+
+        string name = Pasted(NameColumn).Trim();
+        if (name.Length == 0)
         {
             outcome.Errors.Add(Strings.PasteNameNeeded);
             return null;
         }
 
-        // With the Entity Type pasted beside the name, add both at once: pasted rows may share a name, each with its own
+        // With the Entity Type pasted too, add both at once: pasted rows may share a name, each with its own
         // type. A type that isn't valid is left to its own cell, which reports it.
-        string pastedType = values.Count > 1 ? values[1] : string.Empty;
+        string pastedType = Pasted(EntityTypeColumn);
         string? typeProblem = null;
         bool validType = NativeEntityType.TryComplete(pastedType, out _, out typeProblem);
         try
@@ -325,7 +365,8 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
 
     private string? CellProblemText(EntityRowViewModel row, int column, string? text)
     {
-        if (column == 0)
+        SystemColumn shown = ShownColumns[column];
+        if (shown.Kind == SystemColumnKind.EntityName)
         {
             // A blank name on the add row just leaves the row unused.
             return row.Entity is null && string.IsNullOrWhiteSpace(text) ? null : Workbook.EntityNameProblem(_system.Id, row.Entity?.Id, text);
@@ -337,9 +378,9 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
         }
 
         // Entity Type: a valid type, and not one this entity's name already has (the same name needs a different type).
-        return column == 1
+        return shown.Kind == SystemColumnKind.EntityType
             ? Workbook.EntityTypeProblem(_system.Id, row.Entity.Id, text)
-            : column - 2 < Columns.Count ? Workbook.CustomValueProblem(Columns[column - 2].Id, text) : null;
+            : shown.CustomColumnId is long columnId ? Workbook.CustomValueProblem(columnId, text) : null;
     }
 
     internal void SetName(EntityRowViewModel row, string? name)
@@ -375,14 +416,14 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
     internal bool IsInvalidValue(EntityRowViewModel row, long columnId) =>
         row.Entity is { } entity
         && entity.CustomValues.TryGetValue(columnId, out string? value)
-        && Workbook.CustomColumns.FirstOrDefault(c => c.Id == columnId) is { } column
+        && _system.FindCustomColumn(columnId) is { } column
         && !CustomColumnDefinition.IsValidValue(column.Type, value);
 
     /// <summary>Delete key on cells that are not whole rows: empties the editable ones (Entity Name is required and stays).</summary>
     public void ClearCells(IEnumerable<(EntityRowViewModel Row, int Column)> cells)
     {
         ArgumentNullException.ThrowIfNull(cells);
-        var editable = cells.Where(c => c.Row.Entity is not null && c.Column > 0 && c.Column <= SisoTypeColumn).ToList();
+        var editable = cells.Where(c => c.Row.Entity is not null && c.Column != NameColumn && ShownColumns[c.Column].IsEditable).ToList();
         if (editable.Count == 0)
         {
             return;
@@ -397,19 +438,7 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
             long entityId = row.Entity!.Id;
             try
             {
-                if (column == 1)
-                {
-                    Workbook.SetEntityType(_system.Id, entityId, null);
-                }
-                else if (column == SisoTypeColumn)
-                {
-                    Workbook.SetEntitySiso(_system.Id, entityId, null);
-                }
-                else
-                {
-                    Workbook.SetCustomValue(_system.Id, entityId, Columns[column - 2].Id, null);
-                }
-
+                SetCell(entityId, ShownColumns[column], null);
                 changed = true;
             }
             catch (DomainRuleException ex)
@@ -527,7 +556,7 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
             ClearFilters();
         }
 
-        RequestSelect(row, 0);
+        RequestSelect(row, NameColumn);
         return true;
     }
 
@@ -661,12 +690,12 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
     private void AddColumn()
     {
         int number = 1;
-        while (Workbook.CustomColumns.Any(c => string.Equals(c.Name, NewColumnName(number), StringComparison.OrdinalIgnoreCase)))
+        while (_system.CustomColumns.Any(c => string.Equals(c.Name, NewColumnName(number), StringComparison.OrdinalIgnoreCase)))
         {
             number++;
         }
 
-        if (TryChange(() => Workbook.AddCustomColumn(NewColumnName(number), null, CustomColumnType.Text)))
+        if (TryChange(() => Workbook.AddCustomColumn(_system.Id, NewColumnName(number), null, CustomColumnType.Text)))
         {
             OnColumnsChanged();
             ColumnAdded?.Invoke(this, EventArgs.Empty);
@@ -726,7 +755,7 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
         column.Refresh();
     }
 
-    /// <summary>Always asks first (red), with the number of values the column holds across all systems.</summary>
+    /// <summary>Always asks first (red), with the number of values the column holds.</summary>
     internal void RemoveColumn(CustomColumnViewModel column)
     {
         string title = string.Format(CultureInfo.CurrentCulture, Strings.RemoveColumnTitle, column.Name);
@@ -808,7 +837,7 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
     /// <summary>The header of the columns an import reads, as an Excel file.</summary>
     [RelayCommand]
     private void ExportTemplate() =>
-        WriteTable(Strings.ExportTemplateTitle, Strings.TemplateFileName, TableFileFormat.Xlsx, EntityExporter.Template(Workbook), Strings.TemplateSavedMessage);
+        WriteTable(Strings.ExportTemplateTitle, Strings.TemplateFileName, TableFileFormat.Xlsx, EntityExporter.Template(_system), Strings.TemplateSavedMessage);
 
     /// <summary>Asks where to save, then writes the table. Exports are Excel only (decided 2026-12-21).</summary>
     private void WriteTable(string title, string fileName, TableFileFormat format, ExportTable table, string? doneMessage)
@@ -934,21 +963,28 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
     private void BuildColumns()
     {
         Columns.Clear();
-        for (int i = 0; i < Workbook.CustomColumns.Count; i++)
+        foreach (CustomColumnDefinition column in _system.CustomColumns)
         {
-            Columns.Add(new CustomColumnViewModel(this, Workbook.CustomColumns[i], i));
+            Columns.Add(new CustomColumnViewModel(this, column));
         }
     }
 
     private void OnColumnsChanged()
     {
         BuildColumns();
+        OnColumnPositionsChanged();
+        RefreshChecks();
+        ColumnsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void OnColumnPositionsChanged()
+    {
+        OnPropertyChanged(nameof(NameColumn));
+        OnPropertyChanged(nameof(EntityTypeColumn));
         OnPropertyChanged(nameof(SisoTypeColumn));
         OnPropertyChanged(nameof(SisoNameColumn));
         OnPropertyChanged(nameof(SisoStatusColumn));
         OnPropertyChanged(nameof(CheckColumn));
-        RefreshChecks();
-        ColumnsChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private static string NewColumnName(int number) => string.Format(CultureInfo.CurrentCulture, Strings.NewColumnName, number);

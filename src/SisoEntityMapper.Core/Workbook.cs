@@ -1,7 +1,7 @@
 namespace SisoEntityMapper.Core;
 
 /// <summary>
-/// Aggregate root: N systems, the SISO Entity List and custom columns. Each entity maps to one SISO entity type or none;
+/// Aggregate root: N systems, each with its own entities and custom columns, and the SISO Entity List. Each entity maps to one SISO entity type or none;
 /// several entities may share a type.
 /// Every mutation goes through this class so its invariants hold:
 /// unique names, references only to entities of the right system, and cascades when things are removed.
@@ -11,7 +11,6 @@ public sealed class Workbook
     public const byte DefaultCustomExtraMin = 200;
 
     private readonly List<SimulationSystem> _systems = [];
-    private readonly List<CustomColumnDefinition> _customColumns = [];
     private long _nextId = 1;
 
     public string SisoVersion { get; private set; } = string.Empty;
@@ -26,10 +25,8 @@ public sealed class Workbook
 
     public SisoEntityList SisoList { get; } = new();
 
-    public IReadOnlyList<CustomColumnDefinition> CustomColumns => _customColumns;
-
     /// <summary>
-    /// Changes with every edit of the workbook's content (systems, entities, custom columns, the SISO Entity List, its field
+    /// Changes with every edit of the workbook's content (systems, entities, custom columns and column order, the SISO Entity List, its field
     /// names and the custom Extra minimum), not with group states: a sheet kept from an earlier visit tells by it whether
     /// anything changed since.
     /// </summary>
@@ -167,10 +164,19 @@ public sealed class Workbook
         Changed();
     }
 
-    // ---- Custom columns ----
+    // ---- Custom columns (each belongs to one system) ----
 
-    public CustomColumnDefinition AddCustomColumn(string name, string? unit, CustomColumnType type) =>
-        AddCustomColumn(name, unit, type, id: null);
+    /// <summary>Adds a custom column to the system; no other system gets it.</summary>
+    public CustomColumnDefinition AddCustomColumn(long systemId, string name, string? unit, CustomColumnType type) =>
+        AddCustomColumn(systemId, name, unit, type, id: null);
+
+    /// <summary>Puts the system's columns, fixed and custom, in the order its sheet shows them (<see cref="SimulationSystem.Columns"/>).</summary>
+    public void SetColumnOrder(long systemId, IEnumerable<Sheets.SystemColumn> order)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        RequireSystem(systemId).SetColumnOrder(order);
+        Changed();
+    }
 
     public void RenameCustomColumn(long columnId, string name)
     {
@@ -200,23 +206,18 @@ public sealed class Workbook
             : AllEntities().Count(e => e.CustomValues.TryGetValue(columnId, out string? v) && !CustomColumnDefinition.IsValidValue(type, v));
     }
 
-    /// <summary>How many values the column holds across all systems (shown in the Remove Column confirmation).</summary>
+    /// <summary>How many values the column holds (shown in the Remove Column confirmation).</summary>
     public int CountValues(long columnId)
     {
         RequireColumn(columnId);
         return AllEntities().Count(e => e.CustomValues.ContainsKey(columnId));
     }
 
-    /// <summary>Removes the column and its values in every system.</summary>
+    /// <summary>Removes the column and its values from its system.</summary>
     public void RemoveCustomColumn(long columnId)
     {
         CustomColumnDefinition column = RequireColumn(columnId);
-        foreach (NativeEntity entity in AllEntities())
-        {
-            entity.RemoveCustomValue(columnId);
-        }
-
-        _customColumns.Remove(column);
+        _systems.Find(s => s.CustomColumns.Contains(column))!.RemoveCustomColumn(column);
         Changed();
     }
 
@@ -227,10 +228,12 @@ public sealed class Workbook
         return CustomColumnDefinition.IsValidValue(column.Type, value?.Trim() ?? string.Empty) ? null : $"{column.Name} must be a number.";
     }
 
-    /// <exception cref="DomainRuleException">A Number column received a value that is not a number.</exception>
+    /// <exception cref="DomainRuleException">The system has no such column, or a Number column received a value that is not a number.</exception>
     public void SetCustomValue(long systemId, long entityId, long columnId, string? value)
     {
-        NativeEntity entity = RequireEntity(RequireSystem(systemId), entityId);
+        SimulationSystem system = RequireSystem(systemId);
+        NativeEntity entity = RequireEntity(system, entityId);
+        RequireColumnOf(system, columnId);
         if (CustomValueProblem(columnId, value) is { } problem)
         {
             throw new DomainRuleException(problem);
@@ -349,14 +352,15 @@ public sealed class Workbook
 
     internal NativeEntity RestoreEntity(long systemId, long id, string name, string? entityType) => AddEntity(systemId, name, entityType, id);
 
-    internal CustomColumnDefinition RestoreCustomColumn(long id, string name, string unit, CustomColumnType type) =>
-        AddCustomColumn(name, unit, type, id);
+    internal CustomColumnDefinition RestoreCustomColumn(long systemId, long id, string name, string unit, CustomColumnType type) =>
+        AddCustomColumn(systemId, name, unit, type, id);
 
     /// <summary>Restores a stored value without the Number check: values kept after a type change may not be numbers.</summary>
     internal void RestoreCustomValue(long systemId, long entityId, long columnId, string value)
     {
-        RequireColumn(columnId);
-        RequireEntity(RequireSystem(systemId), entityId).SetCustomValue(columnId, value);
+        SimulationSystem system = RequireSystem(systemId);
+        RequireColumnOf(system, columnId);
+        RequireEntity(system, entityId).SetCustomValue(columnId, value);
         Changed();
     }
 
@@ -389,10 +393,11 @@ public sealed class Workbook
             ? value
             : throw new DomainRuleException(problem!);
 
-    private CustomColumnDefinition AddCustomColumn(string name, string? unit, CustomColumnType type, long? id)
+    private CustomColumnDefinition AddCustomColumn(long systemId, string name, string? unit, CustomColumnType type, long? id)
     {
+        SimulationSystem system = RequireSystem(systemId);
         var column = new CustomColumnDefinition(ClaimId(id), RequireName(name, "Column"), unit?.Trim() ?? string.Empty, type);
-        _customColumns.Add(column);
+        system.AddCustomColumn(column);
         Changed();
         return column;
     }
@@ -456,5 +461,10 @@ public sealed class Workbook
         system.FindEntity(entityId) ?? throw new DomainRuleException($"This entity is no longer in {system.Name}.");
 
     private CustomColumnDefinition RequireColumn(long columnId) =>
-        _customColumns.Find(c => c.Id == columnId) ?? throw new DomainRuleException("This column no longer exists.");
+        _systems.Select(s => s.FindCustomColumn(columnId)).FirstOrDefault(c => c is not null) ?? throw NoColumn();
+
+    private static CustomColumnDefinition RequireColumnOf(SimulationSystem system, long columnId) =>
+        system.FindCustomColumn(columnId) ?? throw NoColumn();
+
+    private static DomainRuleException NoColumn() => new("This column no longer exists.");
 }

@@ -91,6 +91,40 @@ internal static class WorkbookSchema
         INSERT INTO entity_custom_value (entity_id, column_id, value) SELECT entity_id, column_id, value FROM entity_custom_value_kept;
         DROP TABLE entity_custom_value_kept;
         """,
+
+        // Version 3: a custom column belongs to one system, and each system keeps its own column order. A column every
+        // system shared becomes one column for each system with a value in it, values kept; one with no values at all goes
+        // to the first system, so no column is lost. The copies get new ids. As above, dropping the old table deletes the
+        // values by cascade: they are kept aside and put back.
+        """
+        ALTER TABLE system ADD COLUMN column_order TEXT NOT NULL DEFAULT '';
+        CREATE TEMP TABLE value_kept AS
+          SELECT v.entity_id, v.column_id, e.system_id, v.value FROM entity_custom_value v JOIN entity e ON e.id = v.entity_id;
+        CREATE TEMP TABLE column_use AS SELECT DISTINCT column_id, system_id FROM value_kept;
+        INSERT INTO column_use (column_id, system_id)
+          SELECT c.id, s.id FROM custom_column c, (SELECT id FROM system ORDER BY sort_order, id LIMIT 1) s
+          WHERE c.id NOT IN (SELECT column_id FROM value_kept);
+        CREATE TEMP TABLE column_copy AS
+          SELECT u.column_id, u.system_id,
+            (SELECT MAX(id) FROM custom_column) + ROW_NUMBER() OVER (ORDER BY c.sort_order, c.id, u.system_id) AS new_id
+          FROM column_use u JOIN custom_column c ON c.id = u.column_id;
+        CREATE TABLE custom_column_v3 (
+          id INTEGER PRIMARY KEY,
+          system_id INTEGER NOT NULL REFERENCES system(id) ON DELETE CASCADE,
+          name TEXT NOT NULL, unit TEXT NOT NULL DEFAULT '',
+          type TEXT NOT NULL CHECK (type IN ('Text','Number')), sort_order INTEGER NOT NULL
+        );
+        INSERT INTO custom_column_v3 (id, system_id, name, unit, type, sort_order)
+          SELECT n.new_id, n.system_id, c.name, c.unit, c.type, c.sort_order FROM column_copy n JOIN custom_column c ON c.id = n.column_id;
+        DROP TABLE custom_column;
+        ALTER TABLE custom_column_v3 RENAME TO custom_column;
+        DELETE FROM entity_custom_value;
+        INSERT INTO entity_custom_value (entity_id, column_id, value)
+          SELECT k.entity_id, n.new_id, k.value FROM value_kept k JOIN column_copy n ON n.column_id = k.column_id AND n.system_id = k.system_id;
+        DROP TABLE column_copy;
+        DROP TABLE column_use;
+        DROP TABLE value_kept;
+        """,
     ];
 
     // Version 1 also made fallback_rule, fallback_rule_target, mapping_override and entity.is_fallback_target, from when

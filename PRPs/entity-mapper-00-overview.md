@@ -147,7 +147,7 @@ Fix the code, not the tests, unless a test contradicts a PRP.
 
 ## Open questions (confirm with the user; defaults in brackets)
 
-1. **Custom columns:** shared by all systems, or per system? [shared] → PRP 06
+1. **Custom columns:** shared by all systems, or per system? **Decided 2026-12-23: per system** → PRP 06
 2. **Native Entity Type format:** always 7 colon-separated numeric parts, or per-system formats? [7 numeric parts, widths free] → PRP 01
 3. **Export formats:** what config file does each real system need? [neutral CSV stub] → PRP 04
 4. **Re-import of a newer SISO version:** how to show retired codes still in use, and custom codes that became official? [keep them; flag in a later version] → PRP 04, 07

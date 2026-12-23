@@ -34,7 +34,7 @@ public class LoadProfile(WpfApp app, ITestOutputHelper output)
             Note($"db open+load #{i + 1} ({raw.Status})", watch.ElapsedMilliseconds);
             if (raw.Session is { } s)
             {
-                log.Add($"   systems {s.Workbook.Systems.Count}, entities {s.Workbook.Systems.Sum(x => x.Entities.Count)}, siso list {s.Workbook.SisoList.Count}, custom cols {s.Workbook.CustomColumns.Count}");
+                log.Add($"   systems {s.Workbook.Systems.Count}, entities {s.Workbook.Systems.Sum(x => x.Entities.Count)}, siso list {s.Workbook.SisoList.Count}, custom cols {s.Workbook.Systems.Sum(x => x.CustomColumns.Count)}");
                 s.Dispose();
             }
         }

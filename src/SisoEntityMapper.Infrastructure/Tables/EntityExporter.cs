@@ -5,33 +5,38 @@ using SisoEntityMapper.Core.Sheets;
 namespace SisoEntityMapper.Infrastructure.Tables;
 
 /// <summary>
-/// A system sheet's export: the chosen columns, in sheet order (Entity Name, Entity Type, the custom columns with units,
-/// Kind, Domain, Category, SISO Entity Type, SISO Name, SISO Status, Check), for every entity of the system. A file with
+/// A system sheet's export: the chosen columns, in the order the sheet shows them (custom columns with units; Kind, Domain and
+/// Category, which the sheet has as dividers, come before SISO Entity Type), for every entity of the system. A file with
 /// Entity Name, Entity Type and SISO Entity Type reads back through <see cref="EntityImporter"/>.
 /// </summary>
 public static class EntityExporter
 {
     /// <summary>Every column a system can export, in sheet order.</summary>
-    public static IReadOnlyList<EntityExportColumn> Columns(Workbook workbook)
+    public static IReadOnlyList<EntityExportColumn> Columns(SimulationSystem system)
     {
-        ArgumentNullException.ThrowIfNull(workbook);
-        return
+        ArgumentNullException.ThrowIfNull(system);
+        return system.Columns.SelectMany(c => ExportColumns(system, c)).ToList();
+    }
+
+    private static IEnumerable<EntityExportColumn> ExportColumns(SimulationSystem system, SystemColumn column) => column.Kind switch
+    {
+        SystemColumnKind.EntityName => [new(EntityExportColumnKind.EntityName, EntityColumns.EntityName)],
+        SystemColumnKind.EntityType => [new(EntityExportColumnKind.EntityType, EntityColumns.EntityType)],
+        SystemColumnKind.Custom => [new(EntityExportColumnKind.Custom, system.FindCustomColumn(column.CustomColumnId!.Value)!.HeaderText, column.CustomColumnId)],
+        SystemColumnKind.SisoEntityType =>
         [
-            new(EntityExportColumnKind.EntityName, EntityColumns.EntityName),
-            new(EntityExportColumnKind.EntityType, EntityColumns.EntityType),
-            .. workbook.CustomColumns.Select(c => new EntityExportColumn(EntityExportColumnKind.Custom, c.HeaderText, c.Id)),
             new(EntityExportColumnKind.Kind, EntityColumns.Kind),
             new(EntityExportColumnKind.Domain, EntityColumns.Domain),
             new(EntityExportColumnKind.Category, EntityColumns.Category),
             new(EntityExportColumnKind.SisoEntityType, EntityColumns.SisoEntityType),
-            new(EntityExportColumnKind.SisoName, EntityColumns.SisoName),
-            new(EntityExportColumnKind.SisoStatus, EntityColumns.SisoStatus),
-            new(EntityExportColumnKind.Check, EntityColumns.Check),
-        ];
-    }
+        ],
+        SystemColumnKind.SisoName => [new(EntityExportColumnKind.SisoName, EntityColumns.SisoName)],
+        SystemColumnKind.SisoStatus => [new(EntityExportColumnKind.SisoStatus, EntityColumns.SisoStatus)],
+        _ => [new(EntityExportColumnKind.Check, EntityColumns.Check)],
+    };
 
     /// <summary>The columns an import reads: Entity Name, Entity Type, the custom columns, SISO Entity Type.</summary>
-    public static IReadOnlyList<EntityExportColumn> ImportColumns(Workbook workbook) => Columns(workbook).Where(c => c.IsImported).ToList();
+    public static IReadOnlyList<EntityExportColumn> ImportColumns(SimulationSystem system) => Columns(system).Where(c => c.IsImported).ToList();
 
     /// <summary>
     /// Every entity of the system with the chosen columns, kept in sheet order whatever order they were chosen in.
@@ -45,7 +50,7 @@ public static class EntityExporter
         ArgumentNullException.ThrowIfNull(workbook);
         ArgumentNullException.ThrowIfNull(columns);
         SimulationSystem system = workbook.FindSystem(systemId) ?? throw new ArgumentException("This system no longer exists.", nameof(systemId));
-        IReadOnlyList<EntityExportColumn> all = Columns(workbook);
+        IReadOnlyList<EntityExportColumn> all = Columns(system);
         List<EntityExportColumn> chosen = all.Where(c => columns.Contains(c)).ToList();
         IReadOnlyList<CheckResult> checks = EntityCheck.EvaluateAll(system, workbook.SisoList);
         var sisoGroups = new SisoGroups(workbook.SisoList, workbook.SisoFieldNames);
@@ -62,15 +67,15 @@ public static class EntityExporter
         }
 
         var rows = picked
-            .Select(i => (IReadOnlyList<ExportCell>)chosen.Select(c => Cell(workbook, system.Entities[i], checks[i], groupOf[i], c)).ToList())
+            .Select(i => (IReadOnlyList<ExportCell>)chosen.Select(c => Cell(workbook, system, system.Entities[i], checks[i], groupOf[i], c)).ToList())
             .ToList();
         return new ExportTable(chosen.Select(c => c.Header).ToList(), rows, CodeColumns(chosen), grouped ? picked.Select(i => groupOf[i]).ToList() : null);
     }
 
     /// <summary>"Export Template": the header of the import columns only.</summary>
-    public static ExportTable Template(Workbook workbook)
+    public static ExportTable Template(SimulationSystem system)
     {
-        IReadOnlyList<EntityExportColumn> columns = ImportColumns(workbook);
+        IReadOnlyList<EntityExportColumn> columns = ImportColumns(system);
         return new ExportTable(columns.Select(c => c.Header).ToList(), [], CodeColumns(columns));
     }
 
@@ -80,14 +85,14 @@ public static class EntityExporter
             .Where(i => columns[i].Kind is EntityExportColumnKind.EntityType or EntityExportColumnKind.SisoEntityType)
             .ToHashSet();
 
-    private static ExportCell Cell(Workbook workbook, NativeEntity entity, CheckResult check, SisoGroup group, EntityExportColumn column)
+    private static ExportCell Cell(Workbook workbook, SimulationSystem system, NativeEntity entity, CheckResult check, SisoGroup group, EntityExportColumn column)
     {
         SisoEntry? entry = entity.SisoType is SisoEntityType code && workbook.SisoList.TryGet(code, out SisoEntry found) ? found : null;
         return column.Kind switch
         {
             EntityExportColumnKind.EntityName => new(entity.Name),
             EntityExportColumnKind.EntityType => new(entity.EntityType.Value),
-            EntityExportColumnKind.Custom => CustomCell(workbook, entity, column.CustomColumnId!.Value),
+            EntityExportColumnKind.Custom => CustomCell(system, entity, column.CustomColumnId!.Value),
             EntityExportColumnKind.Kind => new(group.IsNotListed ? string.Empty : group.KindLabel),
             EntityExportColumnKind.Domain => new(group.DomainLabel),
             EntityExportColumnKind.Category => new(group.CategoryLabel),
@@ -98,10 +103,10 @@ public static class EntityExporter
         };
     }
 
-    private static ExportCell CustomCell(Workbook workbook, NativeEntity entity, long columnId)
+    private static ExportCell CustomCell(SimulationSystem system, NativeEntity entity, long columnId)
     {
         string value = entity.CustomValues.GetValueOrDefault(columnId, string.Empty);
-        bool number = workbook.CustomColumns.FirstOrDefault(c => c.Id == columnId)?.Type == CustomColumnType.Number && value.Length > 0;
+        bool number = system.FindCustomColumn(columnId)?.Type == CustomColumnType.Number && value.Length > 0;
         return new ExportCell(value, number);
     }
 }

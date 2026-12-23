@@ -1,5 +1,6 @@
 using SisoEntityMapper.App.ViewModels;
 using SisoEntityMapper.Core;
+using SisoEntityMapper.Core.Sheets;
 using SisoEntityMapper.Core.Tests;
 
 namespace SisoEntityMapper.App.Tests;
@@ -29,6 +30,21 @@ public sealed class SheetPasteTests
         Assert.Equal("Paste", title);
         Assert.Contains("2 cells pasted.", message, StringComparison.Ordinal);
         Assert.Contains("2 read-only cells were skipped.", message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Paste_FollowsADraggedOrder_NameAndTypeWhereverTheyAre()
+    {
+        SystemColumn[] c = [.. _systemB.ShownColumns]; // Entity Name, Entity Type, RCS, IR, ABC, SISO Entity Type…
+        _systemB.MoveColumns([c[4], c[1], c[2], c[0], c[3], .. c[5..]]); // ABC, Entity Type, RCS, Entity Name, IR…
+
+        // The first row takes another entity's name with a new type, allowed only as a pair; the second is a new entity.
+        _systemB.PasteText("Lot 7\t20:9:9:0:0:0:0\t1\tFighter_Gen4_A\t2\r\n", [(Row("Truck_Cargo_B"), 0)]);
+        _systemB.PasteText("Lot 8\t20:8:8:0:0:0:0\t3\tAdded\t4\r\n", [(null, 0)]);
+
+        Assert.Empty(_host.FakeDialogs.Messages);
+        NativeEntity[] pasted = [.. _sample.System("System B").Entities.Where(e => e.EntityType.Value is "20:9:9:0:0:0:0" or "20:8:8:0:0:0:0")];
+        Assert.Equal(["Fighter_Gen4_A Lot 7 1 2", "Added Lot 8 3 4"], pasted.Select(e => $"{e.Name} {e.CustomValues[_sample.Abc.Id]} {e.CustomValues[_sample.Rcs.Id]} {e.CustomValues[_sample.Ir.Id]}"));
     }
 
     [Fact]

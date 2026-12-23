@@ -83,21 +83,21 @@ internal sealed class SheetGridGlue
 
     /// <summary>
     /// A text column bound to <paramref name="path"/>; read-only columns get the grey cell style. With
-    /// <paramref name="checkColumn"/> (its sheet column), typed text is checked by the row before the cell commits
+    /// <paramref name="checksText"/>, typed text is checked by the row before the cell commits
     /// (<see cref="CellTextRule"/>), so a refused value stays in its cell with the reason beside it. A
     /// column the search looks in (<paramref name="search"/>: how) highlights what it matched (<see cref="SearchTextColumn"/>).
     /// </summary>
     public static DataGridTextColumn TextColumn(
         FrameworkElement resources, PropertyPath path, SheetColumnHeader header, double width, string? elementStyle = null, string? editorStyle = null,
-        int? checkColumn = null, SearchMatch? search = null)
+        bool checksText = false, SearchMatch? search = null)
     {
         var binding = new Binding { Path = path, Mode = header.IsReadOnly ? BindingMode.OneWay : BindingMode.TwoWay };
-        if (checkColumn is int sheetColumn)
+        DataGridTextColumn column = search is { } match ? new SearchTextColumn { Match = match } : new DataGridTextColumn();
+        if (checksText)
         {
-            binding.ValidationRules.Add(new CellTextRule { Column = sheetColumn });
+            binding.ValidationRules.Add(new CellTextRule { GridColumn = column });
         }
 
-        DataGridTextColumn column = search is { } match ? new SearchTextColumn { Match = match } : new DataGridTextColumn();
         column.Header = header;
         column.Binding = binding;
         column.IsReadOnly = header.IsReadOnly;

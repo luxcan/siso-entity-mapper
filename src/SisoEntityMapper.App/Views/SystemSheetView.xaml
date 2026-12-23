@@ -65,7 +65,8 @@
 
     <DataGrid x:Name="Grid" Style="{StaticResource SheetGrid}" ItemsSource="{Binding RowsView}" CanUserAddRows="True"
               Tag="{x:Static res:Strings.AddEntityHint}" RowHeaderStyle="{StaticResource EntityRowHeader}"
-              AddingNewItem="OnAddingNewItem">
+              AddingNewItem="OnAddingNewItem"
+              CanUserReorderColumns="True" ColumnReordering="OnColumnReordering" ColumnReordered="OnColumnReordered">
       <!-- One style per grouping level, in order: Kind, Domain, Category (Styles/Sheet.xaml, shared by every grouped sheet). -->
       <DataGrid.GroupStyle>
         <GroupStyle ContainerStyle="{StaticResource KindGroup}" Panel="{StaticResource GroupRowsPanel}" />
@@ -74,7 +75,7 @@
       </DataGrid.GroupStyle>
     </DataGrid>
 
-    <!-- Custom Columns panel: shared by all systems. Slides in from the right and back out, like Details (SlidingPane). -->
+    <!-- Custom Columns panel: this system's own. Slides in from the right and back out, like Details (SlidingPane). -->
     <Border x:Name="ColumnsHost" Grid.Column="1" Width="0" Visibility="Collapsed">
     <!-- Looks like the Details pane: white, the title and a × at the top, the help under it. -->
     <Border x:Name="ColumnsPanel" Width="380" HorizontalAlignment="Left" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"

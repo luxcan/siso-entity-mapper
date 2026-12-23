@@ -1,20 +1,18 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SisoEntityMapper.Core;
-using SisoEntityMapper.Core.Sheets;
 
 namespace SisoEntityMapper.App.ViewModels;
 
-/// <summary>One custom column in the Custom Columns panel; edits apply to every system sheet.</summary>
+/// <summary>One custom column in the Custom Columns panel; it belongs to that system only.</summary>
 public sealed partial class CustomColumnViewModel : ObservableObject
 {
     private readonly SystemSheetViewModel _sheet;
 
-    internal CustomColumnViewModel(SystemSheetViewModel sheet, CustomColumnDefinition definition, int position)
+    internal CustomColumnViewModel(SystemSheetViewModel sheet, CustomColumnDefinition definition)
     {
         _sheet = sheet;
         Definition = definition;
-        Position = position;
     }
 
     public static IReadOnlyList<CustomColumnType> Types { get; } = [CustomColumnType.Text, CustomColumnType.Number];
@@ -22,12 +20,6 @@ public sealed partial class CustomColumnViewModel : ObservableObject
     public CustomColumnDefinition Definition { get; }
 
     public long Id => Definition.Id;
-
-    /// <summary>0-based position among the custom columns.</summary>
-    public int Position { get; }
-
-    /// <summary>The sheet column index (Entity Name and Entity Type come first).</summary>
-    public int ColumnIndex => SheetColumns.SystemCustomColumnIndex(Position);
 
     public string Name
     {

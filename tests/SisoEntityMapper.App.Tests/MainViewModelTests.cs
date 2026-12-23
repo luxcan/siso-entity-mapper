@@ -451,7 +451,8 @@ public sealed class MainViewModelTests : IDisposable
         SheetViewModel systemA = _shell.ActiveSheet!;
 
         _shell.SystemTabs[1].SelectCommand.Execute(null);
-        _shell.Session!.Workbook.AddCustomColumn("Notes", null, Core.CustomColumnType.Text); // every system gets the column
+        Core.Workbook workbook = _shell.Session!.Workbook;
+        workbook.AddCustomColumn(workbook.Systems[0].Id, "Notes", null, Core.CustomColumnType.Text);
         _shell.SystemTabs[0].SelectCommand.Execute(null);
 
         Assert.NotSame(systemA, _shell.ActiveSheet);

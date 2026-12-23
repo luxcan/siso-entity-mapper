@@ -4,16 +4,18 @@ using System.Windows.Data;
 using System.Windows.Threading;
 using SisoEntityMapper.App.Resources;
 using SisoEntityMapper.App.ViewModels;
+using SisoEntityMapper.Core.Sheets;
 
 namespace SisoEntityMapper.App.Views;
 
 /// <summary>
-/// A system sheet. Code-behind is view glue only: it generates the columns (fixed ones plus one per custom column),
-/// creates add-row rows, and passes the Delete key and row-edit endings to the view model.
+/// A system sheet. Code-behind is view glue only: it generates the columns (fixed ones plus one per custom column, in the
+/// system's order), reports a dragged column, creates add-row rows, and passes the Delete key and row-edit endings to the view model.
 /// </summary>
 public partial class SystemSheetView : UserControl
 {
     private readonly SlidingPane _columnsPane;
+    private readonly Dictionary<DataGridColumn, SystemColumn> _shown = [];
     private SystemSheetViewModel? _sheet;
 
     public SystemSheetView()
@@ -78,47 +80,65 @@ public partial class SystemSheetView : UserControl
     private void BuildColumns(SystemSheetViewModel sheet)
     {
         Grid.Columns.Clear();
-        // Entity Name, Entity Type and the custom columns check typed text on the cell (sheet columns 0, 1, 2…).
-        Grid.Columns.Add(SheetGridGlue.TextColumn(
-            this, new PropertyPath(nameof(EntityRowViewModel.Name)), Header(Strings.EntityName, false), 190, checkColumn: 0, search: SearchMatch.Text));
-        Grid.Columns.Add(SheetGridGlue.TextColumn(
-            this, new PropertyPath(nameof(EntityRowViewModel.EntityType)), Header(Strings.EntityType, false), 210, "CodeText", "NativeCompletionEditor", checkColumn: 1, search: SearchMatch.Text));
-
-        for (int i = 0; i < sheet.Columns.Count; i++)
+        _shown.Clear();
+        foreach (SystemColumn shown in sheet.ShownColumns)
         {
-            CustomColumnViewModel custom = sheet.Columns[i];
-            DataGridTextColumn column = SheetGridGlue.TextColumn(
-                this,
-                new PropertyPath("[(0)]", custom.Id),
-                SheetGridGlue.Header(custom.HeaderText, false, Strings.EditableTip, isCustomColumn: true),
-                120,
-                custom.IsNumber ? "NumberText" : null,
-                custom.IsNumber ? "NumberCellEditor" : null,
-                checkColumn: 2 + i);
-            column.CellStyle = InvalidValueCellStyle(custom.Id);
+            DataGridColumn column = BuildColumn(sheet, shown);
+            _shown[column] = shown;
             Grid.Columns.Add(column);
         }
-
-        Grid.Columns.Add(new SisoTypeColumn
-        {
-            Header = Header(Strings.SisoEntityType, false),
-            Width = new DataGridLength(190),
-        });
-        DataGridTextColumn sisoName = SheetGridGlue.TextColumn(
-            this, new PropertyPath(nameof(EntityRowViewModel.SisoName)), Header(Strings.SisoName, true), 260, search: SearchMatch.SisoName);
-        ((SearchTextColumn)sisoName).SearchedBinding = new Binding(nameof(EntityRowViewModel.SisoFullName)); // the search looks in the whole name
-        ((SearchTextColumn)sisoName).ShowsEnd = true;
-        sisoName.CellStyle = (Style)FindResource("SisoNameCell");
-        Grid.Columns.Add(sisoName);
-        DataGridTextColumn status = SheetGridGlue.TextColumn(
-            this, new PropertyPath(nameof(EntityRowViewModel.StatusText)), Header(Strings.SisoStatus, true), 150);
-        status.CellStyle = (Style)FindResource("SisoStatusCell");
-        Grid.Columns.Add(status);
-        DataGridTextColumn check = SheetGridGlue.TextColumn(
-            this, new PropertyPath(nameof(EntityRowViewModel.CheckText)), Header(Strings.Check, true), 190);
-        check.CellStyle = (Style)FindResource("CheckCell");
-        Grid.Columns.Add(check);
     }
+
+    private DataGridColumn BuildColumn(SystemSheetViewModel sheet, SystemColumn shown)
+    {
+        string name = sheet.ColumnName(shown);
+        switch (shown.Kind)
+        {
+            // Entity Name, Entity Type and the custom columns check typed text on the cell.
+            case SystemColumnKind.EntityName:
+                return SheetGridGlue.TextColumn(
+                    this, new PropertyPath(nameof(EntityRowViewModel.Name)), Header(name, false), 190, checksText: true, search: SearchMatch.Text);
+            case SystemColumnKind.EntityType:
+                return SheetGridGlue.TextColumn(
+                    this, new PropertyPath(nameof(EntityRowViewModel.EntityType)), Header(name, false), 210, "CodeText", "NativeCompletionEditor", checksText: true, search: SearchMatch.Text);
+            case SystemColumnKind.Custom:
+                CustomColumnViewModel custom = sheet.Columns.First(c => c.Id == shown.CustomColumnId);
+                DataGridTextColumn column = SheetGridGlue.TextColumn(
+                    this,
+                    new PropertyPath("[(0)]", custom.Id),
+                    SheetGridGlue.Header(name, false, Strings.EditableTip, isCustomColumn: true),
+                    120,
+                    custom.IsNumber ? "NumberText" : null,
+                    custom.IsNumber ? "NumberCellEditor" : null,
+                    checksText: true);
+                column.CellStyle = InvalidValueCellStyle(custom.Id);
+                return column;
+            case SystemColumnKind.SisoEntityType:
+                return new SisoTypeColumn { Header = Header(name, false), Width = new DataGridLength(190) };
+            case SystemColumnKind.SisoName:
+                var sisoName = (SearchTextColumn)SheetGridGlue.TextColumn(
+                    this, new PropertyPath(nameof(EntityRowViewModel.SisoName)), Header(name, true), 260, search: SearchMatch.SisoName);
+                sisoName.SearchedBinding = new Binding(nameof(EntityRowViewModel.SisoFullName)); // the search looks in the whole name
+                sisoName.ShowsEnd = true;
+                sisoName.CellStyle = (Style)FindResource("SisoNameCell");
+                return sisoName;
+            case SystemColumnKind.SisoStatus:
+                DataGridTextColumn status = SheetGridGlue.TextColumn(this, new PropertyPath(nameof(EntityRowViewModel.StatusText)), Header(name, true), 150);
+                status.CellStyle = (Style)FindResource("SisoStatusCell");
+                return status;
+            default:
+                DataGridTextColumn check = SheetGridGlue.TextColumn(this, new PropertyPath(nameof(EntityRowViewModel.CheckText)), Header(name, true), 190);
+                check.CellStyle = (Style)FindResource("CheckCell");
+                return check;
+        }
+    }
+
+    // A cell still being edited is committed first; one that refused its value keeps its column where it is.
+    private void OnColumnReordering(object? sender, DataGridColumnReorderingEventArgs e) => e.Cancel = _sheet?.RequestEndEdit() == false;
+
+    // The grid has moved the column itself (widths kept); the sheet takes over the order and saves it.
+    private void OnColumnReordered(object? sender, DataGridColumnEventArgs e) =>
+        _sheet?.MoveColumns(Grid.Columns.OrderBy(c => c.DisplayIndex).Select(c => _shown[c]));
 
     /// <summary>Values kept after a Text → Number change that are not numbers show red.</summary>
     private Style InvalidValueCellStyle(long columnId)

@@ -86,13 +86,9 @@ internal sealed class SampleWorkbook
             Workbook.AddCustomEntry(SisoEntityType.Parse(code), name);
         }
 
-        Rcs = Workbook.AddCustomColumn("RCS", "dBsm", CustomColumnType.Number);
-        Ir = Workbook.AddCustomColumn("IR", "W/sr", CustomColumnType.Number);
-        Abc = Workbook.AddCustomColumn("ABC", null, CustomColumnType.Text);
-
         foreach (string systemName in s_entities.Select(e => e.System).Distinct())
         {
-            Workbook.AddSystem(systemName);
+            AddColumns(Workbook.AddSystem(systemName).Id);
         }
 
         foreach ((string systemName, string name, string entityType, string siso) in s_entities)
@@ -110,11 +106,24 @@ internal sealed class SampleWorkbook
 
     public Workbook Workbook { get; }
 
-    public CustomColumnDefinition Rcs { get; }
+    /// <summary>System B's RCS column (each system has its own).</summary>
+    public CustomColumnDefinition Rcs => Column("System B", "RCS");
 
-    public CustomColumnDefinition Ir { get; }
+    /// <summary>System B's IR column.</summary>
+    public CustomColumnDefinition Ir => Column("System B", "IR");
 
-    public CustomColumnDefinition Abc { get; }
+    /// <summary>System B's ABC column.</summary>
+    public CustomColumnDefinition Abc => Column("System B", "ABC");
+
+    public CustomColumnDefinition Column(string systemName, string name) => System(systemName).CustomColumns.Single(c => c.Name == name);
+
+    /// <summary>Gives a system its own RCS (dBsm), IR (W/sr) and ABC columns, as every sample system has.</summary>
+    public void AddColumns(long systemId)
+    {
+        Workbook.AddCustomColumn(systemId, "RCS", "dBsm", CustomColumnType.Number);
+        Workbook.AddCustomColumn(systemId, "IR", "W/sr", CustomColumnType.Number);
+        Workbook.AddCustomColumn(systemId, "ABC", null, CustomColumnType.Text);
+    }
 
     public SimulationSystem System(string name) => Workbook.Systems.Single(s => s.Name == name);
 
@@ -125,8 +134,8 @@ internal sealed class SampleWorkbook
     {
         long systemId = System(systemName).Id;
         long entityId = Entity(systemName, entityName).Id;
-        Workbook.SetCustomValue(systemId, entityId, Rcs.Id, rcs);
-        Workbook.SetCustomValue(systemId, entityId, Ir.Id, ir);
-        Workbook.SetCustomValue(systemId, entityId, Abc.Id, abc);
+        Workbook.SetCustomValue(systemId, entityId, Column(systemName, "RCS").Id, rcs);
+        Workbook.SetCustomValue(systemId, entityId, Column(systemName, "IR").Id, ir);
+        Workbook.SetCustomValue(systemId, entityId, Column(systemName, "ABC").Id, abc);
     }
 }

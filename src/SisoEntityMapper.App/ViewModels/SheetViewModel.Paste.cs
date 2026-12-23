@@ -69,15 +69,26 @@ public abstract partial class SheetViewModel
                     continue; // the new row was refused; its error is listed
                 }
 
-                int first = 0;
-                if (row is not null && block[r].Count >= 2 && PastesNameAndType(row, firstColumn))
+                // Columns can be in any order, so the name and the type need not be the first two, or side by side.
+                (int Name, int Type)? pair = row is null ? null : NameAndTypeColumns(row);
+                if (pair is (int name, int type) && Covers(name) && Covers(type))
                 {
-                    PasteNameAndType(row, firstColumn, block[r][0], block[r][1], outcome);
-                    first = 2;
+                    PasteNameAndType(row!, name, block[r][name - firstColumn], block[r][type - firstColumn], outcome);
+                }
+                else
+                {
+                    pair = null;
                 }
 
-                for (int c = first; c < block[r].Count; c++)
+                bool Covers(int column) => column >= firstColumn && column < firstColumn + block[r].Count;
+
+                for (int c = 0; c < block[r].Count; c++)
                 {
+                    if (pair is { } done && (firstColumn + c == done.Name || firstColumn + c == done.Type))
+                    {
+                        continue;
+                    }
+
                     if (row is null || firstColumn + c >= ColumnCount)
                     {
                         outcome.Outside++;
@@ -118,12 +129,12 @@ public abstract partial class SheetViewModel
     protected abstract void AfterPaste();
 
     /// <summary>
-    /// Whether a pasted row starting at <paramref name="column"/> puts a name and an entity type in together (they are
-    /// checked as a pair). False on sheets without that pair.
+    /// The columns of a row's name and entity type: a paste that covers both puts them in together (they are checked as
+    /// a pair). Null on sheets without that pair.
     /// </summary>
-    protected virtual bool PastesNameAndType(object item, int column) => false;
+    protected virtual (int Name, int Type)? NameAndTypeColumns(object item) => null;
 
-    /// <summary>Applies a pasted name and entity type together, without saving (see <see cref="PastesNameAndType"/>).</summary>
+    /// <summary>Applies a pasted name and entity type together, without saving (see <see cref="NameAndTypeColumns"/>).</summary>
     /// <exception cref="DomainRuleException">The workbook rejects the pair; the message says why.</exception>
     protected virtual void ApplyPastedNameAndType(object item, string name, string entityType) =>
         throw new NotSupportedException("This sheet has no name and entity type pair.");

@@ -16,14 +16,14 @@ internal static class WorkbookDump
             text.AppendLine(CultureInfo.InvariantCulture, $"siso {e.Code} {e.Source} deprecated={e.IsDeprecated} {e.Name}");
         }
 
-        foreach (CustomColumnDefinition c in workbook.CustomColumns)
-        {
-            text.AppendLine(CultureInfo.InvariantCulture, $"column {c.Id} {c.Name} [{c.Unit}] {c.Type}");
-        }
-
         foreach (SimulationSystem s in workbook.Systems)
         {
-            text.AppendLine(CultureInfo.InvariantCulture, $"system {s.Id} {s.Name}");
+            text.AppendLine(CultureInfo.InvariantCulture, $"system {s.Id} {s.Name}: {string.Join(", ", s.Columns)}");
+            foreach (CustomColumnDefinition c in s.CustomColumns)
+            {
+                text.AppendLine(CultureInfo.InvariantCulture, $"  column {c.Id} {c.Name} [{c.Unit}] {c.Type}");
+            }
+
             foreach (NativeEntity e in s.Entities)
             {
                 string values = string.Join(", ", e.CustomValues.OrderBy(p => p.Key).Select(p => $"{p.Key}={p.Value}"));

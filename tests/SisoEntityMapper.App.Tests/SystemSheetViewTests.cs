@@ -48,6 +48,55 @@ public class SystemSheetViewTests(WpfApp app)
     });
 
     [Fact]
+    public void ADraggedColumn_StaysWhereItWasDropped_ChecksItsOwnText_AndIsThereWhenOpenedAgain() => app.Run(() =>
+    {
+        var sample = new SampleWorkbook();
+        var host = new FakeSheetHost(sample.Workbook);
+        var sheet = new SystemSheetViewModel(host, sample.System("System B"));
+        var view = new SystemSheetView { DataContext = sheet };
+        var window = new Window { Content = view, Width = 1700, Height = 700, Left = -10000, Top = -10000, ShowActivated = false, ShowInTaskbar = false };
+        window.Show();
+        WpfApp.Pump();
+        var grid = (DataGrid)view.FindName("Grid");
+        Assert.True(grid.CanUserReorderColumns);
+        DataGridColumn rcs = grid.Columns[2];
+        rcs.Width = 77;
+
+        // What the grid does when a header is dropped: it moves the column, then says so.
+        rcs.DisplayIndex = grid.Columns.Count - 1;
+        typeof(DataGrid).GetMethod("OnColumnReordered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .Invoke(grid, [new DataGridColumnEventArgs(rcs)]);
+        WpfApp.Pump();
+
+        Assert.Equal("RCS (dBsm)", sheet.ColumnName(8));
+        Assert.Equal(1, host.Commits);
+        Assert.Equal((8, 77d), (rcs.DisplayIndex, rcs.ActualWidth)); // the column itself moved: its width stays
+        EntityRowViewModel row = sheet.Rows.Single(r => r.Name == "Fighter_Gen4_A");
+        Assert.Equal("5", sheet.CellText(row, rcs.DisplayIndex));
+
+        grid.CurrentCell = new DataGridCellInfo(row, rcs);
+        Assert.True(grid.BeginEdit());
+        WpfApp.Pump();
+        TextBox editor = Assert.IsType<TextBox>(rcs.GetCellContent(row));
+        editor.Text = "big";
+        Assert.False(grid.CommitEdit(DataGridEditingUnit.Row, exitEditingMode: true));
+        WpfApp.Pump();
+        Assert.Equal("RCS must be a number.", ((CellProblem)Validation.GetErrors(editor)[0].ErrorContent).Reason);
+        editor.Text = "7";
+        Assert.True(grid.CommitEdit(DataGridEditingUnit.Row, exitEditingMode: true));
+        WpfApp.Pump();
+        Assert.Equal("7", row[sample.Rcs.Id]);
+
+        view.DataContext = new SystemSheetViewModel(host, sample.System("System B"));
+        WpfApp.Pump();
+        Assert.Equal("RCS (dBsm)", ((SheetColumnHeader)grid.Columns.Single(c => c.DisplayIndex == 8).Header).Caption);
+        view.DataContext = new SystemSheetViewModel(host, sample.System("System A"));
+        WpfApp.Pump();
+        Assert.Equal("Check", ((SheetColumnHeader)grid.Columns.Single(c => c.DisplayIndex == 8).Header).Caption); // only System B's moved
+        window.Close();
+    });
+
+    [Fact]
     public void ADivider_CollapsesAndExpandsItsGroup_AndRemembersIt() => app.Run(() =>
     {
         var sample = new SampleWorkbook();

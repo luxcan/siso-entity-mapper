@@ -44,5 +44,5 @@ public sealed partial class ExportDialogViewModel : ObservableObject
     }
 
     /// <summary>What gets written: every entity with every column.</summary>
-    public ExportTable BuildTable() => EntityExporter.Export(_workbook, _systemId, EntityExporter.Columns(_workbook), GroupRows);
+    public ExportTable BuildTable() => EntityExporter.Export(_workbook, _systemId, EntityExporter.Columns(_workbook.FindSystem(_systemId)!), GroupRows);
 }
