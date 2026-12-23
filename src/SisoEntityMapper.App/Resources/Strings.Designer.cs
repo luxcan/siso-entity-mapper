@@ -122,6 +122,8 @@ namespace SisoEntityMapper.App.Resources
         public static string EntityImportFailedTitle => ResourceManager.GetString("EntityImportFailedTitle", Culture)!;
         public static string EntityImportFailedMessage => ResourceManager.GetString("EntityImportFailedMessage", Culture)!;
         public static string EntityImportedMessage => ResourceManager.GetString("EntityImportedMessage", Culture)!;
+        public static string EntityImportSkippedRows => ResourceManager.GetString("EntityImportSkippedRows", Culture)!;
+        public static string EntityImportSkippedRowsOne => ResourceManager.GetString("EntityImportSkippedRowsOne", Culture)!;
         public static string TemplateFileName => ResourceManager.GetString("TemplateFileName", Culture)!;
         public static string DeleteCustomEntry => ResourceManager.GetString("DeleteCustomEntry", Culture)!;
         public static string DeleteCustomEntryTitle => ResourceManager.GetString("DeleteCustomEntryTitle", Culture)!;

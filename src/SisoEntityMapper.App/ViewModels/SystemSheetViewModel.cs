@@ -740,7 +740,7 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
 
     // ---- Import / Export ----
 
-    /// <summary>Adds entities from a CSV or Excel file, all or nothing: any problem is listed and nothing changes.</summary>
+    /// <summary>Adds the good rows of a CSV or Excel file and lists the rows left out, each with its problem.</summary>
     [RelayCommand]
     private void Import()
     {
@@ -767,7 +767,7 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
             return;
         }
 
-        if (!result.IsValid)
+        if (!result.IsValid && result.Rows.Count == 0)
         {
             string message = string.Format(CultureInfo.CurrentCulture, Strings.EntityImportFailedMessage, Path.GetFileName(path))
                 + Environment.NewLine + Environment.NewLine + string.Join(Environment.NewLine, result.Errors);
@@ -780,6 +780,13 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
             ReloadRows();
             // Columns the app has no column for are left out quietly (decided): the message only says what came in.
             string message = string.Format(CultureInfo.CurrentCulture, Strings.EntityImportedMessage, CountText.Plural(result.Rows.Count, Strings.CountEntity, Strings.CountEntities));
+            if (!result.IsValid)
+            {
+                message += Environment.NewLine + Environment.NewLine
+                    + string.Format(CultureInfo.CurrentCulture, CountText.Choose(result.SkippedRows, Strings.EntityImportSkippedRowsOne, Strings.EntityImportSkippedRows), result.SkippedRows)
+                    + Environment.NewLine + Environment.NewLine + string.Join(Environment.NewLine, result.Errors);
+            }
+
             Host.Dialogs.ShowMessage(Strings.ImportTitle, message);
         }
     }

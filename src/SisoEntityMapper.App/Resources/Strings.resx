@@ -346,6 +346,12 @@
   <data name="EntityImportedMessage" xml:space="preserve">
     <value>Imported {0}.</value>
   </data>
+  <data name="EntityImportSkippedRows" xml:space="preserve">
+    <value>{0:N0} rows were not imported. Fix them in the file, then import those rows again:</value>
+  </data>
+  <data name="EntityImportSkippedRowsOne" xml:space="preserve">
+    <value>{0:N0} row was not imported. Fix it in the file, then import that row again:</value>
+  </data>
   <data name="TemplateFileName" xml:space="preserve">
     <value>Entity Import Template</value>
   </data>

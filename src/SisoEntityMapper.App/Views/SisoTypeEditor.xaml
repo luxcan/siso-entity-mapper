@@ -15,51 +15,54 @@
         </Border.Effect>
         <StackPanel>
           <TextBlock Text="{Binding HeaderText}" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}" Padding="10,6" Background="{DynamicResource SubtleBrush}" />
-          <ItemsControl ItemsSource="{Binding Items}" Focusable="False">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <Border x:Name="Item" Padding="10,5" Background="Transparent" Cursor="Hand"
-                        MouseLeftButtonDown="OnSuggestionClicked" MouseEnter="OnSuggestionHovered">
-                  <Grid>
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="130" />
-                      <ColumnDefinition Width="*" />
-                      <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Text="{Binding Code}" Style="{StaticResource CodeText}" VerticalAlignment="Center" />
-                    <!-- Own name first (never cut off by a long path), the country and the levels above it in grey underneath. -->
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="6,0" ToolTip="{Binding HoverText}">
-                      <TextBlock Text="{Binding OwnName}" TextTrimming="CharacterEllipsis" />
-                      <TextBlock x:Name="ParentLine" Text="{Binding ContextLine}" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}"
-                                 TextTrimming="CharacterEllipsis" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
-                      <Border x:Name="CustomTag" Background="{DynamicResource CustomHeaderBrush}" CornerRadius="3" Padding="5,1" Margin="0,0,4,0" Visibility="Collapsed">
-                        <TextBlock Text="{x:Static res:Strings.Custom}" FontSize="11" Foreground="{DynamicResource CustomTextBrush}" />
-                      </Border>
-                      <TextBlock x:Name="Usage" Text="{Binding UsageText}" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}"
-                                 TextTrimming="CharacterEllipsis" MaxWidth="110" VerticalAlignment="Center" ToolTip="{Binding UsageText}" />
-                    </StackPanel>
-                  </Grid>
-                </Border>
-                <DataTemplate.Triggers>
-                  <DataTrigger Binding="{Binding IsHighlighted}" Value="True">
-                    <Setter TargetName="Item" Property="Background" Value="{DynamicResource SelectedRowBrush}" />
-                  </DataTrigger>
-                  <DataTrigger Binding="{Binding ContextLine}" Value="">
-                    <Setter TargetName="ParentLine" Property="Visibility" Value="Collapsed" />
-                  </DataTrigger>
-                  <DataTrigger Binding="{Binding IsCustom}" Value="True">
-                    <Setter TargetName="CustomTag" Property="Visibility" Value="Visible" />
-                  </DataTrigger>
-                  <DataTrigger Binding="{Binding IsUsedHere}" Value="True">
-                    <Setter TargetName="Usage" Property="Foreground" Value="{DynamicResource AmberTextBrush}" />
-                    <Setter TargetName="Usage" Property="FontWeight" Value="SemiBold" />
-                  </DataTrigger>
-                </DataTemplate.Triggers>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+          <!-- About seven rows at a time; the wheel, the bar or Up/Down reach the rest. -->
+          <ScrollViewer x:Name="SuggestionScroller" MaxHeight="300" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+            <ItemsControl x:Name="SuggestionList" ItemsSource="{Binding Items}" Focusable="False">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border x:Name="Item" Padding="10,5" Background="Transparent" Cursor="Hand"
+                          MouseLeftButtonDown="OnSuggestionClicked" MouseMove="OnSuggestionHovered">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="130" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+                      <TextBlock Text="{Binding Code}" Style="{StaticResource CodeText}" VerticalAlignment="Center" />
+                      <!-- Own name first (never cut off by a long path), the country and the levels above it in grey underneath. -->
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="6,0" ToolTip="{Binding HoverText}">
+                        <TextBlock Text="{Binding OwnName}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="ParentLine" Text="{Binding ContextLine}" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}"
+                                   TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Border x:Name="CustomTag" Background="{DynamicResource CustomHeaderBrush}" CornerRadius="3" Padding="5,1" Margin="0,0,4,0" Visibility="Collapsed">
+                          <TextBlock Text="{x:Static res:Strings.Custom}" FontSize="11" Foreground="{DynamicResource CustomTextBrush}" />
+                        </Border>
+                        <TextBlock x:Name="Usage" Text="{Binding UsageText}" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}"
+                                   TextTrimming="CharacterEllipsis" MaxWidth="110" VerticalAlignment="Center" ToolTip="{Binding UsageText}" />
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                  <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding IsHighlighted}" Value="True">
+                      <Setter TargetName="Item" Property="Background" Value="{DynamicResource SelectedRowBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding ContextLine}" Value="">
+                      <Setter TargetName="ParentLine" Property="Visibility" Value="Collapsed" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding IsCustom}" Value="True">
+                      <Setter TargetName="CustomTag" Property="Visibility" Value="Visible" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding IsUsedHere}" Value="True">
+                      <Setter TargetName="Usage" Property="Foreground" Value="{DynamicResource AmberTextBrush}" />
+                      <Setter TargetName="Usage" Property="FontWeight" Value="SemiBold" />
+                    </DataTrigger>
+                  </DataTemplate.Triggers>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
           <TextBlock Text="{x:Static res:Strings.NotInSisoListHint}" Foreground="{DynamicResource ErrorTextBrush}" Padding="10,6"
                      Visibility="{Binding HasNoMatch, Converter={StaticResource BoolToVisibility}}" />
           <Border Padding="10,6" Cursor="Hand" BorderBrush="{DynamicResource SubtleBorderBrush}" BorderThickness="0,1,0,0" MouseLeftButtonDown="OnAddAsCustomClicked"

@@ -77,9 +77,24 @@ public class SisoSuggestionServiceTests
                 "1:2:222:1:3:0:0", "1:2:222:20:1:0:0", "1:2:222:21:1:0:0",
                 "1:2:222:1:4:0:0",
             ],
-            result.Items.Select(s => s.Entry.Code.ToString()));
-        Assert.Equal(8, result.Total);
-        Assert.Equal("Showing 7 of 8 · keep typing to narrow", result.HeaderText);
+            result.Items.Take(7).Select(s => s.Entry.Code.ToString()));
+        Assert.Equal((8, 8), (result.Items.Count, result.Total));
+        Assert.Equal("8 matches", result.HeaderText);
+    }
+
+    [Fact]
+    public void Search_OffersTheBest25_AndCountsThemAll()
+    {
+        var sample = new SampleWorkbook();
+        for (int i = 1; i <= 30; i++)
+        {
+            sample.Workbook.AddCustomEntry(SisoEntityType.Parse($"1:1:77:1:{i}:0:0"), $"Type {i}");
+        }
+
+        SuggestionResult result = Search(sample, "1:1:77:");
+
+        Assert.Equal((25, 30), (result.Items.Count, result.Total));
+        Assert.Equal("Showing 25 of 30 · keep typing to narrow", result.HeaderText);
     }
 
     [Fact]

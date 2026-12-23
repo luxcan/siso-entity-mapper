@@ -15,6 +15,7 @@ public partial class MessageDialog : Window
         Title = title;
         TitleText.Text = title;
         MessageText.Text = message;
+        MessageScroller.MaxHeight = Math.Clamp(SystemParameters.WorkArea.Height - 260, 120, 420);
         if (confirmText is null)
         {
             ConfirmButton.Content = Strings.Ok;

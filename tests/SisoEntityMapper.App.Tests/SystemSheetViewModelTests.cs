@@ -129,7 +129,7 @@ public sealed class SystemSheetViewModelTests : IDisposable
         Assert.Equal("1:2:222:1:3:0:200", popup.HighlightedCode);
         Assert.Equal(("Used by System A", true), (popup.Items[0].UsageText, popup.Items[0].IsCustom));
         Assert.Contains(popup.Items, i => i.Code == "1:2:222:1:3:0:0" && i.UsageText == "Used Here" && i.IsUsedHere);
-        Assert.StartsWith("From the SISO Entity List · Showing 7 of ", popup.HeaderText, StringComparison.Ordinal);
+        Assert.Equal($"From the SISO Entity List · {popup.Items.Count} matches", popup.HeaderText);
         Assert.Equal("1:2:222:", _sheet.CellValue);
 
         popup.MoveHighlight(1);
@@ -419,6 +419,24 @@ public sealed class SystemSheetViewModelTests : IDisposable
         Assert.Equal("Nothing Was Imported", title);
         Assert.Contains("Line 2", message, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(9, _sheet.Rows.Count);
+    }
+
+    [Fact]
+    public void ImportCsv_WithSomeBadRows_ImportsTheOthersAndListsTheBadOnes()
+    {
+        string file = Path.Combine(_folder, "mixed.csv");
+        File.WriteAllText(file, "Entity Name,Entity Type,SISO Entity Type\r\nGood_1,1:2:3:0:0:0:0,\r\nBad_1,1:x,\r\nGood_2,1:2:3:0:0:0:0,\r\n");
+        _host.FakeDialogs.FilesToOpen.Enqueue(file);
+
+        _sheet.ImportCommand.Execute(null);
+
+        (string title, string message) = Assert.Single(_host.FakeDialogs.Messages);
+        Assert.Equal("Import Entities", title);
+        Assert.StartsWith("Imported 2 entities.", message, StringComparison.Ordinal);
+        Assert.Contains("1 row was not imported.", message, StringComparison.Ordinal);
+        Assert.Contains("Line 3: Entity Type \"1:x\" is not valid.", message, StringComparison.Ordinal);
+        Assert.Equal(11, _sheet.Rows.Count);
+        Assert.DoesNotContain(_sheet.Rows, r => r.Name == "Bad_1");
     }
 
     [Fact]

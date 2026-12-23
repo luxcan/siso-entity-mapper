@@ -10,7 +10,8 @@ namespace SisoEntityMapper.Infrastructure.Tables;
 /// a typo never drops its values; any other column is left out and named once in <see cref="EntityImportResult.SkippedHeaders"/>.
 /// A grouped Excel export's grey group rows are skipped: a row merged across, holding only a group label
 /// (<see cref="Core.Sheets.SisoGroup.IsGroupRow"/>). A row with only a name that looks like a label is still an entity.
-/// All or nothing: <see cref="Read"/> reports every problem, and <see cref="Apply"/> runs only on a clean result.
+/// Row by row: a row with any problem is left out whole and reported, the others import. A problem with the file or its
+/// headers stops the import: no row can be read reliably.
 /// </summary>
 public static class EntityImporter
 {
@@ -49,6 +50,7 @@ public static class EntityImporter
             return new EntityImportResult([], errors, skipped);
         }
 
+        int skippedRows = 0;
         var rows = new List<EntityImportRow>();
         var names = new Dictionary<string, List<(NativeEntityType Type, int Line)>>(StringComparer.OrdinalIgnoreCase);
         foreach (TableRecord record in records.Skip(1))
@@ -65,20 +67,24 @@ public static class EntityImporter
             {
                 rows.Add(row);
             }
+            else
+            {
+                skippedRows++;
+            }
         }
 
-        return errors.Count == 0 ? new EntityImportResult(rows, [], skipped) : new EntityImportResult([], errors, skipped);
+        return new EntityImportResult(rows, errors, skipped) { SkippedRows = skippedRows };
     }
 
-    /// <summary>Adds the rows to the system, in file order, below its existing entities.</summary>
-    /// <exception cref="InvalidOperationException">The result has errors.</exception>
+    /// <summary>Adds the good rows to the system, in file order, below its existing entities.</summary>
+    /// <exception cref="InvalidOperationException">The result has errors and no good row.</exception>
     public static void Apply(Workbook workbook, long systemId, EntityImportResult result)
     {
         ArgumentNullException.ThrowIfNull(workbook);
         ArgumentNullException.ThrowIfNull(result);
-        if (!result.IsValid)
+        if (!result.IsValid && result.Rows.Count == 0)
         {
-            throw new InvalidOperationException("An import with errors cannot be applied.");
+            throw new InvalidOperationException("An import with no good row cannot be applied.");
         }
 
         foreach (EntityImportRow row in result.Rows)
@@ -278,8 +284,9 @@ public static class EntityImporter
             {
                 errors.Add($"{line}: {system.Name} already has an entity called \"{name}\" with {typeText}. The same name needs a different entity type.");
             }
-            else
+            else if (errors.Count == errorCount)
             {
+                // Only a row that imports takes the name: after a bad one, a good row with the same name still goes in.
                 seen.Add((type, record.LineNumber));
             }
         }

@@ -6,7 +6,10 @@
   <StackPanel>
     <StackPanel Margin="20,16,20,16">
       <TextBlock x:Name="TitleText" Style="{StaticResource DialogTitle}" />
-      <TextBlock x:Name="MessageText" TextWrapping="Wrap" LineHeight="20" />
+      <!-- A long message (an import's problems) scrolls, so the title and the buttons always stay on screen. -->
+      <ScrollViewer x:Name="MessageScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <TextBlock x:Name="MessageText" TextWrapping="Wrap" LineHeight="20" />
+      </ScrollViewer>
     </StackPanel>
     <Border Style="{StaticResource DialogFooter}">
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">

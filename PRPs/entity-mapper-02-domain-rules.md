@@ -87,7 +87,7 @@ MappingCell Resolve(SisoEntityType type, SimulationSystem system, Workbook wb)
 
 ### Autocomplete search (`SisoSuggestionService`)
 
-`Search(string query, long currentSystemId, UsageIndex usage, int max = 7)` returns `(IReadOnlyList<Suggestion> Items, int Total)`. It always searches the **whole** SISO Entity List, imported plus custom, ignoring any sheet filter.
+`Search(string query, long currentSystemId, UsageIndex usage, int max = 25)` returns `(IReadOnlyList<Suggestion> Items, int Total)`. It always searches the **whole** SISO Entity List, imported plus custom, ignoring any sheet filter. The popup shows about seven rows at a time and scrolls to the rest (25 since 2026-12-23, 7 before).
 
 - **Normalise the query:** replace `.` with `:`, trim, lower-case, and strip leading zeros in each field.
 - **Code hit:** the code starts with the query. **Name hit:** the name contains the query, case-insensitive.

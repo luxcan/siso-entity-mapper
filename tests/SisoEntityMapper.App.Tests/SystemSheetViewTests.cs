@@ -164,6 +164,72 @@ public class SystemSheetViewTests(WpfApp app)
     });
 
     [Fact]
+    public void ALongMessage_Scrolls_AndTheButtonStaysOnScreen() => app.Run(() =>
+    {
+        string message = string.Join(Environment.NewLine, Enumerable.Range(2, 2000).Select(i => $"Excel row {i}: Entity Type \"abc\" is not valid. Part 1 is not a number."));
+        var dialog = new MessageDialog("Import Entities", message, confirmText: null, isDanger: false) { WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = -10000, ShowActivated = false };
+        dialog.Show();
+        WpfApp.Pump();
+        var scroller = (ScrollViewer)dialog.FindName("MessageScroller");
+        var ok = (Button)dialog.FindName("ConfirmButton");
+        double bottom = ok.TranslatePoint(new Point(0, ok.ActualHeight), dialog).Y;
+
+        Assert.True(scroller.ScrollableHeight > 0);
+        Assert.True(dialog.ActualHeight < SystemParameters.WorkArea.Height, $"{dialog.ActualHeight} high");
+        Assert.True(bottom < dialog.ActualHeight, $"button ends at {bottom} of {dialog.ActualHeight}");
+        dialog.Close();
+    });
+
+    [Fact]
+    public void Suggestions_ScrollWithTheHighlight_AndStayOpen() => app.Run(() =>
+    {
+        var sample = new SampleWorkbook();
+        for (int i = 1; i <= 30; i++)
+        {
+            sample.Workbook.AddCustomEntry(SisoEntityType.Parse($"1:1:77:1:{i}:0:0"), $"Type {i}");
+        }
+
+        var sheet = new SystemSheetViewModel(new FakeSheetHost(sample.Workbook), sample.System("System B"));
+        var view = new SystemSheetView { DataContext = sheet };
+        var window = new Window { Content = view, Width = 1400, Height = 400, Left = -10000, Top = -10000, ShowActivated = false, ShowInTaskbar = false };
+        window.Show();
+        WpfApp.Pump();
+        var grid = (DataGrid)view.FindName("Grid");
+        object row = sheet.Rows.Single(r => r.Name == "Fighter_Gen4_A");
+        DataGridColumn column = grid.Columns.Single(c => c is SisoTypeColumn);
+        grid.ScrollIntoView(row, column);
+        WpfApp.Pump();
+        grid.CurrentCell = new DataGridCellInfo(row, column);
+        Assert.True(grid.BeginEdit());
+        WpfApp.Pump();
+        SisoTypeEditor editor = Descendants<SisoTypeEditor>(grid).Single();
+        var input = (TextBox)editor.FindName("Input");
+        var popup = (System.Windows.Controls.Primitives.Popup)editor.FindName("Suggestions");
+        var scroller = (ScrollViewer)editor.FindName("SuggestionScroller");
+
+        input.Text = "1:1:77:";
+        WpfApp.Pump();
+        var suggestions = (SisoAutocompleteViewModel)popup.DataContext;
+        Assert.Equal((true, 25, 0d), (popup.IsOpen, suggestions.Items.Count, scroller.VerticalOffset));
+        Assert.True(scroller.ScrollableHeight > 0);
+
+        for (int i = 0; i < 24; i++)
+        {
+            input.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(input)!, 0, Key.Down) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+            WpfApp.Pump();
+        }
+
+        // The last row is in view, and the scrolling did not pass for the sheet's own, which closes the popup.
+        Assert.Equal((true, 24), (popup.IsOpen, suggestions.HighlightIndex));
+        Assert.Equal(scroller.ScrollableHeight, scroller.VerticalOffset, 1);
+
+        input.Text = "1:1:77:1";
+        WpfApp.Pump();
+        Assert.Equal((true, 0, 0d), (popup.IsOpen, suggestions.HighlightIndex, scroller.VerticalOffset));
+        window.Close();
+    });
+
+    [Fact]
     public void ImportingThousandsOfRows_IntoAGroupedSheetOnScreen_GroupsThemOnce_AndQuickly() => app.Run(() =>
     {
         var workbook = new Workbook();

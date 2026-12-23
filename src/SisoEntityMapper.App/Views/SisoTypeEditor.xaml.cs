@@ -15,6 +15,7 @@ public partial class SisoTypeEditor : UserControl
 {
     private SisoAutocompleteViewModel? _autocomplete;
     private bool _settingText;
+    private Point _mouseAt;
     private Window? _window;
     private ScrollViewer? _gridScroller;
 
@@ -65,7 +66,9 @@ public partial class SisoTypeEditor : UserControl
     {
         if (!_settingText)
         {
+            _mouseAt = Mouse.GetPosition(Input);
             _autocomplete?.Update(Input.Text);
+            SuggestionScroller.ScrollToTop(); // a new search starts at its best match
         }
     }
 
@@ -79,11 +82,11 @@ public partial class SisoTypeEditor : UserControl
         switch (e.Key)
         {
             case Key.Down:
-                popup.MoveHighlight(1);
+                MoveHighlight(popup, 1);
                 e.Handled = true;
                 break;
             case Key.Up:
-                popup.MoveHighlight(-1);
+                MoveHighlight(popup, -1);
                 e.Handled = true;
                 break;
             case Key.Escape:
@@ -101,8 +104,24 @@ public partial class SisoTypeEditor : UserControl
         }
     }
 
+    /// <summary>Up/Down: moves the highlight and scrolls it into view.</summary>
+    private void MoveHighlight(SisoAutocompleteViewModel popup, int delta)
+    {
+        _mouseAt = Mouse.GetPosition(Input);
+        popup.MoveHighlight(delta);
+        (SuggestionList.ItemContainerGenerator.ContainerFromIndex(popup.HighlightIndex) as FrameworkElement)?.BringIntoView();
+    }
+
     private void OnSuggestionHovered(object sender, MouseEventArgs e)
     {
+        // Rows scrolling under a mouse at rest raise this too: only a mouse that moved takes the highlight.
+        Point at = e.GetPosition(Input);
+        if (at == _mouseAt)
+        {
+            return;
+        }
+
+        _mouseAt = at;
         if ((sender as FrameworkElement)?.DataContext is SuggestionItemViewModel item)
         {
             _autocomplete?.Highlight(item);
@@ -178,7 +197,8 @@ public partial class SisoTypeEditor : UserControl
 
     private void OnGridScrolled(object sender, ScrollChangedEventArgs e)
     {
-        if (e.VerticalChange != 0 || e.HorizontalChange != 0)
+        // The event bubbles: the suggestions scrolling (or a long text in the box) is not the grid scrolling.
+        if (ReferenceEquals(e.OriginalSource, _gridScroller) && (e.VerticalChange != 0 || e.HorizontalChange != 0))
         {
             _autocomplete?.Close();
         }

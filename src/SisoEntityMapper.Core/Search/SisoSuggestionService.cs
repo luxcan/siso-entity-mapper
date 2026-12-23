@@ -12,7 +12,8 @@ namespace SisoEntityMapper.Core.Search;
 /// </summary>
 public sealed class SisoSuggestionService
 {
-    public const int DefaultMaxItems = 7;
+    /// <summary>The best matches offered; the popup shows about seven at a time and scrolls to the rest.</summary>
+    public const int DefaultMaxItems = 25;
 
     private readonly SisoEntityList _list;
     private IndexedEntry[] _index = [];

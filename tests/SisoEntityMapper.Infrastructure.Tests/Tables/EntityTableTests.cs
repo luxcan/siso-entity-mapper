@@ -145,7 +145,7 @@ public class EntityTableTests
     }
 
     [Fact]
-    public void Import_RowErrors_HaveLineNumbersAndNothingIsImported()
+    public void Import_RowErrors_HaveLineNumbers_AndTheGoodRowsImport()
     {
         EntityImportResult result = Read(
             "Entity Name,Entity Type,SISO Entity Type,RCS",
@@ -154,17 +154,19 @@ public class EntityTableTests
             "good,1:2:3:4:5:6:7,,",
             "Bad Type,1:2:3,,",
             ",1:2:3:4:5:6:7,,",
-            "Fighter_Gen4_A,,,,");
+            "Fighter_Gen4_A,,,,",
+            "Bad Number,1:2:3:4:5:6:7,,2");
 
         Assert.False(result.IsValid);
-        Assert.Empty(result.Rows);
+        Assert.Equal(5, result.SkippedRows);
+        Assert.Equal([2, 8], result.Rows.Select(r => r.LineNumber)); // line 8 repeats line 3, which did not import
         Assert.Contains("Line 3: RCS (dBsm) must be a number, but it is \"big\".", result.Errors);
         Assert.Contains("Line 4: \"good\" with the entity type 1:2:3:4:5:6:7 is already on line 2. The same name needs a different entity type.", result.Errors);
         Assert.Contains(result.Errors, e => e.StartsWith("Line 5: Entity Type", StringComparison.Ordinal));
         Assert.Contains("Line 6: Entity Name is empty. Every entity needs a name.", result.Errors);
         Assert.Contains("Line 7 has 5 values, but the header line has only 4. Put any value that contains a comma in quotes.", result.Errors);
-        Assert.Throws<InvalidOperationException>(() => EntityImporter.Apply(_sample.Workbook, _target.Id, result));
-        Assert.Empty(_target.Entities);
+        EntityImporter.Apply(_sample.Workbook, _target.Id, result);
+        Assert.Equal(["Good", "Bad Number"], _target.Entities.Select(e => e.Name));
     }
 
     [Fact]
