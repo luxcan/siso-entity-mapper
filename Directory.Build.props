@@ -12,4 +12,8 @@
     <!-- All build output in one artifacts/ folder at the repository root (shorter paths than per-project bin/obj). -->
     <UseArtifactsOutput>true</UseArtifactsOutput>
   </PropertyGroup>
+  <!-- A DLL names the full path of its .pdb, and so the folder it was built in: a release has neither. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>none</DebugType>
+  </PropertyGroup>
 </Project>
