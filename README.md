@@ -64,7 +64,7 @@ newer list in a workbook, choose File › Import From SISO-REF-010 XML.
 
 | Version | Date | Entity types imported |
 |---|---|---|
-| SISO-REF-010-v37 | 2026-05-25 | 27,301 (1,987 marked deprecated) |
+| SISO-REF-010-v38 | 2026-11-16 | 27,716 (2,011 marked deprecated) |
 
 To update it, replace the file with a newer SISO-REF-010 XML, run the tests, and update this table.
 

@@ -527,7 +527,7 @@ next to the licence files of both runtime packages.
 
 Reprinted with permission from SISO Inc.
 
-- Bundled file: `Data/SISO-REF-010.xml` (SISO-REF-010-v37, 2026-05-25)
+- Bundled file: `Data/SISO-REF-010.xml` (SISO-REF-010-v38, 2026-11-16)
 - Source: Simulation Interoperability Standards Organization, https://www.sisostandards.org/page/DataFiles
 
 Licence notice, as published in the file:

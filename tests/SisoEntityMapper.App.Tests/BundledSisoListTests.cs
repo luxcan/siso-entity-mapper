@@ -20,8 +20,8 @@ public sealed class BundledSisoListTests : IDisposable
         Assert.True(bundled.Exists);
         using Stream xml = bundled.Open();
         SisoImportResult import = SisoRef010XmlImporter.Import(xml, bundled.FileName);
-        Assert.Equal("SISO-REF-010-v37 (2026-05-25)", import.Version);
-        Assert.Equal(27_301, import.Entries.Count);
+        Assert.Equal("SISO-REF-010-v38 (2026-11-16)", import.Version);
+        Assert.Equal(27_716, import.Entries.Count);
     }
 
     [Fact]
