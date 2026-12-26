@@ -5,6 +5,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Documents;
+using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Threading;
 using SisoEntityMapper.App.Resources;
@@ -26,11 +27,19 @@ public partial class AboutDialog : Window
     {
         InitializeComponent();
         DataContext = AboutInfo.Current;
+        AppIcon.Source = LoadLargestIconFrame();
         AddHandler(Hyperlink.RequestNavigateEvent, new RequestNavigateEventHandler(OnLinkRequested)); // every link in the window
         _copyConfirmation.Tick += OnCopyConfirmationElapsed;
     }
 
     private static AboutInfo About => AboutInfo.Current;
+
+    // An Image given the .ico itself shows its first frame, the 16-pixel one, stretched and blurry.
+    private static BitmapFrame LoadLargestIconFrame()
+    {
+        var icon = new Uri("pack://application:,,,/SisoEntityMapper;component/Assets/AppIcon.ico");
+        return BitmapDecoder.Create(icon, BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames.MaxBy(frame => frame.PixelWidth)!;
+    }
 
     protected override void OnClosed(EventArgs e)
     {

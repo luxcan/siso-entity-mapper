@@ -27,7 +27,7 @@
     <StackPanel Margin="24,22,24,22">
       <!-- Identity -->
       <StackPanel Orientation="Horizontal">
-        <Image Source="/Assets/AppIcon.ico" Width="52" Height="52" VerticalAlignment="Top" />
+        <Image x:Name="AppIcon" Width="52" Height="52" VerticalAlignment="Top" RenderOptions.BitmapScalingMode="HighQuality" />
         <StackPanel Margin="15,1,0,0" MaxWidth="460">
           <TextBlock Text="{Binding Name}" FontSize="20" FontWeight="SemiBold" />
           <TextBlock Text="{Binding VersionAndBuild}" FontSize="12.5" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,4,0,0" />

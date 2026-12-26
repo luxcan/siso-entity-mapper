@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using SisoEntityMapper.App.Services;
 using SisoEntityMapper.App.ViewModels;
 using SisoEntityMapper.App.Views;
@@ -55,6 +56,16 @@ public class ViewSmokeTests(WpfApp app)
             view.Arrange(new Rect(0, 0, 1400, 900));
             view.UpdateLayout();
         }
+    });
+
+    [Fact]
+    public void AboutDialog_ShowsTheLargestIconFrame() => app.Run(() =>
+    {
+        var dialog = new AboutDialog();
+
+        Assert.Equal(256, Assert.IsAssignableFrom<BitmapSource>(dialog.AppIcon.Source).PixelWidth);
+
+        dialog.Close();
     });
 
     [Fact]
