@@ -11,4 +11,7 @@ public enum SearchMatch
 
     /// <summary>From the start, field by field (a SISO code).</summary>
     Code,
+
+    /// <summary>Only as a whole (a SISO version).</summary>
+    Whole,
 }

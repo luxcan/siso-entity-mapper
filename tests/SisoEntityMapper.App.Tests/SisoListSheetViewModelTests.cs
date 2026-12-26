@@ -318,6 +318,55 @@ public sealed class SisoListSheetViewModelTests
         Assert.Equal(6, sheet.RowsView.Cast<object>().Count());
     }
 
+    [Theory]
+    [InlineData("SISO-REF-010-v38 (2026-11-16)", "v38")]
+    [InlineData("SISO-REF-010-v38", "v38")]
+    [InlineData("My list.xml", "My list.xml")]
+    public void AddedWith_ShowsTheVersionThatAddedTheType_AndNothingForCustomOnes(string version, string shown)
+    {
+        SisoEntry added = new(SisoEntityType.Parse("9:9:9:9:0:0:0"), "New", SisoSource.Imported);
+        _sample.Workbook.ReplaceImported([.. _sample.Workbook.SisoList.Entries.Where(e => !e.IsCustom), added], version);
+        var sheet = new SisoListSheetViewModel(_host);
+
+        SisoEntryRowViewModel row = sheet.Rows.Single(r => r.Code == "9:9:9:9:0:0:0");
+        Assert.Equal((shown, version), (row.AddedWithText, row.AddedWithTip));
+        Assert.Equal(shown, sheet.CellText(row, SisoListSheetViewModel.AddedWithColumn));
+        Assert.Equal("SISO-REF-010 v30", sheet.Rows.First(r => !r.IsCustom).AddedWithText);
+        Assert.All(sheet.Rows.Where(r => r.IsCustom), r => Assert.Equal((string.Empty, null), (r.AddedWithText, r.AddedWithTip)));
+    }
+
+    [Fact]
+    public void DeprecatedWith_ShowsTheVersionThatDeprecatedTheType_AndNothingForTheOthers()
+    {
+        const string version = "SISO-REF-010-v38 (2026-11-16)";
+        SisoEntityType bomber = SisoEntityType.Parse("1:2:222:3:1:0:0");
+        _sample.Workbook.ReplaceImported(
+            _sample.Workbook.SisoList.Entries.Where(e => !e.IsCustom).Select(e => e with { IsDeprecated = e.Code == bomber }), version);
+        var sheet = new SisoListSheetViewModel(_host);
+
+        SisoEntryRowViewModel row = sheet.Rows.Single(r => r.Code == bomber.ToString());
+        Assert.Equal(("SISO-REF-010 v30", "v38", version), (row.AddedWithText, row.DeprecatedWithText, row.DeprecatedWithTip));
+        Assert.Equal("v38", sheet.CellText(row, SisoListSheetViewModel.DeprecatedWithColumn));
+        Assert.All(sheet.Rows.Where(r => r != row), r => Assert.Equal((string.Empty, null), (r.DeprecatedWithText, r.DeprecatedWithTip)));
+    }
+
+    [Fact]
+    public void Search_FindsTheVersionThatAddedOrDeprecatedAType_OnlyAsAWhole()
+    {
+        SisoEntityType bomber = SisoEntityType.Parse("1:2:222:3:1:0:0");
+        SisoEntry added = new(SisoEntityType.Parse("9:9:9:9:0:0:0"), "New", SisoSource.Imported);
+        _sample.Workbook.ReplaceImported(
+            [.. _sample.Workbook.SisoList.Entries.Where(e => !e.IsCustom).Select(e => e with { IsDeprecated = e.Code == bomber }), added],
+            "SISO-REF-010-v38 (2026-11-16)");
+        var sheet = new SisoListSheetViewModel(_host);
+
+        sheet.SearchText = " V38 ";
+        Assert.Equal([bomber.ToString(), "9:9:9:9:0:0:0"], sheet.RowsView.Cast<SisoEntryRowViewModel>().Select(r => r.Code));
+
+        sheet.SearchText = "38";
+        Assert.Empty(sheet.RowsView);
+    }
+
     [Fact]
     public void RefreshStatuses_PicksUpNamesReadLater()
     {

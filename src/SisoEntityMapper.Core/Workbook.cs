@@ -248,8 +248,9 @@ public sealed class Workbook
     /// <summary>Replaces every imported entry and keeps custom entries; mappings in systems are untouched.</summary>
     public void ReplaceImported(IEnumerable<SisoEntry> entries, string version)
     {
-        SisoList.ReplaceImported(entries);
-        SisoVersion = version?.Trim() ?? string.Empty;
+        string trimmed = version?.Trim() ?? string.Empty;
+        SisoList.ReplaceImported(entries, trimmed);
+        SisoVersion = trimmed;
         Changed();
     }
 

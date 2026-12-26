@@ -283,6 +283,45 @@ public class WorkbookTests
     }
 
     [Fact]
+    public void ReplaceImported_KeepsTheVersionThatFirstAddedEachType()
+    {
+        var workbook = new Workbook();
+        SisoEntry tank = new(Code("1:1:222:1:1:0:0"), "Tank", SisoSource.Imported);
+        SisoEntry bomber = new(Code("1:2:222:3:1:0:0"), "Bomber", SisoSource.Imported);
+
+        workbook.ReplaceImported([tank], "v37");
+        workbook.ReplaceImported([tank with { Name = "Main Battle Tank" }, bomber], "v38");
+        Assert.Equal(["v37", "v38"], workbook.SisoList.Entries.Select(e => e.AddedWith));
+
+        // A type SISO took out and brought back counts from when it came back.
+        workbook.ReplaceImported([bomber], "v39");
+        workbook.ReplaceImported([tank, bomber], "v40");
+        Assert.Equal(["v40", "v38"], workbook.SisoList.Entries.Select(e => e.AddedWith));
+
+        Assert.Null(workbook.AddCustomEntry(Code("1:1:222:1:1:0:200"), "Mine").AddedWith);
+    }
+
+    [Fact]
+    public void ReplaceImported_KeepsTheVersionThatFirstDeprecatedEachType()
+    {
+        var workbook = new Workbook();
+        SisoEntry tank = new(Code("1:1:222:1:1:0:0"), "Tank", SisoSource.Imported);
+        SisoEntry bomber = new(Code("1:2:222:3:1:0:0"), "Bomber", SisoSource.Imported) { IsDeprecated = true };
+
+        workbook.ReplaceImported([tank, bomber], "v37");
+        Assert.Equal([null, "v37"], workbook.SisoList.Entries.Select(e => e.DeprecatedWith));
+
+        workbook.ReplaceImported([tank with { IsDeprecated = true }, bomber], "v38");
+        Assert.Equal([("v37", "v38"), ("v37", "v37")], workbook.SisoList.Entries.Select(e => (e.AddedWith, e.DeprecatedWith)));
+
+        // No longer deprecated: the version goes too, and a later deprecation counts anew.
+        workbook.ReplaceImported([tank, bomber], "v39");
+        Assert.Null(workbook.SisoList.Entries[0].DeprecatedWith);
+        workbook.ReplaceImported([tank with { IsDeprecated = true }, bomber], "v40");
+        Assert.Equal(["v40", "v37"], workbook.SisoList.Entries.Select(e => e.DeprecatedWith));
+    }
+
+    [Fact]
     public void ReplaceImported_RejectsDuplicatesAndCustomSourceWithoutChangingTheList()
     {
         var sample = new SampleWorkbook();

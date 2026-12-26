@@ -95,6 +95,13 @@
         </DataTrigger>
       </Style.Triggers>
     </Style>
+    <!-- Shows "v38"; the hover text is the whole version with its date. -->
+    <Style x:Key="AddedWithCell" TargetType="DataGridCell" BasedOn="{StaticResource EntryCell}">
+      <Setter Property="ToolTip" Value="{Binding AddedWithTip}" />
+    </Style>
+    <Style x:Key="DeprecatedWithCell" TargetType="DataGridCell" BasedOn="{StaticResource EntryCell}">
+      <Setter Property="ToolTip" Value="{Binding DeprecatedWithTip}" />
+    </Style>
     <Style x:Key="UsedByCell" TargetType="DataGridCell" BasedOn="{StaticResource EntryCell}">
       <Style.Triggers>
         <DataTrigger Binding="{Binding IsUsed}" Value="True">
@@ -204,6 +211,16 @@
             <views:SheetColumnHeader Caption="{x:Static res:Strings.Status}" IsReadOnly="True" ToolTip="{x:Static res:Strings.StatusColumnTip}" />
           </DataGridTextColumn.Header>
         </DataGridTextColumn>
+        <views:SearchTextColumn Match="Whole" Binding="{Binding AddedWithText, Mode=OneWay}" Width="110" IsReadOnly="True" CellStyle="{StaticResource AddedWithCell}">
+          <DataGridTextColumn.Header>
+            <views:SheetColumnHeader Caption="{x:Static res:Strings.AddedWith}" IsReadOnly="True" ToolTip="{x:Static res:Strings.AddedWithTip}" />
+          </DataGridTextColumn.Header>
+        </views:SearchTextColumn>
+        <views:SearchTextColumn Match="Whole" Binding="{Binding DeprecatedWithText, Mode=OneWay}" Width="146" IsReadOnly="True" CellStyle="{StaticResource DeprecatedWithCell}">
+          <DataGridTextColumn.Header>
+            <views:SheetColumnHeader Caption="{x:Static res:Strings.DeprecatedWith}" IsReadOnly="True" ToolTip="{x:Static res:Strings.DeprecatedWithTip}" />
+          </DataGridTextColumn.Header>
+        </views:SearchTextColumn>
         <!-- Kind … Extra: the code's fields, read-only (the code is changed in the SISO Entity Type cell). -->
         <DataGridTextColumn Binding="{Binding Kind, Mode=OneWay}" Width="66" IsReadOnly="True" CellStyle="{StaticResource EntryCell}" ElementStyle="{StaticResource NumberText}">
           <DataGridTextColumn.Header>

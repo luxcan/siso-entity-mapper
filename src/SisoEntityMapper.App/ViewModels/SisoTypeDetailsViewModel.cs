@@ -56,6 +56,14 @@ public sealed partial class SisoTypeDetailsViewModel(ISisoTypeNavigator navigato
     [ObservableProperty]
     public partial string SourceText { get; private set; } = string.Empty;
 
+    /// <summary>"Added with SISO-REF-010-v38 (2026-11-16)"; empty for a custom type or when not known.</summary>
+    [ObservableProperty]
+    public partial string AddedWithText { get; private set; } = string.Empty;
+
+    /// <summary>"Deprecated with SISO-REF-010-v38 (2026-11-16)"; empty when the type itself is not deprecated.</summary>
+    [ObservableProperty]
+    public partial string DeprecatedWithText { get; private set; } = string.Empty;
+
     /// <summary>"Current" or "Deprecated" for imported types; empty otherwise.</summary>
     [ObservableProperty]
     public partial string StatusText { get; private set; } = string.Empty;
@@ -131,6 +139,10 @@ public sealed partial class SisoTypeDetailsViewModel(ISisoTypeNavigator navigato
         SourceText = entry is null ? Strings.DetailsNotInListSource
             : entry.IsCustom ? Strings.Custom
             : string.Format(CultureInfo.CurrentCulture, Strings.DetailsImportedFormat, _workbook.SisoVersion.Length == 0 ? Strings.SisoRef010 : _workbook.SisoVersion);
+        AddedWithText = string.IsNullOrEmpty(entry?.AddedWith) ? string.Empty
+            : string.Format(CultureInfo.CurrentCulture, Strings.DetailsAddedWithFormat, entry.AddedWith);
+        DeprecatedWithText = string.IsNullOrEmpty(entry?.DeprecatedWith) ? string.Empty
+            : string.Format(CultureInfo.CurrentCulture, Strings.DetailsDeprecatedWithFormat, entry.DeprecatedWith);
         StatusText = status != SisoStatus.Current ? SisoStatusTexts.Of(status)
             : entry is null || entry.IsCustom ? string.Empty
             : Strings.DetailsCurrent;
@@ -163,7 +175,7 @@ public sealed partial class SisoTypeDetailsViewModel(ISisoTypeNavigator navigato
         EmptyText = !_hasRow ? Strings.DetailsEmpty : _isUnmapped ? Strings.DetailsNotMapped : Strings.DetailsNoType;
         IsInList = false;
         IsDeprecated = false;
-        Title = CodeText = SourceText = StatusText = StatusTip = UsedByText = ChildrenText = SiblingsText = ChildrenMoreText = SiblingsMoreText = string.Empty;
+        Title = CodeText = SourceText = AddedWithText = DeprecatedWithText = StatusText = StatusTip = UsedByText = ChildrenText = SiblingsText = ChildrenMoreText = SiblingsMoreText = string.Empty;
         Fields = [];
         Path = UsedBy = Children = Siblings = [];
     }

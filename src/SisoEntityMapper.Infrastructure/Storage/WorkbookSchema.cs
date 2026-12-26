@@ -125,6 +125,20 @@ internal static class WorkbookSchema
         DROP TABLE column_use;
         DROP TABLE value_kept;
         """,
+
+        // Version 4: each imported type keeps the SISO-REF-010 version that added it to the workbook. For those already
+        // there, the version the file holds is the earliest one known.
+        """
+        ALTER TABLE siso_entry ADD COLUMN added_with TEXT NOT NULL DEFAULT '';
+        UPDATE siso_entry SET added_with = COALESCE((SELECT value FROM setting WHERE key = 'siso_version'), '') WHERE source = 'Imported';
+        """,
+
+        // Version 5: likewise the version that deprecated each deprecated type.
+        """
+        ALTER TABLE siso_entry ADD COLUMN deprecated_with TEXT NOT NULL DEFAULT '';
+        UPDATE siso_entry SET deprecated_with = COALESCE((SELECT value FROM setting WHERE key = 'siso_version'), '')
+          WHERE source = 'Imported' AND is_deprecated;
+        """,
     ];
 
     // Version 1 also made fallback_rule, fallback_rule_target, mapping_override and entity.is_fallback_target, from when

@@ -18,6 +18,17 @@ public static class SearchHighlights
     /// </summary>
     public static IReadOnlyList<(int Start, int Length)> InSisoName(string? name, string? query) => Find(name, query, alsoNormalized: true);
 
+    /// <summary>A SISO version, like "v38": the whole of it when it is the search, in any case (<see cref="IsWhole"/>).</summary>
+    public static IReadOnlyList<(int Start, int Length)> InWhole(string? text, string? query) =>
+        IsWhole(text, query) ? [(0, text!.Length)] : [];
+
+    /// <summary>
+    /// Whether the search is the whole text, in any case. Versions are searched so because nearly every type has one:
+    /// matching a part would make "37" find all that say "v37", not the codes and names with 37.
+    /// </summary>
+    public static bool IsWhole(string? text, string? query) =>
+        !string.IsNullOrEmpty(text) && text.Equals(query?.Trim(), StringComparison.OrdinalIgnoreCase);
+
     /// <summary>
     /// The ranges, found in a longer text, that fall in its part from <paramref name="start"/> for
     /// <paramref name="length"/> characters, counted from that part's start: a cell that shows part of what was searched

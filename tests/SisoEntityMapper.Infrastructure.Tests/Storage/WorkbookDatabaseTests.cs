@@ -257,6 +257,44 @@ public sealed class WorkbookDatabaseTests : IDisposable
     }
 
     [Fact]
+    public void VersionThreeFile_TakesItsSisoVersionAsTheOneThatAddedAndDeprecatedItsTypes()
+    {
+        string expected = CreateSample();
+        using (SqliteConnection raw = WorkbookConnection.Open(DbPath, Password, SqliteOpenMode.ReadWrite))
+        {
+            SqliteCommands.Execute(raw, "ALTER TABLE siso_entry DROP COLUMN added_with; ALTER TABLE siso_entry DROP COLUMN deprecated_with; PRAGMA user_version = 3;");
+        }
+
+        using WorkbookSession upgraded = OpenOrFail(Password);
+
+        Assert.Equal(expected, WorkbookDump.Of(upgraded.Workbook));
+        Assert.All(upgraded.Workbook.SisoList.Entries.Where(e => !e.IsCustom), e => Assert.Equal(upgraded.Workbook.SisoVersion, e.AddedWith));
+        Assert.Contains(upgraded.Workbook.SisoList.Entries, e => e.IsDeprecated);
+        Assert.All(upgraded.Workbook.SisoList.Entries, e => Assert.Equal(e.IsDeprecated ? upgraded.Workbook.SisoVersion : null, e.DeprecatedWith));
+    }
+
+    [Fact]
+    public void SisoReimport_RemembersWhichVersionAddedEachType()
+    {
+        CreateSample();
+        SisoEntityType added = SisoEntityType.Parse("9:9:9:9:0:0:0");
+        string before;
+        using (WorkbookSession session = OpenOrFail(Password))
+        {
+            before = session.Workbook.SisoVersion;
+            session.Workbook.ReplaceImported(
+                [new SisoEntry(SisoEntityType.Parse("1:2:222:1:3:0:0"), "Fighter, Type 1", SisoSource.Imported), new SisoEntry(added, "New", SisoSource.Imported)], "v38");
+            session.SaveSisoImport();
+        }
+
+        using WorkbookSession reopened = OpenOrFail(Password);
+
+        Assert.Equal(
+            [before, "v38"],
+            reopened.Workbook.SisoList.Entries.Where(e => !e.IsCustom).Select(e => e.AddedWith));
+    }
+
+    [Fact]
     public void ColumnOrder_IsRemembered_ForEachSystem()
     {
         CreateSample();
@@ -313,6 +351,8 @@ public sealed class WorkbookDatabaseTests : IDisposable
             DROP TABLE custom_column;
             ALTER TABLE custom_column_v2 RENAME TO custom_column;
             ALTER TABLE system DROP COLUMN column_order;
+            ALTER TABLE siso_entry DROP COLUMN added_with;
+            ALTER TABLE siso_entry DROP COLUMN deprecated_with;
             PRAGMA user_version = 2;
             """);
     }

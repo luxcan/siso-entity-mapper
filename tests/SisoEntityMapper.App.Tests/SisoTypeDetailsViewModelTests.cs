@@ -56,7 +56,25 @@ public class SisoTypeDetailsViewModelTests
 
         _details.Show(workbook, code, custom, hasRow: true);
 
-        Assert.Equal(("Mine", "Custom"), (_details.Title, _details.SourceText));
+        Assert.Equal(("Mine", "Custom", string.Empty), (_details.Title, _details.SourceText, _details.AddedWithText));
+
+        _details.Show(workbook, code, workbook.SisoList.Entries.Single(e => !e.IsCustom), hasRow: true);
+
+        Assert.Equal(("Theirs", "Added with v"), (_details.Title, _details.AddedWithText));
+    }
+
+    [Fact]
+    public void ADeprecatedType_SaysWhichVersionDeprecatedIt()
+    {
+        SisoEntityType bomber = SisoEntityType.Parse("1:2:222:3:1:0:0");
+        _sample.Workbook.ReplaceImported(
+            _sample.Workbook.SisoList.Entries.Where(e => !e.IsCustom).Select(e => e with { IsDeprecated = e.Code == bomber }), "v38");
+
+        Show("1:2:222:3:1:0:0");
+        Assert.Equal(("Added with SISO-REF-010 v30", "Deprecated with v38"), (_details.AddedWithText, _details.DeprecatedWithText));
+
+        Show("1:1:222:1:1:0:0");
+        Assert.Equal(string.Empty, _details.DeprecatedWithText);
     }
 
     [Fact]

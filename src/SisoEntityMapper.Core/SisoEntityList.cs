@@ -111,7 +111,11 @@ public sealed class SisoEntityList
         Invalidate();
     }
 
-    internal void ReplaceImported(IEnumerable<SisoEntry> entries)
+    /// <summary>
+    /// Replaces the imported entries. One that does not say which version added or deprecated it keeps what the list knew
+    /// of its code, or, when that is new to the list, gets <paramref name="version"/>.
+    /// </summary>
+    internal void ReplaceImported(IEnumerable<SisoEntry> entries, string version)
     {
         var replacement = new Dictionary<SisoEntityType, SisoEntry>();
         foreach (SisoEntry entry in entries)
@@ -121,7 +125,13 @@ public sealed class SisoEntityList
                 throw new DomainRuleException($"{entry.Code} isn't an imported entity.");
             }
 
-            if (!replacement.TryAdd(entry.Code, entry))
+            SisoEntry? known = _imported.GetValueOrDefault(entry.Code);
+            SisoEntry dated = entry with
+            {
+                AddedWith = entry.AddedWith ?? (known is null ? version : known.AddedWith),
+                DeprecatedWith = !entry.IsDeprecated ? null : entry.DeprecatedWith ?? (known?.IsDeprecated == true ? known.DeprecatedWith : version),
+            };
+            if (!replacement.TryAdd(entry.Code, dated))
             {
                 throw new DomainRuleException($"{entry.Code} appears more than once in the file.");
             }

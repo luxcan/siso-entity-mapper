@@ -27,10 +27,12 @@ public sealed partial class SisoListSheetViewModel : SheetViewModel
     public const int ParentColumn = 2;
     public const int SourceColumn = 3;
     public const int StatusColumn = 4;
-    public const int FirstFieldColumn = 5;
-    public const int LastFieldColumn = 11;
-    public const int UsedByColumn = 12;
-    public const int CheckColumn = 13;
+    public const int AddedWithColumn = 5;
+    public const int DeprecatedWithColumn = 6;
+    public const int FirstFieldColumn = 7;
+    public const int LastFieldColumn = 13;
+    public const int UsedByColumn = 14;
+    public const int CheckColumn = 15;
 
     private const int MaxListedCodes = 10;
     private const int ExtraField = 6;
@@ -252,6 +254,8 @@ public sealed partial class SisoListSheetViewModel : SheetViewModel
         ParentColumn => Strings.Parent,
         SourceColumn => Strings.Source,
         StatusColumn => Strings.Status,
+        AddedWithColumn => Strings.AddedWith,
+        DeprecatedWithColumn => Strings.DeprecatedWith,
         UsedByColumn => Strings.UsedBySystems,
         CheckColumn => Strings.Check,
         _ => s_fieldNames[column - FirstFieldColumn],
@@ -271,6 +275,8 @@ public sealed partial class SisoListSheetViewModel : SheetViewModel
             ParentColumn => row.Parent,
             SourceColumn => row.SourceText,
             StatusColumn => row.StatusText,
+            AddedWithColumn => row.AddedWithText,
+            DeprecatedWithColumn => row.DeprecatedWithText,
             UsedByColumn => row.UsedByText,
             CheckColumn => row.CheckText,
             _ => row.Entry.Code.FieldAt(column - FirstFieldColumn).ToString(CultureInfo.InvariantCulture),

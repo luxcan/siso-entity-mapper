@@ -555,7 +555,7 @@ Added: {1:N0} · Removed: {2:N0} · Unchanged: {3:N0}</value>
     <value>Type an entity name to add a row</value>
   </data>
   <data name="SearchPlaceholder" xml:space="preserve">
-    <value>Search code or name</value>
+    <value>Search code, name or version</value>
   </data>
   <data name="ClearSearch" xml:space="preserve">
     <value>Clear search (Esc)</value>
@@ -823,6 +823,24 @@ Added: {1:N0} · Removed: {2:N0} · Unchanged: {3:N0}</value>
   </data>
   <data name="StatusColumnTip" xml:space="preserve">
     <value>Current, or what SISO-REF-010 has deprecated: the type, or its Kind, Domain or Country. Read-only.</value>
+  </data>
+  <data name="AddedWith" xml:space="preserve">
+    <value>Added With</value>
+  </data>
+  <data name="AddedWithTip" xml:space="preserve">
+    <value>The SISO-REF-010 version that added this type to the workbook. Read-only.</value>
+  </data>
+  <data name="DetailsAddedWithFormat" xml:space="preserve">
+    <value>Added with {0}</value>
+  </data>
+  <data name="DeprecatedWith" xml:space="preserve">
+    <value>Deprecated With</value>
+  </data>
+  <data name="DeprecatedWithTip" xml:space="preserve">
+    <value>The SISO-REF-010 version whose import first marked this type as deprecated. Read-only.</value>
+  </data>
+  <data name="DetailsDeprecatedWithFormat" xml:space="preserve">
+    <value>Deprecated with {0}</value>
   </data>
   <data name="DetailsDeprecatedValueFormat" xml:space="preserve">
     <value>{0} · deprecated</value>

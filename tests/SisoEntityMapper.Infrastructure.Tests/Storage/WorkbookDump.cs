@@ -13,7 +13,7 @@ internal static class WorkbookDump
         text.AppendLine(CultureInfo.InvariantCulture, $"siso version: {workbook.SisoVersion}; custom extra min: {workbook.CustomExtraMin}");
         foreach (SisoEntry e in workbook.SisoList.Entries)
         {
-            text.AppendLine(CultureInfo.InvariantCulture, $"siso {e.Code} {e.Source} deprecated={e.IsDeprecated} {e.Name}");
+            text.AppendLine(CultureInfo.InvariantCulture, $"siso {e.Code} {e.Source} deprecated={e.IsDeprecated} added={e.AddedWith} deprecatedWith={e.DeprecatedWith} {e.Name}");
         }
 
         foreach (SimulationSystem s in workbook.Systems)

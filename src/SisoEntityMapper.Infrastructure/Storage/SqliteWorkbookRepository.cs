@@ -145,7 +145,7 @@ internal static class SqliteWorkbookRepository
     {
         var imported = new List<SisoEntry>();
         var custom = new List<(SisoEntityType Code, string Name)>();
-        using SqliteCommand command = Command(connection, transaction, "SELECT code, name, source, is_deprecated FROM siso_entry");
+        using SqliteCommand command = Command(connection, transaction, "SELECT code, name, source, is_deprecated, added_with, deprecated_with FROM siso_entry");
         using SqliteDataReader reader = command.ExecuteReader();
         while (reader.Read())
         {
@@ -157,7 +157,7 @@ internal static class SqliteWorkbookRepository
             }
             else
             {
-                imported.Add(new SisoEntry(code, name, SisoSource.Imported) { IsDeprecated = reader.GetBoolean(3) });
+                imported.Add(new SisoEntry(code, name, SisoSource.Imported) { IsDeprecated = reader.GetBoolean(3), AddedWith = reader.GetString(4), DeprecatedWith = reader.GetString(5) });
             }
         }
 
@@ -235,14 +235,14 @@ internal static class SqliteWorkbookRepository
             connection,
             transaction,
             """
-            INSERT INTO siso_entry (code, kind, domain, country, category, subcategory, specific, extra, name, source, is_deprecated)
-            VALUES ($code, $kind, $domain, $country, $category, $subcategory, $specific, $extra, $name, $source, $deprecated)
+            INSERT INTO siso_entry (code, kind, domain, country, category, subcategory, specific, extra, name, source, is_deprecated, added_with, deprecated_with)
+            VALUES ($code, $kind, $domain, $country, $category, $subcategory, $specific, $extra, $name, $source, $deprecated, $addedWith, $deprecatedWith)
             """);
-        SqliteParameter[] p = AddParameters(command, "$code", "$kind", "$domain", "$country", "$category", "$subcategory", "$specific", "$extra", "$name", "$source", "$deprecated");
+        SqliteParameter[] p = AddParameters(command, "$code", "$kind", "$domain", "$country", "$category", "$subcategory", "$specific", "$extra", "$name", "$source", "$deprecated", "$addedWith", "$deprecatedWith");
         foreach (SisoEntry entry in entries)
         {
             SisoEntityType c = entry.Code;
-            Run(command, p, c.ToString(), c.Kind, c.Domain, c.Country, c.Category, c.Subcategory, c.Specific, c.Extra, entry.Name, entry.Source.ToString(), entry.IsDeprecated);
+            Run(command, p, c.ToString(), c.Kind, c.Domain, c.Country, c.Category, c.Subcategory, c.Specific, c.Extra, entry.Name, entry.Source.ToString(), entry.IsDeprecated, entry.AddedWith ?? string.Empty, entry.DeprecatedWith ?? string.Empty);
         }
     }
 

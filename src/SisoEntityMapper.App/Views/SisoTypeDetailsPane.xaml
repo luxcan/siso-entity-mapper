@@ -124,6 +124,30 @@
           <Border Style="{StaticResource Chip}">
             <TextBlock Text="{Binding SourceText}" FontSize="12" Foreground="{DynamicResource LabelTextBrush}" />
           </Border>
+          <Border>
+            <Border.Style>
+              <Style TargetType="Border" BasedOn="{StaticResource Chip}">
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding AddedWithText}" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </Border.Style>
+            <TextBlock Text="{Binding AddedWithText}" FontSize="12" Foreground="{DynamicResource LabelTextBrush}" />
+          </Border>
+          <Border>
+            <Border.Style>
+              <Style TargetType="Border" BasedOn="{StaticResource Chip}">
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding DeprecatedWithText}" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </Border.Style>
+            <TextBlock Text="{Binding DeprecatedWithText}" FontSize="12" Foreground="{DynamicResource LabelTextBrush}" />
+          </Border>
           <Border ToolTip="{Binding StatusTip}" ToolTipService.IsEnabled="{Binding IsDeprecated}">
             <Border.Style>
               <Style TargetType="Border" BasedOn="{StaticResource Chip}">

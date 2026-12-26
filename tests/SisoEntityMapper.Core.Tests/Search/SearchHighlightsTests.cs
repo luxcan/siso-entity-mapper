@@ -17,6 +17,15 @@ public class SearchHighlightsTests
     }
 
     [Theory]
+    [InlineData("v38", " V38 ", "[v38]")]
+    [InlineData("v38", "38", "v38")]
+    [InlineData("v38", "v3", "v38")]
+    [InlineData("v38", "", "v38")]
+    [InlineData("", "", "")]
+    public void InWhole_MarksOnlyTheWholeText(string text, string query, string expected) =>
+        Assert.Equal(expected, Marked(text, SearchHighlights.InWhole(text, query)));
+
+    [Theory]
     [InlineData("Truck_A", "_A", "Truck[_A]")]
     [InlineData("Truck_A", " _a ", "Truck[_A]")]                       // any case, trimmed as the search is
     [InlineData("Tank_A_A", "_A", "Tank[_A_A]")]                       // touching matches join

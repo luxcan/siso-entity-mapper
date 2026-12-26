@@ -134,6 +134,7 @@ public static class SearchHighlight
         {
             SearchMatch.Code => SearchHighlights.InCode(searched, query),
             SearchMatch.SisoName => SearchHighlights.InSisoName(searched, query),
+            SearchMatch.Whole => SearchHighlights.InWhole(searched, query),
             _ => SearchHighlights.InText(searched, query),
         };
         return SearchHighlights.Within(ranges, showsEnd ? offset : 0, text.Length);

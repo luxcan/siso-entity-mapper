@@ -91,6 +91,18 @@ public sealed partial class SisoEntryRowViewModel : ObservableObject, ICellTextC
     /// <summary>Custom for custom entries and for a new row (it will be one), Imported otherwise.</summary>
     public string SourceText => Entry is null || Entry.IsCustom ? Strings.Custom : Strings.Imported;
 
+    /// <summary>The SISO-REF-010 version that added the type to the workbook, e.g. "v38"; blank for custom entries.</summary>
+    public string AddedWithText => ShortVersion(AddedWithTip ?? string.Empty);
+
+    /// <summary>That version in full, e.g. "SISO-REF-010-v38 (2026-11-16)" (hover text); null when there is none.</summary>
+    public string? AddedWithTip => string.IsNullOrEmpty(Entry?.AddedWith) ? null : Entry.AddedWith;
+
+    /// <summary>The SISO-REF-010 version that deprecated the type, e.g. "v38"; blank when the type itself is not deprecated.</summary>
+    public string DeprecatedWithText => ShortVersion(DeprecatedWithTip ?? string.Empty);
+
+    /// <summary>That version in full (hover text); null when there is none.</summary>
+    public string? DeprecatedWithTip => string.IsNullOrEmpty(Entry?.DeprecatedWith) ? null : Entry.DeprecatedWith;
+
     public int? Kind => Entry?.Code.Kind;
 
     public int? Domain => Entry?.Code.Domain;
@@ -124,7 +136,7 @@ public sealed partial class SisoEntryRowViewModel : ObservableObject, ICellTextC
 
     /// <summary>
     /// Whether the row matches a search: its code by the normalized query (<see cref="SisoSuggestionService.Normalize"/>),
-    /// its name by that or by the text as typed (<paramref name="term"/>, so "Mk.2" finds "Mk.2").
+    /// its name by that or by the text as typed (<paramref name="term"/>, so "Mk.2" finds "Mk.2"), or the version that added or deprecated it by the whole of it ("v38").
     /// </summary>
     internal bool MatchesSearch(string normalizedQuery, string term)
     {
@@ -135,7 +147,16 @@ public sealed partial class SisoEntryRowViewModel : ObservableObject, ICellTextC
 
         _searchCode ??= Code;
         _searchName ??= FullName.ToLowerInvariant();
-        return SisoSuggestionService.Matches(normalizedQuery, _searchCode, _searchName, term);
+        return SisoSuggestionService.Matches(normalizedQuery, _searchCode, _searchName, term)
+            || SearchHighlights.IsWhole(AddedWithText, term)
+            || SearchHighlights.IsWhole(DeprecatedWithText, term);
+    }
+
+    /// <summary>"SISO-REF-010-v38 (2026-11-16)" → "v38"; a version of another form is kept as it is.</summary>
+    private static string ShortVersion(string version)
+    {
+        const string prefix = "SISO-REF-010-";
+        return version.StartsWith(prefix, StringComparison.Ordinal) ? version[prefix.Length..].Split(" (")[0] : version;
     }
 
     [RelayCommand]

@@ -307,6 +307,18 @@ namespace SisoEntityMapper.App.Resources
 
         public static string StatusColumnTip => ResourceManager.GetString("StatusColumnTip", Culture)!;
 
+        public static string AddedWith => ResourceManager.GetString("AddedWith", Culture)!;
+
+        public static string AddedWithTip => ResourceManager.GetString("AddedWithTip", Culture)!;
+
+        public static string DetailsAddedWithFormat => ResourceManager.GetString("DetailsAddedWithFormat", Culture)!;
+
+        public static string DeprecatedWith => ResourceManager.GetString("DeprecatedWith", Culture)!;
+
+        public static string DeprecatedWithTip => ResourceManager.GetString("DeprecatedWithTip", Culture)!;
+
+        public static string DetailsDeprecatedWithFormat => ResourceManager.GetString("DetailsDeprecatedWithFormat", Culture)!;
+
         public static string DetailsDeprecatedValueFormat => ResourceManager.GetString("DetailsDeprecatedValueFormat", Culture)!;
 
         public static string FiltersButton => ResourceManager.GetString("FiltersButton", Culture)!;
