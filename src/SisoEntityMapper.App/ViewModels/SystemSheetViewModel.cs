@@ -881,6 +881,9 @@ public sealed partial class SystemSheetViewModel : SheetViewModel
         RefreshChecks();
     }
 
+    /// <summary>Only the suggestions list systems (those already using a type); the rows stay as they are.</summary>
+    internal override void OnSystemsReordered() => _usage = UsageIndex.Build(Workbook);
+
     /// <summary>After a committed edit: one new usage index, then every row's Check and SISO Name, the counts and the status.</summary>
     private void RefreshChecks()
     {

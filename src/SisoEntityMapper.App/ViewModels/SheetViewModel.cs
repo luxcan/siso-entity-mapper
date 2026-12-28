@@ -187,6 +187,9 @@ public abstract partial class SheetViewModel : ObservableObject
     /// </summary>
     internal virtual bool TryCatchUp() => false;
 
+    /// <summary>The tabs were put in another order while this sheet is active: whatever lists systems follows it.</summary>
+    internal virtual void OnSystemsReordered() => TryCatchUp();
+
     /// <summary>A data row is selected (the details pane then says when it has no SISO entity type).</summary>
     public bool HasCurrentRow => CurrentItem is not null;
 

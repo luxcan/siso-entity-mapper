@@ -414,6 +414,22 @@ public class WorkbookTests
         Assert.Equal(["System D", "System A", "System B", "System C"], sample.Workbook.Systems.Select(s => s.Name));
     }
 
+    [Theory]
+    [InlineData(false, new[] { "alpha", "Bravo", "System 2", "System 10" })]
+    [InlineData(true, new[] { "System 10", "System 2", "Bravo", "alpha" })]
+    public void SortSystems_ByName_IgnoringCase_NumbersByValue(bool descending, string[] expected)
+    {
+        var workbook = new Workbook();
+        foreach (string name in new[] { "System 10", "Bravo", "System 2", "alpha" })
+        {
+            workbook.AddSystem(name);
+        }
+
+        workbook.SortSystems(descending);
+
+        Assert.Equal(expected, workbook.Systems.Select(s => s.Name));
+    }
+
     [Fact]
     public void Revision_ChangesWithEveryEdit()
     {
@@ -429,6 +445,7 @@ public class WorkbookTests
             ("AddSystem", () => workbook.AddSystem("System C")),
             ("RenameSystem", () => workbook.RenameSystem(system.Id, "System A2")),
             ("MoveSystem", () => workbook.MoveSystem(system.Id, 1)),
+            ("SortSystems", () => workbook.SortSystems(descending: false)),
             ("AddEntity", () => workbook.AddEntity(system.Id, "Truck")),
             ("RenameEntity", () => workbook.RenameEntity(system.Id, entity.Id, "Tank2")),
             ("SetEntityType", () => workbook.SetEntityType(system.Id, entity.Id, "20:100")),

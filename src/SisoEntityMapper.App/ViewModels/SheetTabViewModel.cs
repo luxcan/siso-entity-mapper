@@ -38,8 +38,14 @@ public sealed partial class SheetTabViewModel : ObservableObject
     private void Delete() => _owner.DeleteSystem(this);
 
     [RelayCommand]
-    private void MoveLeft() => _owner.MoveSystem(this, -1);
+    private void MoveLeft() => _owner.MoveSystem(this, _owner.SystemTabs.IndexOf(this) - 1);
 
     [RelayCommand]
-    private void MoveRight() => _owner.MoveSystem(this, +1);
+    private void MoveRight() => _owner.MoveSystem(this, _owner.SystemTabs.IndexOf(this) + 1);
+
+    [RelayCommand]
+    private void SortAscending() => _owner.SortSystems(descending: false);
+
+    [RelayCommand]
+    private void SortDescending() => _owner.SortSystems(descending: true);
 }

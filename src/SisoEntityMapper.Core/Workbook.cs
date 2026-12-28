@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace SisoEntityMapper.Core;
 
 /// <summary>
@@ -54,6 +56,15 @@ public sealed class Workbook
 
         _systems.Remove(system);
         _systems.Insert(newIndex, system);
+        Changed();
+    }
+
+    /// <summary>Puts the systems in name order, ignoring case and with numbers by value ("System 2" before "System 10").</summary>
+    public void SortSystems(bool descending)
+    {
+        StringComparer byName = StringComparer.Create(CultureInfo.CurrentCulture, CompareOptions.IgnoreCase | CompareOptions.NumericOrdering);
+        int direction = descending ? -1 : 1;
+        _systems.Sort((a, b) => direction * byName.Compare(a.Name, b.Name));
         Changed();
     }
 

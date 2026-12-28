@@ -246,6 +246,92 @@ public sealed class MainViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task SortTabs_BothWays_IsSaved()
+    {
+        await NewPlainWorkbookAsync();
+        AddSystems("System 10", "System 2", "Alpha");
+
+        _shell.SystemTabs[0].SortAscendingCommand.Execute(null);
+        Assert.Equal(["Alpha", "System 2", "System 10"], _shell.SystemTabs.Select(t => t.Title));
+        Assert.True(_shell.SystemTabs[0].IsActive);
+
+        _shell.SystemTabs[0].SortDescendingCommand.Execute(null);
+        _shell.CloseWorkbookCommand.Execute(null);
+        await _shell.OpenPathAsync(DbPath);
+        Assert.Equal(["System 10", "System 2", "Alpha"], _shell.SystemTabs.Select(t => t.Title));
+    }
+
+    [Fact]
+    public async Task ReorderingTabs_KeepsTheActiveSheetAndItsSearch()
+    {
+        await NewPlainWorkbookAsync();
+        AddSystems("System A", "System B", "System C");
+        SheetViewModel active = _shell.ActiveSheet!;
+        active.SearchText = "tank";
+
+        _shell.MoveSystem(_shell.SystemTabs[2], 0);
+        _shell.SystemTabs[1].SelectCommand.Execute(null);
+        _shell.SystemTabs[0].SelectCommand.Execute(null);
+
+        Assert.Equal(["System C", "System A", "System B"], _shell.SystemTabs.Select(t => t.Title));
+        Assert.Same(active, _shell.ActiveSheet);
+        Assert.Equal("tank", active.SearchText);
+    }
+
+    [Fact]
+    public async Task ReorderingTabs_ReordersTheSystemsInSuggestions()
+    {
+        await NewPlainWorkbookAsync();
+        AddSystems("System A", "System B", "System C");
+        Core.Workbook workbook = _shell.Session!.Workbook;
+        string code = workbook.SisoList.Entries[0].Code.ToString();
+        foreach (Core.SimulationSystem system in workbook.Systems.Take(2))
+        {
+            workbook.SetEntitySiso(system.Id, workbook.AddEntity(system.Id, "Tank").Id, code);
+        }
+
+        _shell.SystemTabs[1].SelectCommand.Execute(null);
+        _shell.SystemTabs[2].SelectCommand.Execute(null);
+        var sheet = (SystemSheetViewModel)_shell.ActiveSheet!;
+
+        _shell.MoveSystem(_shell.SystemTabs[1], 0);
+
+        Assert.Same(sheet, _shell.ActiveSheet);
+        Assert.Equal(["System B", "System A"], sheet.Suggest(code).Items[0].UsedBySystems);
+    }
+
+    [Fact]
+    public async Task ReorderingTabs_OnSisoMapping_StartsItAfresh_ForItsColumnPerSystem()
+    {
+        await NewPlainWorkbookAsync();
+        AddSystems("System A", "System B");
+        _shell.ReferenceTabs[0].SelectCommand.Execute(null);
+        SheetViewModel before = _shell.ActiveSheet!;
+
+        _shell.MoveSystem(_shell.SystemTabs[0], 1);
+
+        Assert.IsType<SisoMappingSheetViewModel>(_shell.ActiveSheet);
+        Assert.NotSame(before, _shell.ActiveSheet);
+        Assert.DoesNotContain(before, _shell.OpenSheets);
+        Assert.True(_shell.ReferenceTabs[0].IsActive);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(0)]
+    [InlineData(2)]
+    public async Task MoveSystem_NowhereToGo_ChangesNothing(int target)
+    {
+        await NewPlainWorkbookAsync();
+        AddSystems("System A", "System B");
+        int revision = _shell.Session!.Workbook.Revision;
+
+        _shell.MoveSystem(_shell.SystemTabs[0], target);
+
+        Assert.Equal(revision, _shell.Session.Workbook.Revision);
+    }
+
+    [Fact]
     public async Task DeleteSystem_Cancelled_KeepsIt()
     {
         await NewPlainWorkbookAsync();

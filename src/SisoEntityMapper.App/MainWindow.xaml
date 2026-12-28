@@ -265,7 +265,7 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
           <StackPanel Orientation="Horizontal">
-            <ItemsControl ItemsSource="{Binding SystemTabs}" Focusable="False">
+            <ItemsControl x:Name="SystemTabStrip" ItemsSource="{Binding SystemTabs}" Focusable="False">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
               </ItemsControl.ItemsPanel>
@@ -279,6 +279,9 @@
                         <Separator />
                         <MenuItem Header="{x:Static res:Strings.TabMoveLeft}" Command="{Binding MoveLeftCommand}" />
                         <MenuItem Header="{x:Static res:Strings.TabMoveRight}" Command="{Binding MoveRightCommand}" />
+                        <Separator />
+                        <MenuItem Header="{x:Static res:Strings.TabSortAscending}" Command="{Binding SortAscendingCommand}" />
+                        <MenuItem Header="{x:Static res:Strings.TabSortDescending}" Command="{Binding SortDescendingCommand}" />
                       </ContextMenu>
                     </Button.ContextMenu>
                   </Button>

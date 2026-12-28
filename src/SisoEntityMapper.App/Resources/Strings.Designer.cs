@@ -46,6 +46,8 @@ namespace SisoEntityMapper.App.Resources
         public static string TabDelete => ResourceManager.GetString("TabDelete", Culture)!;
         public static string TabMoveLeft => ResourceManager.GetString("TabMoveLeft", Culture)!;
         public static string TabMoveRight => ResourceManager.GetString("TabMoveRight", Culture)!;
+        public static string TabSortAscending => ResourceManager.GetString("TabSortAscending", Culture)!;
+        public static string TabSortDescending => ResourceManager.GetString("TabSortDescending", Culture)!;
         public static string Password => ResourceManager.GetString("Password", Culture)!;
         public static string EnterPassword => ResourceManager.GetString("EnterPassword", Culture)!;
         public static string Open => ResourceManager.GetString("Open", Culture)!;

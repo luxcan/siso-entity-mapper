@@ -419,22 +419,59 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
         SaveAndRefresh(activateSystemId: stillActive);
     }
 
-    internal void MoveSystem(SheetTabViewModel tab, int delta)
+    /// <summary>Moves the system's tab to <paramref name="target"/>, its position once moved; does nothing when it can't go there or is there already.</summary>
+    internal void MoveSystem(SheetTabViewModel tab, int target)
     {
-        if (Session is not { } session || tab.SystemId is not long systemId)
+        int current = SystemTabs.IndexOf(tab);
+        if (Session is not { } session || current < 0 || target == current || target < 0 || target >= SystemTabs.Count || !EndActiveEdit())
         {
             return;
         }
 
-        Workbook workbook = session.Workbook;
-        int target = workbook.Systems.ToList().FindIndex(s => s.Id == systemId) + delta;
-        if (target < 0 || target >= workbook.Systems.Count || !EndActiveEdit())
+        session.Workbook.MoveSystem(tab.SystemId!.Value, target);
+        SaveSystemOrder(session.Workbook);
+    }
+
+    internal void SortSystems(bool descending)
+    {
+        if (Session is not { } session || !EndActiveEdit())
         {
             return;
         }
 
-        workbook.MoveSystem(systemId, target);
-        SaveAndRefresh(activateSystemId: ActiveSheet?.SystemId);
+        session.Workbook.SortSystems(descending);
+        SaveSystemOrder(session.Workbook);
+    }
+
+    /// <summary>
+    /// Saves the systems' new order and puts the tabs in it. The active sheet stays as it is, with its search and filters,
+    /// unless it is SISO Mapping: that has a column per system, in tab order, so it starts afresh.
+    /// </summary>
+    private void SaveSystemOrder(Workbook workbook)
+    {
+        TrySave(() => Session!.SaveChanges());
+        for (int i = 0; i < workbook.Systems.Count; i++)
+        {
+            SystemTabs.Move(SystemTabs.IndexOf(SystemTabs.Single(t => t.SystemId == workbook.Systems[i].Id)), i);
+        }
+
+        SheetTabViewModel mapping = ReferenceTabs.Single(t => t.Kind == SheetKind.SisoMapping);
+        if (_keptSheets.Remove(mapping, out SheetViewModel? kept))
+        {
+            OpenSheets.Remove(kept);
+        }
+
+        if (mapping.IsActive)
+        {
+            ActivateTab(mapping);
+        }
+        else if (ActiveSheet is { } sheet)
+        {
+            sheet.OnSystemsReordered();
+            sheet.MarkSynced();
+        }
+
+        ScheduleProblemsRefresh();
     }
 
     /// <summary>
@@ -869,7 +906,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IShee
 
     /// <summary>
     /// System tabs in order, then SISO Mapping and SISO Entity List; activates the given system, else the list. Every
-    /// sheet starts afresh: a system was added, renamed, moved or removed, or another workbook opened.
+    /// sheet starts afresh: a system was added, renamed or removed, or another workbook opened.
     /// </summary>
     private void RebuildTabs(long? activateSystemId)
     {

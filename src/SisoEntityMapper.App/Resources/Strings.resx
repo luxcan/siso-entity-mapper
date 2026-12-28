@@ -113,6 +113,12 @@
   <data name="TabMoveRight" xml:space="preserve">
     <value>Move Right</value>
   </data>
+  <data name="TabSortAscending" xml:space="preserve">
+    <value>Sort Tabs A to Z</value>
+  </data>
+  <data name="TabSortDescending" xml:space="preserve">
+    <value>Sort Tabs Z to A</value>
+  </data>
   <data name="Password" xml:space="preserve">
     <value>Password</value>
   </data>

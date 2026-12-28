@@ -23,6 +23,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         _details = new SlidingPane(DetailsHost, DetailsPane, DetailsWidth);
+        _ = new TabDrag(SystemTabStrip, (tab, target) => _viewModel?.MoveSystem(tab, target));
         DataContextChanged += OnDataContextChanged;
         // A cell still being edited is saved, not dropped; one that refused its value keeps the window open, showing why.
         Closing += (_, e) => e.Cancel = _viewModel?.EndActiveEdit() == false;
